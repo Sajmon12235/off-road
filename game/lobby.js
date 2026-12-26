@@ -66,7 +66,7 @@ export class Lobby {
 
   // ---------- auta ----------
   fail(t = 'Nie udało się wczytać tego auta. Sprawdź połączenie i spróbuj ponownie.') { this.err = t; this.draw(); }
-  cars(pick) { const c = this.g.state().car, e = this.err; this.err = ''; return [row(...Object.entries(this.g.cars).map(([id, k]) => this.tog(k.name, id === c, () => { pick(id); this.draw(); }))), el('div', { className: 'info', role: 'status', textContent: e || this.g.cars[c].info })]; }
+  cars(pick) { const c = this.g.state().car, e = this.err; this.err = ''; return [row(...Object.entries(this.g.cars).map(([id, k]) => this.tog(k.name, id === c, () => { pick(id); this.draw(); this.g.rev(id); }))), el('div', { className: 'info', role: 'status', textContent: e || this.g.cars[c].info })]; }
   get focus() { return this.view === 'garage' ? { tire: 1, susp: 2 }[this.tab] || 0 : 0; }
   garage() {
     const id = this.g.state().car, t = this.g.tuneOf(id), P = this.g.parts, e = this.err; this.tab ??= 'car';
@@ -76,7 +76,7 @@ export class Lobby {
     if (this.tab === 'car') body = this.cars(c => { this.g.swapCar(c); const s = this.saves.find(s => s.id === this.g.state().slot) || this.latest(); if (s) this.put(s.id, { car: c }); });
     else if (this.tab === 'tire') body = [pick('tire'), t.tire ? pick('size') : null, t.tire ? pick('rim') : null, info(t.tire && t.size ? `Rozmiar ${P.size[t.size][0]} wymaga podniesienia ${P.lift[t.size][0]}, więc zawieszenie zostało dobrane.` : P.tire[t.tire][1])];
     else if (this.tab === 'susp') body = [el('div', { className: 'row' }, ...P.susp.map(([n], i) => this.tog(n, t.susp === i, () => set(i ? { susp: 1 } : { susp: 0, lift: 0, size: 0 })))), t.susp ? el('div', { className: 'row' }, ...P.lift.map(([n], i) => this.tog(n, t.lift === i, () => set({ lift: i, size: Math.min(t.size, i) })))) : null, info(P.susp[t.susp][1])];
-    else body = [pick('eng'), info(['Fabryczna moc', 'Moc większa o 20%', 'Moc większa o 45%'][t.eng] + `: ${this.g.hp(id)} KM.`)];
+    else body = [el('div', { className: 'row' }, ...P.eng.map(([n], i) => this.tog(n, t.eng === i, () => { set({ eng: i }); this.g.rev(id); }))), info(['Fabryczna moc', 'Moc większa o 20%', 'Moc większa o 45%'][t.eng] + `: ${this.g.hp(id)} KM.`)];
     const now = this.g.stats(id), was = this.g.stats(id, true), bars = el('div', { id: 'stats' }, ...Object.keys(now).map(k => { const lab = k === 'Moc' ? `Moc ${this.g.hp(id)} KM` : k, a = Math.round(Math.min(now[k], 1) * 100), b = Math.round(Math.min(was[k], 1) * 100); return el('div', {}, el('span', { textContent: lab }), el('div', { className: 'bar', role: 'img', 'aria-label': `${k}: ${a} na 100, seryjnie ${b}` }, el('i', { style: `width:${a}%` }), el('u', { style: `width:${Math.min(a, b)}%` }))); }));
     return [tabs, ...body, bars];
   }

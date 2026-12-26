@@ -2,7 +2,8 @@ import * as T from 'three';
 import { Terrain, SURFACES, SURF, HALF, WATER, clamp, lerp } from './terrain.js';
 import { Car, CARS, PARTS, STOCK, fixTune, rating, rot, tuned } from './physics.js';
 import { TIMES, detailTexture, buildPatch, buildTerrain, buildPlants, buildGrass, buildWater, buildSky, see } from './world.js';
-import { dust, tracks, Sound } from './effects.js';
+import { dust, tracks } from './effects.js';
+import { Sound, warm } from './sound.js';
 import { buildRoom, loadParts } from './garage.js';
 import { MISSIONS, buildLoot, buildSites, placeSites, scatter } from './missions.js';
 import { buildRoads } from './roads.js';
@@ -200,7 +201,7 @@ async function init(saved) {
   $('bm').onclick = menu; $('bc').onclick = camNext; $('br').onclick = recover; $('bw').onclick = winch; $('bj').onclick = () => { menu(); lobby.go('missions'); }; $('take').onclick = () => { if (st.offer) { const id = st.offer; choose(id); advance(); } }; $('bl').onclick = () => setLow(!car.low);
   snd.on = opt.sound;
   const lobby = new Lobby({
-    missions: MISSIONS, sites, choose, progress: () => ({ done: st.done, m: st.m }), cars: CARS, parts: PARTS, tuneOf, tune, hp: id => tuned(id, tuneOf(id)).hp, stats: (id, stock) => rating(tuned(id, stock ? STOCK : tuneOf(id))), garage(on) { if (on) { dirt.value = 0; needKit().catch(e => { console.error(e); lobby.fail('Nie udało się wczytać części. Sprawdź połączenie i spróbuj ponownie.'); }); if (!room) { room = buildRoom(R); if (kit) room.stack(kit.tire); } } (on ? room.scene : scene).add(rig); st.ox = st.oy = 0; shine(); snapCam(); }, driveOut, swapCar, useCar, times: TIMES, places: PLACES.map(p => p[0]), touch, state: () => ({ car: st.car, time: st.time, lights: st.lights, sound: opt.sound, gfx: opt.gfx, slot: st.slot }),
+    missions: MISSIONS, sites, choose, progress: () => ({ done: st.done, m: st.m }), cars: CARS, parts: PARTS, tuneOf, tune, hp: id => tuned(id, tuneOf(id)).hp, stats: (id, stock) => rating(tuned(id, stock ? STOCK : tuneOf(id))), garage(on) { if (on) { dirt.value = 0; needKit().catch(e => { console.error(e); lobby.fail('Nie udało się wczytać części. Sprawdź połączenie i spróbuj ponownie.'); }); if (!room) { room = buildRoom(R); if (kit) room.stack(kit.tire); } } (on ? room.scene : scene).add(rig); st.ox = st.oy = 0; shine(); snapCam(); }, rev: id => snd.rev(id), driveOut, swapCar, useCar, times: TIMES, places: PLACES.map(p => p[0]), touch, state: () => ({ car: st.car, time: st.time, lights: st.lights, sound: opt.sound, gfx: opt.gfx, slot: st.slot }),
     setTime, setLights, setSound: v => { snd.on = opt.sound = v; saveOpt(); }, quals: QUAL, setGfx, spawn, restore, play,
     begin(slot) { ready.then(() => { if (st.mode === 'play') return; st.slot = slot; step(1 / 60); if (slot != null) save(true); play(); }); }, forget() { st.slot = null; },
   });
@@ -287,7 +288,7 @@ async function init(saved) {
     car.wheels.forEach((w, i) => { const y = bay ? car.s.REST : w.y, c = corners[i], g = c.arm.children[0], t = car.s.tune2; if (!t.susp || !g) return; const sg = Math.sign(w.x), x = w.x - sg * .06; c.hub.position.set(x, y, w.z); c.hub.rotation.y = i < 2 && !bay ? car.steer : 0; c.arm.position.set(x, car.s.REST, w.z); g.morphTargetInfluences[0] = y - car.s.REST; });
     if (model.id === st.car) car.wheels.forEach((w, i) => { const o = model.wheels[i]; o.visible = !(bay && !i && lobby.focus === 2 && car.s.tune2.susp); o.position.set(w.x, bay ? car.s.REST : lerp(o.position.y, w.y, .6), w.z); o.rotation.set(bay ? 0 : w.ang % 6.28318, i < 2 && !bay ? car.steer : 0, 0); });
     const f = rot(car.q, { x: 0, y: 0, z: 1 }); trk(car, f.x, f.z);
-    if (blob.visible && !bay) { ter.normal(car.p.x, car.p.z, blobN); const h = ter.height(car.p.x, car.p.z); blobF.set(f.x, f.y, f.z).cross(blobN).normalize(); blobM.makeBasis(blobF.clone().negate(), blobN, blobF.clone().negate().cross(blobN)); blob.quaternion.setFromRotationMatrix(blobM); blob.position.set(car.p.x, h + .05, car.p.z); blob.material.opacity = clamp(1.3 - (car.p.y - h) * .35); } parts.tick(dt); camera(dt); water.tick(st.clock); grass(tt.copy(m.position).lerp(cp, .3), st.clock); ground.userData.lod(car.p); patch.follow(car.p); plants.cull(cp); sky.follow(m.position, cam.position, st.clock); tail.color.setHex(0xff2a12); tail.intensity = inp.brake && run ? 3 : st.lights ? 1 : 0; snd.tick(car, Math.abs(car.speed), !run); if (run) hud(dt);
+    if (blob.visible && !bay) { ter.normal(car.p.x, car.p.z, blobN); const h = ter.height(car.p.x, car.p.z); blobF.set(f.x, f.y, f.z).cross(blobN).normalize(); blobM.makeBasis(blobF.clone().negate(), blobN, blobF.clone().negate().cross(blobN)); blob.quaternion.setFromRotationMatrix(blobM); blob.position.set(car.p.x, h + .05, car.p.z); blob.material.opacity = clamp(1.3 - (car.p.y - h) * .35); } parts.tick(dt); camera(dt); water.tick(st.clock); grass(tt.copy(m.position).lerp(cp, .3), st.clock); ground.userData.lod(car.p); patch.follow(car.p); plants.cull(cp); sky.follow(m.position, cam.position, st.clock); tail.color.setHex(0xff2a12); tail.intensity = inp.brake && run ? 3 : st.lights ? 1 : 0; snd.tick(car, Math.abs(car.speed), !run, st.car); if (run) hud(dt);
   }
   function size() { const w = innerWidth, h = innerHeight; R.setPixelRatio(dpr); R.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); parts.m.uniforms.uH.value = h * dpr; }
   car.use(first, tuneOf(first)); dress(firstModel); if (wantKit(first)) ready = kitP.catch(e => { console.error(e); });
@@ -298,9 +299,9 @@ async function init(saved) {
   window.claude?.hot?.snapshot?.(() => ({ ...state(), slot: st.slot }));
   let last = 0, acc = 0, cnt = 0, slow = 0;
   const frame = n => { requestAnimationFrame(frame); if (window.game.hold) { last = n; return; } const dt = Math.min((n - last) / 1000, .05); last = n; if (dt <= 0 || document.hidden) return; step(dt); R.render(view(), cam); acc += dt; if (++cnt === 45) { const a = acc / 45; slow = a > .027 ? slow + 1 : 0; if (slow > 1 && dpr > .8 && opt.gfx === 'mid') { dpr = Math.max(.8, dpr * .85); size(); slow = 0; } acc = cnt = 0; } };
-  window.game = { st, car, step, R, scene, cam, keys, setTime, play, road, ter, model, recover, sites, choose, advance, winch, goal, opt, lobby, back, leave, menu, save, spawn, draw: () => R.render(view(), cam) }; step(1 / 60); R.render(scene, cam); requestAnimationFrame(frame);
+  window.game = { st, car, step, R, scene, cam, keys, setTime, play, road, ter, model, recover, sites, choose, advance, winch, goal, snd, opt, lobby, back, leave, menu, save, spawn, draw: () => R.render(view(), cam) }; step(1 / 60); R.render(scene, cam); requestAnimationFrame(frame);
   document.addEventListener('visibilitychange', () => { if (document.hidden) { leave(); snd.c?.suspend(); } else snd.c?.resume(); });
-  lobby.open(); window.BezdrozaApp?.ready();
+  lobby.open(); window.BezdrozaApp?.ready(); warm(st.car);
 }
 const boot = s => init(s && s.p ? s : null).catch(e => { console.error(e); $('go').textContent = 'Nie udało się wczytać gry. Odśwież stronę.'; });
 window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data);

@@ -1,10 +1,11 @@
 {
- "build": 10,
- "version": "2.0",
+ "build": 11,
+ "version": "2.1",
  "minShell": 1,
  "notes": [
-  "Garaż przy asfalcie: wjedź do środka, wymień części i wyjedź",
-  "Garaż ma drogowskaz i niebieski punkt na mapce"
+  "Każde auto ma własny dźwięk silnika: dwa różne diesle, stara benzynowa czwórka i V6",
+  "Nowe odgłosy opon na każdym podłożu, od szumu asfaltu po mlaskanie bagna",
+  "Pisk opon, kamyki w nadkolach, pracujące zawieszenie, wyciągarka i przegazówka w garażu"
  ],
  "files": [
   {
@@ -99,8 +100,8 @@
   },
   {
    "path": "effects.js",
-   "size": 7252,
-   "sha256": "77ef88308b824e0b9b8e3ef3a3b5cb48b1a0110925cd53e7aa1c76f9276c5178"
+   "size": 4549,
+   "sha256": "6833795eb392424ad09cd9bbafa93deb04309a8599881f4d6a5c496f2ae02918"
   },
   {
    "path": "garage.js",
@@ -114,13 +115,13 @@
   },
   {
    "path": "lobby.js",
-   "size": 16184,
-   "sha256": "39882604214289c06ee9b37b38c70c752a181567831140fcafad09c42b24d083"
+   "size": 16316,
+   "sha256": "5c0884ef66a870c034a8bd5f970b36051b8523e413d4a9dd17a6ccf0f4b889fb"
   },
   {
    "path": "main.js",
-   "size": 46901,
-   "sha256": "d7f689030f403650e0d2e1b7bb495be60253f17c751ce43d0b925deb6cb99a56"
+   "size": 46987,
+   "sha256": "cd29321788fd054823781ae2a3ab5fb1aa6aeedb6f17e292d3578fe639e6049e"
   },
   {
    "path": "missions.js",
@@ -141,6 +142,11 @@
    "path": "roads.js",
    "size": 7043,
    "sha256": "6874b8730304cfd6861b3346c50dbd75802beaa3f1d92087e27db4f43c8795bb"
+  },
+  {
+   "path": "sound.js",
+   "size": 20107,
+   "sha256": "e55b36c97711ecfd3b31586bf83d7a6676e5fe9ccd9913e1fe17cb4f663eb13e"
   },
   {
    "path": "terrain.js",

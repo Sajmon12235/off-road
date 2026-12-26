@@ -1,52 +1,24 @@
-// Garaż: wnętrze oraz modele części (terenowe opony ze Sketchfab, zawieszenie zbudowane w kodzie).
+// Garaż: wnętrze oraz modele części (terenowe opony ze Sketchfab).
 import * as T from 'three';
-import { mergeGeometries } from './vendor/BufferGeometryUtils.js';
 import { PARTS } from './physics.js';
 
-// ---------- zawieszenie: własny model z prostych brył ----------
-// Prawe koło: oś koła w środku układu, +X do środka auta. uv.x wybiera kolor z PAL, waga 0 to rama, 1 to koło.
-const PAL = [[.045, .047, .05, .55, .5], [.5, .5, .5, .95, .32], [.75, .3, .02, .25, .42], [.02, .02, .02, 0, .9], [.32, .32, .33, .9, .45], [.45, .03, .02, .1, .45]];   // r, g, b, metal, szorstkość
-const V = (x, y, z) => new T.Vector3(x, y, z);
-function piece(g, c, weight) { g = g.index ? g.toNonIndexed() : g; const p = g.attributes.position, u = g.attributes.uv, m = new Float32Array(p.count * 3); for (let i = 0; i < p.count; i++) { u.setXY(i, (c + .5) / PAL.length, .5); m[i * 3 + 1] = weight(p.getX(i), p.getY(i), p.getZ(i)); } g.userData.m = m; return g; }
-function rod(a, b, r0, r1, c, wa = 1, wb = 1, n = 12) { const d = b.clone().sub(a), L = d.length(), g = new T.CylinderGeometry(r1, r0, L, n); g.applyQuaternion(new T.Quaternion().setFromUnitVectors(V(0, 1, 0), d.clone().normalize())); g.translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2); return piece(g, c, (x, y, z) => { const t = Math.min(1, Math.max(0, V(x, y, z).sub(a).dot(d) / (L * L))); return wa + (wb - wa) * t; }); }
-const slab = (w, h, d, x, y, z, c, k = 1) => piece(new T.BoxGeometry(w, h, d).translate(x, y, z), c, () => k), ball = (p, r, c, k) => piece(new T.SphereGeometry(r, 12, 8).translate(p.x, p.y, p.z), c, () => k);
-function join(l) { const g = mergeGeometries(l), m = new Float32Array(l.reduce((a, q) => a + q.userData.m.length, 0)); let o = 0; for (const q of l) { m.set(q.userData.m, o); o += q.userData.m.length; } g.morphAttributes.position = [new T.BufferAttribute(m, 3)]; g.morphTargetsRelative = true; return g; }
-class Coil extends T.Curve { constructor(a, b, r, n) { super(); this.a = a; this.b = b; this.r = r; this.n = n; const d = b.clone().sub(a).normalize(); this.u = V(0, 0, 1).cross(d).normalize(); this.w = d.clone().cross(this.u); } getPoint(t, o = V()) { const q = t * this.n * Math.PI * 2; return o.copy(this.a).lerp(this.b, t).addScaledVector(this.u, Math.cos(q) * this.r).addScaledVector(this.w, Math.sin(q) * this.r); } }
-function buildSusp() {
-  const lo = V(.05, -.115, 0), up = V(.05, .125, 0), foot = V(.25, -.09, .07), head = V(.33, .5, .07), k = .6, at = t => foot.clone().lerp(head, t), arm = [];
-  for (const s of [-1, 1]) {
-    const a = V(.5, -.1, s * .19), b = V(.44, .15, s * .19);
-    arm.push(rod(lo, a, .021, .026, 0, 1, 0), rod(up, b, .014, .017, 0, 1, 0));
-    for (const [p, r] of [[a, .036], [b, .027]]) arm.push(rod(p.clone().add(V(0, 0, -.035)), p.clone().add(V(0, 0, .035)), r, r, 3, 0, 0), rod(p.clone().add(V(0, 0, -.042)), p.clone().add(V(0, 0, .042)), r * .45, r * .45, 1, 0, 0));
-  }
-  arm.push(ball(lo, .03, 1, 1), ball(up, .025, 1, 1), rod(V(.25, -.105, -.1), V(.25, -.105, .1), .017, .017, 0, k, k));                                     // sworznie i poprzeczka wahacza
-  arm.push(rod(foot, at(.5), .03, .03, 4, k, k * .5, 16), rod(at(.5), head, .013, .013, 1, k * .5, 0), rod(at(.1), at(.13), .056, .056, 0, k * .9, k * .87, 18), rod(at(.93), at(.97), .056, .056, 0, k * .07, k * .03, 18), ball(head, .027, 3, 0));   // amortyzator
-  arm.push(piece(new T.TubeGeometry(new Coil(at(.13), at(.93), .047, 7), 150, .0085, 6), 2, (x, y, z) => { const d = head.clone().sub(foot); return k * (1 - Math.min(1, Math.max(0, V(x, y, z).sub(foot).dot(d) / d.lengthSq()))); }));   // sprężyna
-  arm.push(rod(V(.05, 0, 0), V(.52, .01, 0), .015, .015, 4, 1, 0)); for (let i = 0; i < 4; i++) { arm.push(rod(V(.06 + i * .02, 0, 0), V(.08 + i * .02, 0, 0), .044 - i * .007, .037 - i * .007, 3, 1 - i * .04, .96 - i * .04), rod(V(.43 + i * .02, .008, 0), V(.45 + i * .02, .008, 0), .02 + i * .007, .027 + i * .007, 3, .2 - i * .045, .155 - i * .045)); }   // półoś z osłonami
-  const hub = [slab(.045, .25, .06, .045, .005, 0, 4), slab(.05, .05, .15, .05, -.02, -.06, 4), rod(V(-.055, 0, 0), V(.06, 0, 0), .055, .055, 4, 1, 1, 20), rod(V(-.012, 0, 0), V(.012, 0, 0), .155, .155, 1, 1, 1, 36), rod(V(-.02, 0, 0), V(.02, 0, 0), .085, .085, 0, 1, 1, 24), slab(.075, .085, .13, .004, .115, .075, 5)];
-  for (let i = 0; i < 5; i++) { const a = i * 1.2566; hub.push(rod(V(-.06, Math.cos(a) * .038, Math.sin(a) * .038), V(0, Math.cos(a) * .038, Math.sin(a) * .038), .008, .008, 1)); }
-  const h = join(hub); h.morphAttributes = {}; return { arm: join(arm), hub: h };
-}
-
 export async function loadParts(muddy) {
-  const J = await fetch('parts.json').then(r => { if (!r.ok) throw Error('parts.json ' + r.status); return r.json(); }), bin = Uint8Array.from(atob(J.bin), c => c.charCodeAt(0)).buffer, G = {}, N = PAL.length;
+  const J = await fetch('parts.json').then(r => { if (!r.ok) throw Error('parts.json ' + r.status); return r.json(); }), bin = Uint8Array.from(atob(J.bin), c => c.charCodeAt(0)).buffer, G = {};
   for (const h of J.parts) {
     const g = new T.BufferGeometry(), P = new Float32Array(h.verts * 3), U = new Float32Array(h.verts * 2), q = new Uint16Array(bin, h.pos, h.verts * 4);
     for (let i = 0; i < h.verts; i++) { for (let k = 0; k < 3; k++) P[i * 3 + k] = h.lo[k] + q[i * 4 + k] / 65535 * h.s; U[i * 2] = U[i * 2 + 1] = .5; }
     g.setAttribute('position', new T.BufferAttribute(P, 3)); g.setAttribute('normal', new T.BufferAttribute(new Int8Array(bin, h.nor, h.verts * 4), 4, true)); g.setAttribute('uv', new T.BufferAttribute(U, 2)); g.setIndex(new T.BufferAttribute(new Uint16Array(bin, h.idx, h.count), 1));
     G[h.name] = g;
   }
-  Object.assign(G, buildSusp());
-  const strip = (f, srgb) => { const a = new Uint8Array(N * 4).fill(255); PAL.forEach((p, i) => a.set(f(p), i * 4)); const t = new T.DataTexture(a, N, 1); if (srgb) t.colorSpace = T.SRGBColorSpace; t.needsUpdate = true; return t; }, c = new T.Color(), mr = strip(p => [0, p[4] * 255, p[3] * 255]);
-  const metal = muddy(new T.MeshStandardMaterial({ map: strip(p => { c.setRGB(p[0], p[1], p[2]).convertLinearToSRGB(); return [c.r * 255, c.g * 255, c.b * 255]; }, true), roughnessMap: mr, metalnessMap: mr, roughness: 1, metalness: 1, side: T.DoubleSide }));
-  const plain = o => muddy(new T.MeshStandardMaterial({ side: T.DoubleSide, map: strip(() => [255, 255, 255]), ...o })), rubber = plain({ color: 0x1b1b1a, roughness: .92 }), rim = plain({}); rubber.metalness = 0;
+  const white = new T.DataTexture(new Uint8Array(4).fill(255), 1, 1); white.needsUpdate = true;
+  const plain = o => muddy(new T.MeshStandardMaterial({ side: T.DoubleSide, map: white, ...o })), rubber = plain({ color: 0x1b1b1a, roughness: .92 }), rim = plain({}); rubber.metalness = 0;
   const mesh = (g, m) => { const o = new T.Mesh(g, m); o.castShadow = o.receiveShadow = true; return o; };
   // komplet na cztery koła: L, P przód, potem tył
   const set = [0, 1, 2, 3].map(i => {
     const left = !(i & 1), tire = new T.Group(); tire.add(mesh(G.tire, rubber), mesh(G.rim, rim)); if (!left) tire.rotation.y = Math.PI;
-    const hub = new T.Group(), arm = mesh(G.arm, metal), hm = mesh(G.hub, metal); hm.scale.x = arm.scale.x = left ? -1 : 1; hub.add(hm); arm.frustumCulled = false; return { tire, hub, arm };
+    return { tire };
   });
-  return { set, mats: [metal, rubber, rim], paint(i) { const p = PARTS.rim[i][1]; rim.color.setRGB(p[0], p[1], p[2]); rim.metalness = p[3]; rim.roughness = p[4]; }, tire: () => { const g = new T.Group(); g.add(mesh(G.tire, rubber), mesh(G.rim, rim)); return g; } };
+  return { set, mats: [rubber, rim], paint(i) { const p = PARTS.rim[i][1]; rim.color.setRGB(p[0], p[1], p[2]); rim.metalness = p[3]; rim.roughness = p[4]; }, tire: () => { const g = new T.Group(); g.add(mesh(G.tire, rubber), mesh(G.rim, rim)); return g; } };
 }
 
 export function buildRoom(renderer) {

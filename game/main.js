@@ -1,5 +1,6 @@
 import * as T from 'three';
 import { Terrain, SURFACES, SURF, HALF, WATER, clamp, lerp } from './terrain.js';
+import { loadAxles } from './axles.js';
 import { Car, CARS, PARTS, STOCK, fixTune, rating, rot, tuned } from './physics.js';
 import { TIMES, detailTexture, buildPatch, buildTerrain, buildPlants, buildGrass, buildWater, buildSky, see } from './world.js';
 import { dust, tracks } from './effects.js';
@@ -74,7 +75,7 @@ async function init(saved) {
   scene.add(buildTerrain(ter, det)); const ground = scene.children.at(-1), patch = buildPatch(ter, det); scene.add(patch.mesh); const sites = placeSites(ter), plants = buildPlants(ter, scene, sites), grass = buildGrass(ter, scene, 5200), water = buildWater(scene), sky = buildSky(scene, R); sky.u.uD.value = det; await document.fonts?.load('800 54px "Saira Condensed"', 'Żółw').catch(() => {}); buildSites(sites, ter, scene, plants.solid); buildRoads(ter, sites, scene, plants.solid);
   const wish = store.json('bezdroza-opcje').car, first = CARS[wish] ? wish : 'explorer';
   const rig = new T.Group(), models = {}, model = { root: rig, wheels: [], mats: [], id: null }; scene.add(rig);
-  models[first] = loadCar(first, n => { $('go').textContent = `Auto ${(n / 1e6).toFixed(1)} MB`.replace('.', ','); }); const firstModel = await models[first]; await load('Rozgrzewanie silnika');
+  models[first] = loadCar(first, n => { $('go').textContent = `Auto ${(n / 1e6).toFixed(1)} MB`.replace('.', ','); }); const [firstModel, under] = await Promise.all([models[first], loadAxles(muddy, tx)]); rig.add(under.group); await load('Rozgrzewanie silnika');
   const car = new Car(ter, first), road = ter.road, M = road.length; car.obst = plants.obst;
   const parts = dust(scene, 460), trk = tracks(scene, ter, patch.uniforms), snd = new Sound();
   const lamp = new T.SpotLight(0xfff0d0, 0, 120, .62, .6, 1.3), tail = new T.PointLight(0xff2a12, 0, 7, 1.6); lamp.target.position.set(0, -1.2, 16); model.root.add(lamp, lamp.target, tail);
@@ -87,19 +88,18 @@ async function init(saved) {
   let envNow = null, ready = Promise.resolve(), kit = null, kitP = null, room = null;
   const tunes = store.json('bezdroza-tuning'), tuneOf = id => fixTune(tunes[id]);
   const inRoom = () => st.mode === 'menu' && lobby?.view === 'garage', view = () => inRoom() && room ? room.scene : scene;
-  // montaż części: seryjne koła albo terenowe, do tego wahacze i amortyzatory
-  const corners = [0, 1, 2, 3].map(() => { const c = { hub: new T.Group(), arm: new T.Group() }; rig.add(c.hub, c.arm); return c; });
+  // montaż części: seryjne koła albo terenowe, do tego zawieszenie z axles.js
   function needKit() { return kitP ??= loadParts(muddy).then(k => { kit = k; room?.stack(k.tire); fit(); shine(); }, e => { kitP = null; throw e; }); }
   function fit() {
-    const t = car.s.tune2; model.wheels.forEach((w, i) => { const own = !!(t.tire && kit); w.children.forEach(o => { if (!o.userData.kit) o.visible = !own; }); if (kit) { const k = kit.set[i]; k.tire.userData.kit = true; if (own) { w.add(k.tire); k.tire.scale.setScalar(car.s.R); } else k.tire.removeFromParent(); if (t.susp) { corners[i].hub.add(k.hub); corners[i].arm.add(k.arm); } else { k.hub.removeFromParent(); k.arm.removeFromParent(); } } });
-    model.part?.children.forEach(o => { if (o.userData.axle) o.visible = !(t.susp && kit); }); kit?.paint(t.rim);
+    const t = car.s.tune2; model.wheels.forEach((w, i) => { const own = !!(t.tire && kit); w.children.forEach(o => { if (!o.userData.kit) o.visible = !own; }); if (kit) { const k = kit.set[i]; k.tire.userData.kit = true; if (own) { w.add(k.tire); k.tire.scale.setScalar(car.s.R); } else k.tire.removeFromParent(); } });
+    model.part?.children.forEach(o => { if (o.userData.axle) o.visible = !t.susp; }); kit?.paint(t.rim); under.fit(car, model.id);
   }
-  const wantKit = id => { const t = tuneOf(id); return t.tire || t.susp ? needKit() : null; };
+  const wantKit = id => { const t = tuneOf(id); return t.tire ? needKit() : null; };
   function tune(id, ch) {
     tunes[id] = fixTune({ ...tuneOf(id), ...ch }); store.set('bezdroza-tuning', JSON.stringify(tunes)); if (id !== st.car) return; const y = yawOf(); car.use(id, tunes[id]); car.place(car.p.x, car.p.z, y); settle(); fit();
     const n = wantKit(id); if (n) ready = Promise.all([models[id], n]).then(() => {}, e => { console.error(e); if (!kit) { tunes[id] = { ...STOCK, eng: tunes[id].eng }; tune(id, {}); lobby.fail('Nie udało się wczytać części. Sprawdź połączenie i spróbuj ponownie.'); } });
   }
-  const shine = () => { const g = inRoom() && room, e = g ? { env: room.env, k: .75 } : envNow; if (e) for (const x of [...model.mats, ...(kit ? kit.mats : [])]) { x.envMap = e.env; x.envMapIntensity = e.k * 1.3; } };
+  const shine = () => { const g = inRoom() && room, e = g ? { env: room.env, k: .75 } : envNow; if (e) for (const x of [...model.mats, ...under.mats, ...(kit ? kit.mats : [])]) { x.envMap = e.env; x.envMapIntensity = e.k * 1.3; } };
   function dress(m) { if (model.part) rig.remove(model.part); rig.add(m.root); Object.assign(model, { part: m.root, wheels: m.wheels, mats: m.mats, id: m.id }); const L = LOOK[m.id]; lamp.position.set(0, L.lamp[1] + .13, L.lamp[2] + .15); tail.position.set(0, ...L.tail); glow.forEach(g => g.position.set(L.lamp[0] * g.userData.side, L.lamp[1], L.lamp[2])); model.eye = L.eye; fit(); shine(); }
   function useCar(id) {
     if (!CARS[id]) id = 'explorer'; if (st.car === id) return; const old = model.id; st.car = opt.car = id; car.use(id, tuneOf(id)); saveOpt(); models[id] ??= loadCar(id);
@@ -299,10 +299,10 @@ async function init(saved) {
     if (run) { const o = i => keys[i] || pad[i] ? 1 : 0; inp.gas = o('G'); inp.brake = o('B'); inp.steer = o('L') - o('Rr'); inp.hand = !!o('H'); const gp = navigator.getGamepads?.()[0]; if (gp) { const x = gp.axes[0]; if (Math.abs(x) > .12) inp.steer = -x; inp.gas = Math.max(inp.gas, gp.buttons[7]?.value || 0); inp.brake = Math.max(inp.brake, gp.buttons[6]?.value || 0); inp.hand ||= !!gp.buttons[0]?.pressed; } } else { inp.gas = inp.brake = inp.steer = 0; inp.hand = true; }
     if (run) car.update(dt, inp); if (car.hit > 1.5 && run) snd.thump(car.hit); if (run) { rules(dt); spray(dt); }
     const m = model.root; m.position.set(car.p.x, car.p.y, car.p.z); m.quaternion.set(car.q.x, car.q.y, car.q.z, car.q.w); const bay = inRoom() && room; if (bay) { m.position.set(0, car.s.H, 0); m.quaternion.identity(); }
-    car.wheels.forEach((w, i) => { const y = bay ? car.s.REST : w.y, c = corners[i], g = c.arm.children[0], t = car.s.tune2; if (!t.susp || !g) return; const sg = Math.sign(w.x), x = w.x - sg * .06; c.hub.position.set(x, y, w.z); c.hub.rotation.y = i < 2 && !bay ? car.steer : 0; c.arm.position.set(x, car.s.REST, w.z); g.morphTargetInfluences[0] = y - car.s.REST; });
     // przy szybkim obrocie szprychy w kolejnych klatkach trafiają w to samo miejsce i koło wygląda, jakby stało; dlatego na ekranie ma ograniczony krok
     car.wheels.forEach(w => { w.rot = ((w.rot || 0) + clamp((w.ang - (w.seen ?? w.ang)), -.43, .43)) % 6.28318; w.seen = w.ang; });
-    if (model.id === st.car) car.wheels.forEach((w, i) => { const o = model.wheels[i]; o.visible = !(bay && !i && lobby.focus === 2 && car.s.tune2.susp); o.position.set(w.x, bay ? car.s.REST : lerp(o.position.y, w.y, .6), w.z); o.rotation.set(bay ? 0 : w.rot, i < 2 && !bay ? car.steer : 0, 0); });
+    if (model.id === st.car) car.wheels.forEach((w, i) => { const o = model.wheels[i]; o.visible = !(bay && !i && lobby.focus === 2); o.position.set(w.x, bay ? car.s.REST : lerp(o.position.y, w.y, .6), w.z); o.rotation.set(bay ? 0 : w.rot, i < 2 && !bay ? car.steer : 0, 0); });
+    under.tick(car, car.wheels.map((w, i) => bay ? car.s.REST : model.id === st.car ? model.wheels[i].position.y : w.y), dt, bay || !run);
     const f = rot(car.q, { x: 0, y: 0, z: 1 }); trk(car, f.x, f.z);
     if (blob.visible && !bay) { ter.normal(car.p.x, car.p.z, blobN); const h = ter.height(car.p.x, car.p.z); blobF.set(f.x, f.y, f.z).cross(blobN).normalize(); blobM.makeBasis(blobF.clone().negate(), blobN, blobF.clone().negate().cross(blobN)); blob.quaternion.setFromRotationMatrix(blobM); blob.position.set(car.p.x, h + .05, car.p.z); blob.material.opacity = clamp(1.3 - (car.p.y - h) * .35); } parts.tick(dt); camera(dt); water.tick(st.clock); grass(tt.copy(m.position).lerp(cp, .3), st.clock); ground.userData.lod(car.p); patch.follow(car.p); plants.cull(cp); sky.follow(m.position, cam.position, st.clock); tail.color.setHex(0xff2a12); tail.intensity = inp.brake && run ? 3 : st.lights ? 1 : 0; snd.tick(car, Math.abs(car.speed), !run, st.car); if (run) hud(dt);
   }

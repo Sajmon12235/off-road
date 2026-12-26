@@ -15,6 +15,8 @@ const CREDITS = [
   ['A Land Explorer (Free)', 'https://sketchfab.com/3d-models/a-land-explorer-free-343551d39d87444997962ed73a924917', 'Danila Davydov', 'https://sketchfab.com/daniladavydov', 'CC BY 4.0', 'https://creativecommons.org/licenses/by/4.0/'],
   ['U469', 'https://sketchfab.com/3d-models/u469-b5a9f983a5a143f2a6994e083ef2b867', 'buh', 'https://sketchfab.com/buh-late', 'CC BY 4.0', 'https://creativecommons.org/licenses/by/4.0/'],
   ['Land Rover Defender', 'https://sketchfab.com/3d-models/land-rover-defender-7c482fc5dffa419888482d104e1621d2', 'zhe_kan', 'https://sketchfab.com/zhe_kan', 'CC BY 4.0', 'https://creativecommons.org/licenses/by/4.0/'],
+  ['My Suspension', 'https://sketchfab.com/3d-models/my-suspension-1869f20769984799b007e16e7416aa5c', 'DRIVER-FIRE', 'https://sketchfab.com/DRIVER-FIRE', 'CC BY 4.0', 'https://creativecommons.org/licenses/by/4.0/'],
+  ['Driveshaft', 'https://sketchfab.com/3d-models/driveshaft-09b38796c78e49d6bbaf6b7fa63b856f', 'PolyPhantom', 'https://sketchfab.com/PolyPhantom', 'CC BY 4.0', 'https://creativecommons.org/licenses/by/4.0/'],
   ['Off-road Tires', 'https://sketchfab.com/3d-models/off-road-tires-187ec95da53843cb83b0412bcd97e836', 'ROY', 'https://sketchfab.com/roy.gearloft.in', 'CC BY 4.0', 'https://creativecommons.org/licenses/by/4.0/'],
   ['Dźwięki silników', 'https://elevenlabs.io', 'ElevenLabs', 'https://elevenlabs.io', 'warunki ElevenLabs', 'https://elevenlabs.io/terms-of-use'],
 ];

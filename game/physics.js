@@ -28,7 +28,7 @@ export const PARTS = {
   tire: [['Seryjne', 'Fabryczne koła tego auta.'], ['Terenowe', 'Głęboki bieżnik: dużo lepsze trzymanie w błocie, piasku i śniegu, trochę gorsze na szutrze.']],
   size: [['33 cale', .42], ['35 cali', .445], ['37 cali', .47]],
   rim: [['Stal', [.3, .3, .31, .85, .38]], ['Czarne', [.015, .015, .017, .4, .45]], ['Białe', [.75, .74, .7, .05, .4]], ['Złote', [.55, .3, .07, .9, .32]]],
-  susp: [['Seryjne', 'Fabryczne zawieszenie tego auta.'], ['Niezależne 4x4', 'Wahacze i długie amortyzatory przy każdym kole: miększe, z większym skokiem, koła lepiej trzymają się nierówności.']],
+  susp: [['Seryjne', 'Fabryczne zawieszenie tego auta.'], ['Terenowe 4x4', 'Mosty na podwójnych wahaczach z długimi amortyzatorami: miększe, z większym skokiem, koła lepiej trzymają się nierówności.']],
   lift: [['Bez podniesienia', 0], ['+5 cm', .05], ['+10 cm', .1]],
   eng: [['Seria', 1], ['Stopień 1', 1.2], ['Stopień 2', 1.45]],
 };

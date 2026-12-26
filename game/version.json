@@ -1,13 +1,18 @@
 {
- "build": 17,
- "version": "2.7",
+ "build": 18,
+ "version": "2.8",
  "minShell": 1,
  "notes": [
-  "Usunięte modele tylko do użytku niekomercyjnego: Wrangler, F-150 Raptor R i zawieszenie",
-  "Nowy, własny model zawieszenia w garażu",
-  "Zapisy z usuniętymi autami przesiadają się na Land Explorera"
+  "Ruchome mosty z dyferencjałami w każdym aucie, przechylają się razem z kołami",
+  "Wały napędowe z krzyżakami, obracają się podczas jazdy",
+  "Zawieszenie terenowe: podwójne wahacze i czerwone sprężyny"
  ],
  "files": [
+  {
+   "path": "axles.js",
+   "size": 7789,
+   "sha256": "c4593eb8113bb1e895c25ebfed8d44fe6d3256ac2a337fba4da44602eb6c7433"
+  },
   {
    "path": "benzyna_off.mp3",
    "size": 105453,
@@ -30,8 +35,8 @@
   },
   {
    "path": "car.json",
-   "size": 2418095,
-   "sha256": "0a27b22f45d814a2b4f73e82cda08e39fa1276d5da09676b2b1ab77174800365"
+   "size": 2232395,
+   "sha256": "6cbde4a45063cbfd48c2846e9be56b4d63077ceb4614808beec1bda9c56c2c71"
   },
   {
    "path": "car_color.webp",
@@ -50,8 +55,8 @@
   },
   {
    "path": "defender.json",
-   "size": 2833658,
-   "sha256": "fc725d180e4018584ab6d8640a54365ceb420e0be49dfcb0e8e4538f2ff7e3db"
+   "size": 2739573,
+   "sha256": "09ab737f465ef9d55900bb23aa5fef779d4243bacd2ff2bde89a805d89141605"
   },
   {
    "path": "defender_10_color.webp",
@@ -135,8 +140,8 @@
   },
   {
    "path": "garage.js",
-   "size": 12335,
-   "sha256": "3c7d9cc250072d5d6e5fe8ccb7e15e4f33f7eeecc23b5303c9470cdc97c61cba"
+   "size": 7134,
+   "sha256": "62e42b295021466ee5231121376cb998d3d8b2fab9f4040f6fa59b00efcfc67d"
   },
   {
    "path": "index.html",
@@ -145,18 +150,23 @@
   },
   {
    "path": "lobby.js",
-   "size": 16027,
-   "sha256": "66cdb8d6ca73f1a8936a582f4af51946aee34c8f7c32f9b3799e2fa29e1594ba"
+   "size": 16453,
+   "sha256": "a89342125ecee1f20d5a8ebc3e5caea66be74157555b02089063013a43bbe54b"
   },
   {
    "path": "main.js",
-   "size": 51302,
-   "sha256": "c55073d027e52c67d169cd5225eca1de9f266e4229a87baf039dd46a2ca9a9ae"
+   "size": 50917,
+   "sha256": "7cfb05da97b43bbb28a1a7ac1adcce643d8c429ae2bc3a1184d43f3b29a1d63f"
   },
   {
    "path": "missions.js",
    "size": 25528,
    "sha256": "be9e5af709f18a080795f2eaaa9db2fddc6d1439fb6b432e4f4dbd5e3608c928"
+  },
+  {
+   "path": "mosty.json",
+   "size": 638696,
+   "sha256": "4ed195f3d429d6b1711d9791d1b9b273cefc6f6c9848b79440520aeb76d4ae1e"
   },
   {
    "path": "parts.json",
@@ -165,8 +175,8 @@
   },
   {
    "path": "physics.js",
-   "size": 19559,
-   "sha256": "1143431afb6ede8b39798fbd7b33316e2886e92b2ef26170d249878406f93788"
+   "size": 19564,
+   "sha256": "895bdf1ea4920ff4793b193a8bf0dea0f570427554442108524b440b42db8bc9"
   },
   {
    "path": "roads.js",
@@ -185,8 +195,8 @@
   },
   {
    "path": "u469.json",
-   "size": 1129155,
-   "sha256": "298f733911e450246bcddb34938bfa99c5de3ba69e4c7d375c3abeb8888c580b"
+   "size": 1067624,
+   "sha256": "794a7098357ddaad599cecb5ea6d45c0e7eb781992a35c18fa3660efb7697708"
   },
   {
    "path": "u469_color.webp",
@@ -267,6 +277,21 @@
    "path": "vendor/three.module.min.js",
    "size": 691648,
    "sha256": "08fd7545d13d2c7fb65ab691530a802dafefd638596501854f267d0fb13c39e7"
+  },
+  {
+   "path": "wal_color.webp",
+   "size": 40630,
+   "sha256": "ff437feb4da7f23cfa447b5efafb61315ae6ee9ba57fcab671cd7739a2e7d228"
+  },
+  {
+   "path": "wal_mr.webp",
+   "size": 57600,
+   "sha256": "cde97f7f184c408c4446827951a86c61e69ab11dd83352da72ecaaa73fb564da"
+  },
+  {
+   "path": "wal_normal.webp",
+   "size": 79168,
+   "sha256": "d613e9642af43f827995d254a98b773d1dc466923f37e473bc139cf56b2e88c0"
   },
   {
    "path": "world.js",

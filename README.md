@@ -23,8 +23,10 @@ Zmiana samej aplikacji (`android/`) wymaga nowego APK: podnieś `SHELL` w `MainA
 ## Licencje
 
 - Model auta: "A Land Explorer (Free)" (https://sketchfab.com/3d-models/a-land-explorer-free-343551d39d87444997962ed73a924917), autor Danila Davydov (https://sketchfab.com/daniladavydov), licencja CC BY 4.0 (http://creativecommons.org/licenses/by/4.0/). Zmiany: oddzielone koła, zmniejszone tekstury i siatka.
-- Drugie auto: "U469" (https://sketchfab.com/3d-models/u469-b5a9f983a5a143f2a6994e083ef2b867), autor buh (https://sketchfab.com/buh-late), licencja CC BY 4.0. Zmiany: zmniejszone tekstury, inny format siatki (`tools/konwertuj_u469.py`).
-- "Land Rover Defender" (https://sketchfab.com/3d-models/land-rover-defender-7c482fc5dffa419888482d104e1621d2), autor zhe_kan (https://sketchfab.com/zhe_kan), licencja CC BY 4.0. Zmiany: mniej trójkątów, mniejsze tekstury, inna tablica rejestracyjna.
+- Drugie auto: "U469" (https://sketchfab.com/3d-models/u469-b5a9f983a5a143f2a6994e083ef2b867), autor buh (https://sketchfab.com/buh-late), licencja CC BY 4.0. Zmiany: zmniejszone tekstury, inny format siatki (`tools/konwertuj_u469.py`), usunięte nieruchome mosty (`tools/usun_atrapy.py`).
+- "Land Rover Defender" (https://sketchfab.com/3d-models/land-rover-defender-7c482fc5dffa419888482d104e1621d2), autor zhe_kan (https://sketchfab.com/zhe_kan), licencja CC BY 4.0. Zmiany: mniej trójkątów, mniejsze tekstury, inna tablica rejestracyjna, usunięte nieruchome mosty i zawieszenie.
+- Mosty, wahacze i sprężyny: "My Suspension" (https://sketchfab.com/3d-models/my-suspension-1869f20769984799b007e16e7416aa5c), autor DRIVER-FIRE (https://sketchfab.com/DRIVER-FIRE), licencja CC BY 4.0. Zmiany: podział na ruchome części, mniej trójkątów, inne kolory.
+- Wały napędowe: "Driveshaft" (https://sketchfab.com/3d-models/driveshaft-09b38796c78e49d6bbaf6b7fa63b856f), autor PolyPhantom (https://sketchfab.com/PolyPhantom), licencja CC BY 4.0. Zmiany: podział na ruchome części, mniej trójkątów, mniejsze tekstury.
 - Opony: "Off-road Tires" (https://sketchfab.com/3d-models/off-road-tires-187ec95da53843cb83b0412bcd97e836), autor ROY (https://sketchfab.com/roy.gearloft.in), licencja CC BY 4.0. Zmiany: mniej trójkątów, inne kolory felg.
 - Dźwięki silników: nagrania wygenerowane przez autora gry w ElevenLabs (https://elevenlabs.io), pocięte na pętle skryptem `tools/nagrania.py`. Obowiązują warunki planu ElevenLabs.
 - three.js: MIT, `game/vendor/three-LICENSE.txt`.

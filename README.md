@@ -1,0 +1,27 @@
+# Bezdroża 4x4
+
+Trójwymiarowa gra terenowa: wydmy, łąki, góry, las i bagna. Działa w przeglądarce i jako aplikacja na Androida 7.0 lub nowszego.
+
+**Aplikacja:** [android/bezdroza.apk](https://github.com/Sajmon12235/off-road/raw/main/android/bezdroza.apk)
+
+## Jak działa aktualizacja
+
+Aplikacja czyta `game/version.json` z gałęzi `main`. Gdy numer `build` jest wyższy niż w telefonie, lobby proponuje pobranie. Pobierane są tylko zmienione pliki, każdy ze sprawdzoną sumą SHA-256. Zapisy zostają.
+
+Nowa wersja gry:
+
+1. Zmień pliki w `game/`.
+2. Uruchom `python3 tools/wersja.py 1.2 "Co nowego"`.
+3. Wypchnij zmiany na `main`.
+
+Zmiana samej aplikacji (`android/`) wymaga nowego APK: podnieś `SHELL` w `MainActivity.java` i użyj `tools/zbuduj_apk.sh` z tym samym kluczem podpisu. Klucza nie wolno dodawać do repozytorium.
+
+## Uruchomienie na komputerze
+
+`cd game && python3 -m http.server`, a potem otwórz `http://localhost:8000`.
+
+## Licencje
+
+- Model auta: "A Land Explorer (Free)" (https://sketchfab.com/3d-models/a-land-explorer-free-343551d39d87444997962ed73a924917), autor Danila Davydov (https://sketchfab.com/daniladavydov), licencja CC BY 4.0 (http://creativecommons.org/licenses/by/4.0/). Zmiany: oddzielone koła, zmniejszone tekstury i siatka.
+- three.js: MIT, `game/vendor/three-LICENSE.txt`.
+- Saira Condensed: OFL, `game/vendor/saira-LICENSE.txt`.

@@ -1,0 +1,117 @@
+{
+ "build": 1,
+ "version": "1.1",
+ "minShell": 1,
+ "notes": [
+  "Kamera niezależna od auta i dużo dalej",
+  "Lobby z nową grą i zapisami",
+  "Aplikacja na Androida z aktualizacją z GitHuba"
+ ],
+ "files": [
+  {
+   "path": "car.json",
+   "size": 2418095,
+   "sha256": "0a27b22f45d814a2b4f73e82cda08e39fa1276d5da09676b2b1ab77174800365"
+  },
+  {
+   "path": "car_color.webp",
+   "size": 521532,
+   "sha256": "ce4fa5d8d982215c90190691467ffb9206be4ce040789b2f4175e31ad7a7df59"
+  },
+  {
+   "path": "car_mr.webp",
+   "size": 167272,
+   "sha256": "561b61c82ac4aa51d0b18b4f23692e478fb258f7a14f2004e38919ba6696f498"
+  },
+  {
+   "path": "car_normal.webp",
+   "size": 668366,
+   "sha256": "9d40eb5aa8bccba7c91dfafb696d2d4432565b28edca72d1fe24f199825ec468"
+  },
+  {
+   "path": "effects.js",
+   "size": 6507,
+   "sha256": "704e5f69010f1c9683a7fefdde931853033e265ecd972391fa6b75bc3bb3a077"
+  },
+  {
+   "path": "index.html",
+   "size": 9993,
+   "sha256": "76a0a2544d158b967926cf1829cb179077558bde9c0cf84d67af1e43020f36e4"
+  },
+  {
+   "path": "lobby.js",
+   "size": 9756,
+   "sha256": "34592c32ef3e36d15973d2789adef55d3fbadfbb591c5562349a07840047b6ee"
+  },
+  {
+   "path": "main.js",
+   "size": 26437,
+   "sha256": "2f43fffa3a80195182045b0f57c629d92d654d8fae5aa9f5afaa03118ec3e59e"
+  },
+  {
+   "path": "physics.js",
+   "size": 10052,
+   "sha256": "f3275e4037e8241b23f11803cf007882e17413b72274c66bfc92de258b4693e8"
+  },
+  {
+   "path": "terrain.js",
+   "size": 9110,
+   "sha256": "4b816989a35ea70fa1500462780f6f777fd67910768d7abc4cb71a054f2e7456"
+  },
+  {
+   "path": "vendor/BufferGeometryUtils.js",
+   "size": 31768,
+   "sha256": "c25b7930e570e9ec56173cd3b866ec8d2e10016630db3937efb439daf1cedbf6"
+  },
+  {
+   "path": "vendor/saira-LICENSE.txt",
+   "size": 4403,
+   "sha256": "0e2ccc5da1dd979f08ba82bca2fb61592506a1e58d3cbfc26d904f0db71bd812"
+  },
+  {
+   "path": "vendor/saira-condensed-latin-500-normal.woff2",
+   "size": 17172,
+   "sha256": "dab4f386558a7098a9f31ce7e0b4c957fdf0f3afbe6db8f3aa48137d48fcb18c"
+  },
+  {
+   "path": "vendor/saira-condensed-latin-600-normal.woff2",
+   "size": 17052,
+   "sha256": "89d9a10068537edbc42b63dae60b6ede3797d74b06686a7f5b4c50ee5558011d"
+  },
+  {
+   "path": "vendor/saira-condensed-latin-800-normal.woff2",
+   "size": 16948,
+   "sha256": "d1465a863bd7aef31968f75d41f45a684191837103b7f46e65beffc43051dbac"
+  },
+  {
+   "path": "vendor/saira-condensed-latin-ext-500-normal.woff2",
+   "size": 13256,
+   "sha256": "4a588c54aa66a76d9c9d0a7e90d9a4347a6bdc39ddd3347a7cf87baab66e0fa9"
+  },
+  {
+   "path": "vendor/saira-condensed-latin-ext-600-normal.woff2",
+   "size": 13300,
+   "sha256": "23f4a48502e28cc9f0287108c5ab2a7610e8270de9bdb245a1f599003e2ef5e8"
+  },
+  {
+   "path": "vendor/saira-condensed-latin-ext-800-normal.woff2",
+   "size": 13380,
+   "sha256": "d58cb2565e7caecf34d73c01af86461ba12443baed6f18a631d1f3cfeff73f1e"
+  },
+  {
+   "path": "vendor/three-LICENSE.txt",
+   "size": 1081,
+   "sha256": "4c40a1ef62450b857c3b2aaf294936304cd552d965fbcd9d32d4c5bcf4ba4454"
+  },
+  {
+   "path": "vendor/three.module.min.js",
+   "size": 691648,
+   "sha256": "08fd7545d13d2c7fb65ab691530a802dafefd638596501854f267d0fb13c39e7"
+  },
+  {
+   "path": "world.js",
+   "size": 23970,
+   "sha256": "7d6d56dd42d5d94d93ff8c915c676da69df7a5751a207848af86cb81d478fd08"
+  }
+ ]
+}

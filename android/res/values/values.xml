@@ -1,0 +1,2 @@
+<resources><string name="app">Bezdroża 4x4</string><color name="bg">#B98F66</color>
+<style name="Game" parent="@android:style/Theme.Material.NoActionBar"><item name="android:windowFullscreen">true</item><item name="android:windowBackground">@color/bg</item><item name="android:colorBackground">@color/bg</item></style></resources>

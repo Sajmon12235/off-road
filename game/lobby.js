@@ -1,0 +1,96 @@
+// Lobby: nowa gra, zapisy, ustawienia, aktualizacja z GitHuba (w aplikacji na Androida).
+const app = window.BezdrozaApp, mem = {};
+export const store = {
+  get(k) { try { return app ? app.get(k) : localStorage.getItem(k); } catch { return mem[k] ?? null; } },
+  set(k, v) { mem[k] = String(v); try { app ? app.set(k, String(v)) : localStorage.setItem(k, v); } catch {} },
+  json(k) { try { return JSON.parse(this.get(k)) || {}; } catch { return {}; } },
+};
+const KEY = 'bezdroza-zapisy', MAX = 6, $ = i => document.getElementById(i);
+const el = (tag, props = {}, ...kids) => { const e = document.createElement(tag); for (const k in props) k in e ? e[k] = props[k] : e.setAttribute(k, props[k]); e.append(...kids.filter(k => k != null)); return e; };
+const row = (...k) => el('div', { className: 'row' }, ...k);
+const num = (v, d) => v.toFixed(d).replace('.', ',');
+
+export class Lobby {
+  constructor(g) {
+    this.g = g; this.view = 'main'; this.place = 0; this.ver = null; this.up = { s: 'idle' };
+    const l = store.json(KEY); this.saves = Array.isArray(l) ? l.filter(s => s && Array.isArray(s.p) && s.p.every(Number.isFinite)) : [];
+    fetch('version.json').then(r => r.json()).then(v => { this.ver = v; if (app) this.check(); this.draw(); }).catch(() => {});
+    window.onApp = (t, d) => this.event(t, d);
+  }
+  // ---------- zapisy ----------
+  sorted() { return [...this.saves].sort((a, b) => b.ts - a.ts); }
+  latest() { return this.sorted()[0]; }
+  write() { store.set(KEY, JSON.stringify(this.saves)); }
+  put(id, data) { const s = this.saves.find(s => s.id === id); if (s) { Object.assign(s, data); this.write(); } }
+  create() { let n = 1; while (this.saves.some(s => s.name.startsWith(`Wyprawa ${n},`))) n++; const s = { id: Date.now().toString(36), name: `Wyprawa ${n}, ${this.g.places[this.place].toLowerCase()}`, ts: Date.now(), p: [0, 60, 0] }; this.saves.push(s); return s.id; }
+  resume(s) { if (this.g.state().slot !== s.id) this.g.restore(s); this.g.begin(s.id); }
+
+  // ---------- widoki ----------
+  open() { this.view = 'main'; $('menu').hidden = false; this.draw(); }
+  go(v) { this.view = v; this.draw(); $('menu').scrollTop = 0; }
+  back() { if ($('menu').hidden || this.view === 'main') return false; this.leaveNew(); this.go('main'); return true; }
+  leaveNew() { if (this.view !== 'new') return; const id = this.g.state().slot, s = this.saves.find(s => s.id === id) || this.latest(); s ? this.g.restore(s) : this.g.spawn(0); }
+  marks() { if (!$('menu').hidden && this.view !== 'main') this.draw(); }
+  draw() {
+    const low = $('low'); if ($('menu').hidden) return; $('menu').classList.toggle('sub', this.view !== 'main'); low.replaceChildren(...this[this.view]().filter(Boolean));
+  }
+  tog(text, on, fn) { return el('button', { textContent: text, 'aria-pressed': on, onclick: fn }); }
+  backBtn() { return el('button', { textContent: 'Wróć', onclick: () => this.back() }); }
+
+  main() {
+    const last = this.latest(), cur = this.g.state().slot;
+    return [
+      row(last && el('button', { id: 'go', textContent: cur ? 'Jedź dalej' : 'Kontynuuj', onclick: () => this.resume(this.saves.find(s => s.id === cur) || last) }),
+        el('button', { id: 'new', className: last ? 'big' : 'big red', textContent: 'Nowa gra', onclick: () => this.startNew() })),
+      row(this.saves.length ? el('button', { id: 'saves', textContent: `Zapisy (${this.saves.length})`, onclick: () => this.go('list') }) : null, el('button', { id: 'opts', textContent: 'Ustawienia', onclick: () => this.go('options') }),
+        app && el('button', { id: 'upd', className: this.newer() ? 'new' : '', textContent: 'Aktualizacja', onclick: () => { this.go('update'); if (this.up.s !== 'busy' && !this.newer()) this.check(); } })),
+      el('div', { id: 'cred' }, this.ver ? `Wersja ${this.ver.version}. ` : '', 'Model auta: ', el('a', { href: 'https://sketchfab.com/3d-models/a-land-explorer-free-343551d39d87444997962ed73a924917', textContent: 'A Land Explorer (Free)' }), ', ', el('a', { href: 'https://sketchfab.com/daniladavydov', textContent: 'Danila Davydov' }), ', ', el('a', { href: 'https://creativecommons.org/licenses/by/4.0/', textContent: 'CC BY 4.0' }), ', zoptymalizowany na potrzeby gry.'),
+    ];
+  }
+  startNew() { if (this.saves.length >= MAX) { this.full = true; return this.go('list'); } this.view = 'new'; this.g.spawn(this.place); this.draw(); }
+  new() {
+    const s = this.g.state();
+    return [el('h2', { textContent: 'Nowa gra' }), el('div', { className: 'lab', textContent: 'Miejsce startu' }),
+      row(...this.g.places.map((p, i) => this.tog(p, i === this.place, () => { this.place = i; this.g.spawn(i); this.draw(); }))), el('div', { className: 'lab', textContent: 'Pora dnia' }), this.times(s),
+      row(el('button', { id: 'start', className: 'big red', textContent: 'Rozpocznij', onclick: () => { this.view = 'main'; this.g.begin(this.create()); } }), this.backBtn())];
+  }
+  times(s) { return row(...Object.entries(this.g.times).map(([id, t]) => this.tog(t.name, id === s.time, () => this.g.setTime(id)))); }
+  list() {
+    const f = this.full; this.full = false; if (!this.saves.length) { this.view = 'main'; return this.main(); }
+    const cards = this.sorted().map(s => el('div', { className: 'slot' },
+      el('button', { className: 'load', onclick: () => this.resume(s) }, /^data:image\/jpeg;base64,/.test(s.pic || '') ? el('img', { src: s.pic, alt: '' }) : el('i'),
+        el('span', {}, el('b', { textContent: s.name }), el('span', { textContent: new Date(s.ts).toLocaleString('pl-PL', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) }), el('span', { textContent: `${num(+s.km || 0, 1)} km, ${Math.round((+s.play || 0) / 60)} min jazdy` }))),
+      el('button', { className: 'del', textContent: 'Usuń', onclick: e => { const b = e.currentTarget; if (!b.classList.contains('sure')) { b.classList.add('sure'); b.textContent = 'Na pewno?'; setTimeout(() => { if (b.isConnected) { b.classList.remove('sure'); b.textContent = 'Usuń'; } }, 3000); return; } this.saves = this.saves.filter(x => x !== s); if (this.g.state().slot === s.id) this.g.forget(); this.write(); this.draw(); } })));
+    return [el('h2', { textContent: f ? `Masz już ${MAX} zapisów. Usuń jeden, żeby zacząć nową grę` : 'Zapisy' }), el('div', { id: 'slots' }, ...cards), row(this.backBtn())];
+  }
+  options() {
+    const s = this.g.state(), t = (n, k, f) => this.tog(n, s[k], () => { f(!s[k]); this.draw(); });
+    return [el('h2', { textContent: 'Ustawienia' }), el('div', { className: 'lab', textContent: 'Pora dnia' }), this.times(s), row(t('Światła', 'lights', this.g.setLights), t('Dźwięk', 'sound', this.g.setSound), t('Oszczędna grafika', 'eco', this.g.setEco)),
+      el('div', { id: 'info', className: 'box', textContent: this.g.touch ? 'Kamera: przesuń palcem po ekranie, żeby ją obrócić, dwoma palcami przybliż lub oddal.' : 'WSAD lub strzałki: jazda. Spacja: ręczny. Mysz: obrót kamery. Kółko lub Q i E: oddalenie. C: kamera. R: na koła. F: reduktor. L: światła. Esc: lobby.' }), row(this.backBtn())];
+  }
+
+  // ---------- aktualizacja ----------
+  newer() { const m = this.up.m; return m && this.ver && m.build > this.ver.build ? m : null; }
+  check() { if (this.up.s === 'busy') return; this.up = { s: 'check' }; app.check(); }
+  event(t, d) {
+    if (t === 'manifest') { try { const m = JSON.parse(d); if (!Number.isInteger(m.build) || !Array.isArray(m.files)) throw 0; this.up = { s: 'ok', m }; } catch { this.up = { s: 'error', e: 'Plik aktualizacji na GitHubie jest uszkodzony' }; } }
+    else if (t === 'progress') { this.up.p = +d; const b = $('prog')?.firstChild; if (b) { b.style.width = d + '%'; $('pct').textContent = `Pobieranie: ${d}%`; return; } }
+    else if (t === 'done') { this.up.s = 'done'; } else if (t === 'error') this.up = { s: 'error', e: d, m: this.up.m };
+    if (this.view === 'update' || this.view === 'main') this.draw();
+  }
+  update() {
+    const u = this.up, m = this.newer(), out = [el('h2', { textContent: 'Aktualizacja' })], oldApp = m && m.minShell > app.shell();
+    const box = (...k) => el('div', { className: 'box', role: 'status' }, ...k), btn = (t, f) => el('button', { className: 'big red', textContent: t, onclick: f });
+    out.push(el('div', { className: 'lab', textContent: `Masz wersję ${this.ver?.version ?? '?'}` }));
+    if (u.s === 'check') out.push(box('Sprawdzam na GitHubie'));
+    else if (u.s === 'error') out.push(box(u.e), row(btn('Spróbuj ponownie', () => { this.check(); this.draw(); }), this.backBtn()));
+    else if (u.s === 'busy') out.push(el('div', { id: 'pct', role: 'status', textContent: `Pobieranie: ${u.p || 0}%` }), el('div', { id: 'prog' }, el('i', { style: `width:${u.p || 0}%` })));
+    else if (u.s === 'done') out.push(box('Nowa wersja jest gotowa. Zapisy zostają bez zmian.'), row(btn('Uruchom nową wersję', () => app.reload())));
+    else if (m) {
+      out.push(box(el('b', { textContent: `Nowa wersja ${m.version}` }), el('ul', {}, ...(m.notes || []).slice(0, 8).map(n => el('li', { textContent: n })))));
+      out.push(oldApp ? row(el('a', { className: 'big', href: 'https://github.com/Sajmon12235/off-road/raw/main/android/bezdroza.apk', textContent: 'Ta wersja wymaga nowej aplikacji. Pobierz ją z GitHuba' }), this.backBtn()) : row(btn('Pobierz i zainstaluj', () => { this.up = { s: 'busy', m: this.up.m, p: 0 }; app.install(); this.draw(); }), this.backBtn()));
+    } else out.push(box(u.s === 'ok' ? 'To najnowsza wersja.' : 'Nie sprawdzono jeszcze aktualizacji.'), row(el('button', { textContent: 'Sprawdź ponownie', onclick: () => { this.check(); this.draw(); } }), this.backBtn()));
+    if (['check'].includes(u.s)) out.push(row(this.backBtn()));
+    return out;
+  }
+}

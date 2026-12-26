@@ -15,16 +15,12 @@ function spec(s) {
   s.wheels = [[s.track, s.front], [-s.track, s.front], [s.track, s.rear], [-s.track, s.rear]]; s.HULL = mirror(s.hull).map(p => v3(p[0] - C.x, p[1] - C.y, p[2] - C.z)); return s;
 }
 export const CARS = {
-  explorer: spec({ name: 'Land Explorer', hp: 135, info: 'Ciężki diesel, spokojny i pewny. 135 KM, do 110 km/h.', MASS: 2200, COM: v3(0, .62, -.1), R: .371, track: .782, front: 1.196, rear: -1.434, I: v3(3300, 3700, 1150), force: 6200, low: 16000, power: 63000, top: 32, lowTop: 9.5, steer: .6, tune: 1,
+  explorer: spec({ name: 'Land Explorer', hp: 135, info: 'Ciężki diesel, najmocniejszy, spokojny i pewny. 135 KM, do 110 km/h.', MASS: 2200, COM: v3(0, .62, -.1), R: .371, track: .782, front: 1.196, rear: -1.434, I: v3(3300, 3700, 1150), force: 6200, low: 16000, power: 63000, top: 32, lowTop: 9.5, steer: .6, tune: 1,
     hull: [[.75, .45, 2.0], [.75, .42, -2.05], [.85, .42, 0], [.7, 1.15, 1.6], [.68, 2.1, .3], [.68, 2.1, -1.8], [.85, 1.2, -.3], [0, .45, 2.1]], BODY: [[1.45, 1.0], [0, 1.0], [-1.5, 1.0]] }),
   u469: spec({ name: 'U469', hp: 75, info: 'Najsłabszy, ale lekki i zwrotny. 75 KM, do 90 km/h.', MASS: 1650, COM: v3(0, .6, .08), R: .37, track: .724, front: 1.29, rear: -1.084, I: v3(2000, 2300, 800), force: 4500, low: 13800, power: 36000, top: 26.5, lowTop: 7.5, steer: .7, tune: 1.16,
     hull: [[.7, .5, 1.85], [.7, .5, -1.7], [.78, .42, 0], [.6, 1.15, 1.5], [.62, 1.88, .3], [.68, 1.88, -1.45], [.78, 1.1, -.3], [0, .5, 1.95], [0, 1, -2.0]], BODY: [[1.15, .9], [0, .9], [-1.15, .9]] }),
   defender: spec({ name: 'Defender', hp: 113, info: 'Powolny, ale z mocnym reduktorem. Wysoki i chwiejny. 113 KM, do 100 km/h.', MASS: 2000, COM: v3(0, .66, 0), R: .368, track: .705, front: 1.177, rear: -1.177, I: v3(2700, 2900, 1050), force: 5700, low: 18500, power: 52000, top: 29.5, lowTop: 7, steer: .63, tune: .92,
     hull: [[.75, .5, 1.9], [.7, .5, -1.95], [.82, .45, 0], [.7, 1.1, 1.6], [.6, 1.95, .2], [.74, 2.1, -1.8], [.85, 1.15, -.3], [0, .5, 1.98], [0, 1, -2.15]], BODY: [[1.2, .92], [0, .92], [-1.25, .92]] }),
-  wrangler: spec({ name: 'Wrangler', hp: 199, info: 'Lekki i żwawy, benzynowe V6. 199 KM, do 125 km/h.', MASS: 1850, COM: v3(0, .62, 0), R: .405, track: .777, front: 1.2, rear: -1.2, I: v3(2500, 2800, 1000), force: 7000, low: 16300, power: 94000, top: 36, lowTop: 11, steer: .62, tune: 1.06,
-    hull: [[.8, .55, 1.85], [.7, .55, -1.95], [.8, .45, 0], [.65, 1.15, 1.5], [.6, 1.85, .2], [.66, 1.85, -1.85], [.8, 1.15, -.3], [0, .55, 1.92], [0, 1, -2.25]], BODY: [[1.15, .95], [0, .92], [-1.25, .92]] }),
-  raptor: spec({ name: 'F-150 Raptor R', hp: 300, info: 'Wielki pickup z V8. Najmocniejszy i najszybszy, ale długi, ciężki i mało zwrotny. 300 KM, do 145 km/h.', MASS: 2700, COM: v3(0, .7, .05), R: .44, track: .936, front: 1.843, rear: -1.843, I: v3(5600, 6200, 1700), force: 10200, low: 21000, power: 138000, top: 41.5, lowTop: 11.5, steer: .56, tune: .84,
-    hull: [[.85, .55, 2.6], [.8, .55, -2.9], [.95, .5, 0], [.8, 1.25, 2.3], [.68, 2.0, .3], [.68, 2.0, -.8], [.95, 1.35, -2.8], [0, .5, 2.75], [0, .55, -3.0]], BODY: [[1.9, 1.05], [.6, 1.05], [-.8, 1.05], [-2.1, 1.05]] }),
 };
 
 // ---------- tuning ----------
@@ -52,7 +48,7 @@ export function tuned(id, tune) {
 }
 export function rating(s) {                        // wartości 0..1 na paski w garażu
   const f = [3, 1, 4].reduce((a, i) => a + SURFACES[i].mu * (s.mu ? s.mu[i] : 1), 0) / 3;
-  return { 'Moc': s.power / 200000, 'Przyczepność w terenie': f / .86, 'Prześwit': (s.H - .35) / .42, 'Skok zawieszenia': (s.DROOP + s.BUMP) / .5 };
+  return { 'Moc': s.power / 92000, 'Przyczepność w terenie': f / .86, 'Prześwit': (s.H - .35) / .42, 'Skok zawieszenia': (s.DROOP + s.BUMP) / .5 };
 }
 
 export class Car {

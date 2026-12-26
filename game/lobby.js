@@ -15,11 +15,8 @@ const CREDITS = [
   ['A Land Explorer (Free)', 'https://sketchfab.com/3d-models/a-land-explorer-free-343551d39d87444997962ed73a924917', 'Danila Davydov', 'https://sketchfab.com/daniladavydov', 'CC BY 4.0', 'https://creativecommons.org/licenses/by/4.0/'],
   ['U469', 'https://sketchfab.com/3d-models/u469-b5a9f983a5a143f2a6994e083ef2b867', 'buh', 'https://sketchfab.com/buh-late', 'CC BY 4.0', 'https://creativecommons.org/licenses/by/4.0/'],
   ['Land Rover Defender', 'https://sketchfab.com/3d-models/land-rover-defender-7c482fc5dffa419888482d104e1621d2', 'zhe_kan', 'https://sketchfab.com/zhe_kan', 'CC BY 4.0', 'https://creativecommons.org/licenses/by/4.0/'],
-  ['2007 Jeep Wrangler Rubicon', 'https://sketchfab.com/3d-models/2007-jeep-wrangler-rubicon-693abb51754b46e28edd06c2c9b6b861', 'Ddiaz Design', 'https://sketchfab.com/ddiaz-design', 'CC BY-NC-SA 4.0', 'https://creativecommons.org/licenses/by-nc-sa/4.0/'],
-  ['2024 Ford F-150 Raptor R', 'https://sketchfab.com/3d-models/2024-ford-f-150-raptor-r-9fbd01c5acfb45e7a7bbdf4c8e2c4aa8', 'VTX', 'https://sketchfab.com/VTX_car', 'CC BY-NC-SA 4.0', 'https://creativecommons.org/licenses/by-nc-sa/4.0/'],
   ['Off-road Tires', 'https://sketchfab.com/3d-models/off-road-tires-187ec95da53843cb83b0412bcd97e836', 'ROY', 'https://sketchfab.com/roy.gearloft.in', 'CC BY 4.0', 'https://creativecommons.org/licenses/by/4.0/'],
   ['Dźwięki silników', 'https://elevenlabs.io', 'ElevenLabs', 'https://elevenlabs.io', 'warunki ElevenLabs', 'https://elevenlabs.io/terms-of-use'],
-  ['4x4 Independent RH Front Suspension', 'https://sketchfab.com/3d-models/4x4-independent-rh-front-suspension-9370e6646483425a9ce873e7cc66e23a', 'Unforgettable Name', 'https://sketchfab.com/UnforgettableName', 'CC BY-NC 4.0', 'https://creativecommons.org/licenses/by-nc/4.0/'],
 ];
 
 export class Lobby {

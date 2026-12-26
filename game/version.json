@@ -1,10 +1,11 @@
 {
- "build": 16,
- "version": "2.6",
+ "build": 17,
+ "version": "2.7",
  "minShell": 1,
  "notes": [
-  "Nowe auto: Ford F-150 Raptor R, V8 i 300 KM",
-  "Raptor działa z garażem, tuningiem i wszystkimi misjami"
+  "Usunięte modele tylko do użytku niekomercyjnego: Wrangler, F-150 Raptor R i zawieszenie",
+  "Nowy, własny model zawieszenia w garażu",
+  "Zapisy z usuniętymi autami przesiadają się na Land Explorera"
  ],
  "files": [
   {
@@ -134,8 +135,8 @@
   },
   {
    "path": "garage.js",
-   "size": 8163,
-   "sha256": "f55165058f06d620ec0f289d4c5c8271cbc6e337488fcb34ebc96bb1ec0efb98"
+   "size": 12335,
+   "sha256": "3c7d9cc250072d5d6e5fe8ccb7e15e4f33f7eeecc23b5303c9470cdc97c61cba"
   },
   {
    "path": "index.html",
@@ -144,13 +145,13 @@
   },
   {
    "path": "lobby.js",
-   "size": 16800,
-   "sha256": "34891be643b67be148d560d40afa8edda3d730a49ebd2d3af0406f9f9b281a43"
+   "size": 16027,
+   "sha256": "66cdb8d6ca73f1a8936a582f4af51946aee34c8f7c32f9b3799e2fa29e1594ba"
   },
   {
    "path": "main.js",
-   "size": 51500,
-   "sha256": "0307552713f1a2e85fb2e5586f26331cfa4c3457518bb44ca3f0a5563aed1794"
+   "size": 51302,
+   "sha256": "c55073d027e52c67d169cd5225eca1de9f266e4229a87baf039dd46a2ca9a9ae"
   },
   {
    "path": "missions.js",
@@ -159,183 +160,13 @@
   },
   {
    "path": "parts.json",
-   "size": 503105,
-   "sha256": "7ed26f4c251c9084feefb27155790faea1d9a2e4534e2d2b513623ee69168a2e"
+   "size": 234515,
+   "sha256": "0cd8873a20a54c37c6b0022c880a17a1059c94c6675ad1fa16c8aa6de37182e4"
   },
   {
    "path": "physics.js",
-   "size": 20634,
-   "sha256": "00af4adc1080839044e8586a8bb2bd28901e5055c4eb7b0ffb9a782cca48a7cb"
-  },
-  {
-   "path": "raptor.json",
-   "size": 2988064,
-   "sha256": "5d9e0e53841401ba1a041498979619ac79a26c681e7077eb6118a97118a9aeda"
-  },
-  {
-   "path": "raptor_0_color.webp",
-   "size": 101442,
-   "sha256": "ae6b6c4b4452bb2489aeb9af9eb29a1282fe183ac72a44fa94375af81770098d"
-  },
-  {
-   "path": "raptor_10_color.webp",
-   "size": 71612,
-   "sha256": "4070d7d647ce8bde41f710a2cf0c7b0b8d8c7c8b95a7ede3b17fec923deedf77"
-  },
-  {
-   "path": "raptor_11_color.webp",
-   "size": 24248,
-   "sha256": "93f1f75b8548eadb832d9604f842787a4c8a9ed1bfa2e34c6c0b1f18aa713521"
-  },
-  {
-   "path": "raptor_11_normal.webp",
-   "size": 3700,
-   "sha256": "99e455a57092896f53fcd2dfbc76cb7c29148fbe748970aedb3dd0420264e221"
-  },
-  {
-   "path": "raptor_12_color.webp",
-   "size": 2666,
-   "sha256": "f61b561a9298a5f2083677d22c3b1c421f85e1f77d63f44c6540e4ca76d2f1ab"
-  },
-  {
-   "path": "raptor_13_color.webp",
-   "size": 104036,
-   "sha256": "c70777946f9a470e9f71eebbe7ee90813709c7684c8b84e484da19e61a851986"
-  },
-  {
-   "path": "raptor_14_color.webp",
-   "size": 32386,
-   "sha256": "b12b410943951d50890ba648af64dc97c08a9e29145c506e48f779512dcf5e80"
-  },
-  {
-   "path": "raptor_14_normal.webp",
-   "size": 20424,
-   "sha256": "c0f37e4cc0a83e3c056e77c2879350f576d32c55057969e6e6a94830204603e4"
-  },
-  {
-   "path": "raptor_16_color.webp",
-   "size": 1506,
-   "sha256": "e08efb990559d28d7cb7c252f6cfc9caebcbe255fbf88c6adcfc964daf6fc390"
-  },
-  {
-   "path": "raptor_16_normal.webp",
-   "size": 2956,
-   "sha256": "5fd08096c766c783a365ce99083ec62e6eb039033da79ad3cee2fcab4e18315b"
-  },
-  {
-   "path": "raptor_19_color.webp",
-   "size": 8776,
-   "sha256": "024c6ef26c5e4fa9f537dbed7176240ca55c1b6d7cb1b1a889dc6fb65fbab9b9"
-  },
-  {
-   "path": "raptor_19_normal.webp",
-   "size": 8350,
-   "sha256": "8a686e7a1108b3cc8d8890db64f067ac3b870981b5e6fdeb05dc0c458e8df108"
-  },
-  {
-   "path": "raptor_1_color.webp",
-   "size": 59734,
-   "sha256": "b27f5369e90f6172e28d5e3848ba0d919ef8a8189b5832a6baa6c3e02ee185e6"
-  },
-  {
-   "path": "raptor_21_color.webp",
-   "size": 88,
-   "sha256": "3d77adc80b1bba6a294f28a1db0cc7e51a6e73104acaae7404736c8564a1dd6f"
-  },
-  {
-   "path": "raptor_21_normal.webp",
-   "size": 514,
-   "sha256": "eae86bc1f03c8fe43ce42d9da0e6fff24d3c358a22a5531b92ce98716ccb39a6"
-  },
-  {
-   "path": "raptor_22_color.webp",
-   "size": 34878,
-   "sha256": "5e65d88a659f51d10a447afc7210602f842959efbad4e4e6c55a0b9d2a3f7781"
-  },
-  {
-   "path": "raptor_24_color.webp",
-   "size": 49072,
-   "sha256": "fe2f1fafe4667dce63991d0d8398d4399d82ef589963e48f9edfd4c0017a7480"
-  },
-  {
-   "path": "raptor_24_normal.webp",
-   "size": 42154,
-   "sha256": "772d9ae29760576d3b17c38c1f591315fcea12abda5fcf1d91a9d7cd5745d3c4"
-  },
-  {
-   "path": "raptor_27_color.webp",
-   "size": 1840,
-   "sha256": "1a8c06e8633f5bb2ca1b7745583137d1c797b54fd542266feb143f6680cbcbe3"
-  },
-  {
-   "path": "raptor_27_normal.webp",
-   "size": 1054,
-   "sha256": "ab57d8140dc9553b0ab56da771e612caeac6270f3f69a49b9c4c4a791e1db4b1"
-  },
-  {
-   "path": "raptor_28_color.webp",
-   "size": 74570,
-   "sha256": "436a5c34925595d0da5925591e7d385719ed793858018e6c9575d99b7b19cc19"
-  },
-  {
-   "path": "raptor_28_normal.webp",
-   "size": 71798,
-   "sha256": "7d871bdafe5d49b2617ed1df3ad3cbc7ab8b4390325f0b48e5ee6c29f1cc2d3b"
-  },
-  {
-   "path": "raptor_29_color.webp",
-   "size": 682,
-   "sha256": "c9e423a06543a20fabbf236fe0f8c25809fd9e4af0101770af0ef2ec08483d97"
-  },
-  {
-   "path": "raptor_29_normal.webp",
-   "size": 4998,
-   "sha256": "7cfe061e45cb877076e560750560d428c403854e9983675234c793796b181dab"
-  },
-  {
-   "path": "raptor_2_color.webp",
-   "size": 5748,
-   "sha256": "be32539c2cc30852b9b95e8ea4c5521c58b1547e03328f08728673f9f26a0913"
-  },
-  {
-   "path": "raptor_30_color.webp",
-   "size": 5558,
-   "sha256": "bbfb7a18348f10289c9dd98cd98fd0e10fd4907b87f781e0afa2e0ff114380be"
-  },
-  {
-   "path": "raptor_30_normal.webp",
-   "size": 4998,
-   "sha256": "7cfe061e45cb877076e560750560d428c403854e9983675234c793796b181dab"
-  },
-  {
-   "path": "raptor_3_color.webp",
-   "size": 34386,
-   "sha256": "cd69fb1c83abf01bf6d8ada581193d71604585442286f092e9a39e97116af040"
-  },
-  {
-   "path": "raptor_5_color.webp",
-   "size": 59734,
-   "sha256": "b27f5369e90f6172e28d5e3848ba0d919ef8a8189b5832a6baa6c3e02ee185e6"
-  },
-  {
-   "path": "raptor_6_color.webp",
-   "size": 33366,
-   "sha256": "15814acecf59e4ba6807cecc530a779523146e04cf0175e2f6b1f8ea8a0b83c9"
-  },
-  {
-   "path": "raptor_7_color.webp",
-   "size": 24162,
-   "sha256": "3a4eb89e93831659152901a9cd048fa5ded076ea109a88eab7820d4cf38ca877"
-  },
-  {
-   "path": "raptor_8_color.webp",
-   "size": 1450,
-   "sha256": "89f411179f8d37f5592948a51441b2fb6c8de643ac7ce71753de47e1c76c8f0a"
-  },
-  {
-   "path": "raptor_9_color.webp",
-   "size": 71612,
-   "sha256": "4070d7d647ce8bde41f710a2cf0c7b0b8d8c7c8b95a7ede3b17fec923deedf77"
+   "size": 19559,
+   "sha256": "1143431afb6ede8b39798fbd7b33316e2886e92b2ef26170d249878406f93788"
   },
   {
    "path": "roads.js",
@@ -344,8 +175,8 @@
   },
   {
    "path": "sound.js",
-   "size": 24556,
-   "sha256": "3c1f5def4281059b0740607ccef9baece642faf782097922ce2b74ccd8f4e340"
+   "size": 23964,
+   "sha256": "8a1441e098711699b6a6caa027b9df6cc2d4f489173d63ee1b89de04a988ce54"
   },
   {
    "path": "terrain.js",
@@ -441,51 +272,6 @@
    "path": "world.js",
    "size": 30922,
    "sha256": "e4733a1c5fa8f6a6c584848ab375b9fadf9d48a7b484a12d2889f411cb76ffbf"
-  },
-  {
-   "path": "wrangler.json",
-   "size": 1008594,
-   "sha256": "04cb058417ca9574f7c195f3829b4dee361540fba8007eea639f68c005bbb11b"
-  },
-  {
-   "path": "wrangler_11_color.webp",
-   "size": 3414,
-   "sha256": "b29235bb5e1c369d7e173219954c1824ceaa3c7d2b936921f1173611f58c0744"
-  },
-  {
-   "path": "wrangler_12_color.webp",
-   "size": 2850,
-   "sha256": "18cf8851b04d33bd37d7bc65c8cb4e7845f4e42342a68d0c9c7e0f2dd103e30a"
-  },
-  {
-   "path": "wrangler_2_color.webp",
-   "size": 12060,
-   "sha256": "d009fb7808e511a4ee2dede4995f59dce753af3a965ca5908f0f96f10b42e5c5"
-  },
-  {
-   "path": "wrangler_3_color.webp",
-   "size": 13414,
-   "sha256": "c944042cae56074c63cc18e4633ef180cd6967210a101794a27bb08258666242"
-  },
-  {
-   "path": "wrangler_5_color.webp",
-   "size": 80,
-   "sha256": "592f40e443531aa16a45c0b90c47a614febe10fe968dea9fca99229ea4041c19"
-  },
-  {
-   "path": "wrangler_6_color.webp",
-   "size": 46990,
-   "sha256": "811519a0ddd018090b2549170d46e8c55cb36938b770cb2c856f86d1ad7855dd"
-  },
-  {
-   "path": "wrangler_8_color.webp",
-   "size": 15456,
-   "sha256": "ec673c48d42deec281001a5160e5460ba0f604d174fccdc55f5e7f3758c84d2f"
-  },
-  {
-   "path": "wrangler_9_color.webp",
-   "size": 46990,
-   "sha256": "811519a0ddd018090b2549170d46e8c55cb36938b770cb2c856f86d1ad7855dd"
   }
  ]
 }

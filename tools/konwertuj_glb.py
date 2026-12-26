@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Zamienia model auta .glb ze Sketchfab na pliki gry (mniej trójkątów, mniejsze tekstury, osobne koła).
-Użycie: python3 tools/konwertuj_glb.py defender|wrangler|raptor MODEL.glb game     (pip install meshoptimizer opencv-python numpy)"""
+Użycie: python3 tools/konwertuj_glb.py defender MODEL.glb game     (pip install meshoptimizer opencv-python numpy)"""
 import base64, json, pathlib, sys
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
 import cv2, meshoptimizer as mo, numpy as np
@@ -10,9 +10,7 @@ from glb import crease, load
 CONF = {
     # skala, środek kół (x, z), koła: połowa rozstawu, przód, tył, wysokość osi, promień z zapasem; błąd uproszczenia w metrach; rozmiary tekstur
     'defender': dict(scale=1., cx=0., cz=-.3733, wheel=(.705, 1.177, .368, .42), err=.0028, big={3: 2048, 2: 1024}, plate=20),
-    'wrangler': dict(scale=98.8, cx=.006505, cz=-.00878, wheel=(.777, 1.2, .405, .43), err=.0008, big={}, plate=None),
     # drop: silnik i spód maski i zaciski hamulców; soft: wnętrze, mocniejsze uproszczenie i bez map normalnych; tint: kolor materiału mnoży teksturę
-    'raptor': dict(scale=100., cx=0., cz=0., wheel=None, err=.0034, big={}, plate=None, low=.075, drop=[(303, 324), (438, 447), (137, 140), (146, 149), (158, 158)], soft={0, 1, 2, 3, 5, 6, 7, 8, 9, 10, 13, 22}, tint=True),
 }
 who, src, out = sys.argv[1], sys.argv[2], pathlib.Path(sys.argv[3]); C = CONF[who]
 g, prims, img = load(src); mats, pal, mid, glass = [], [], {}, {}

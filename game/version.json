@@ -1,12 +1,11 @@
 {
- "build": 5,
- "version": "1.5",
+ "build": 6,
+ "version": "1.6",
  "minShell": 1,
  "notes": [
-  "Garaż z tuningiem każdego auta",
-  "Opony terenowe 33, 35 i 37 cali w czterech kolorach felg",
-  "Niezależne zawieszenie 4x4 z podniesieniem do 10 cm",
-  "Mocniejszy silnik w dwóch stopniach"
+  "Otwarty świat: 12 miejsc do odkrycia i 12 misji zamiast rajdu",
+  "Błoto i bagna, w których auto grzęźnie i się zakopuje",
+  "Wyciągarka, a reduktor i opony terenowe pomagają wyjechać"
  ],
  "files": [
   {
@@ -101,8 +100,8 @@
   },
   {
    "path": "effects.js",
-   "size": 6528,
-   "sha256": "1b63443fc054736519e91ac5e2417ea6e844a9e6ed01fc1aeb617f659d5a8d69"
+   "size": 6538,
+   "sha256": "eda6ca083e82b60280961343a276c4077ba766bd8038169e589187f20e9660a1"
   },
   {
    "path": "garage.js",
@@ -111,18 +110,23 @@
   },
   {
    "path": "index.html",
-   "size": 10630,
-   "sha256": "aca66e87e8b7dea9e47486ec41f7fe211f78e6a02d63a84e6c9a018e645035df"
+   "size": 11728,
+   "sha256": "5ed2fc18d23e813befa41c8e89de5ee7f17072927c55ffd1c9bfc515be5065b9"
   },
   {
    "path": "lobby.js",
-   "size": 14201,
-   "sha256": "64e6d3201e0ec73e1de00341b150c2180c75e4d8f80ef622aa14053dc3d8059b"
+   "size": 15774,
+   "sha256": "176b35a0ac0617181938ca908208ff7c37a3eb1a34fc602d3537b45ce1e1fb41"
   },
   {
    "path": "main.js",
-   "size": 36284,
-   "sha256": "47dd4e3492a51ea24ed7a03e4157b0f989c0562f38edf650709864064070a698"
+   "size": 41112,
+   "sha256": "359305c8efb0b3ac8a51779d2a2e119511d84bd9bb30f88071e780d79a19e30a"
+  },
+  {
+   "path": "missions.js",
+   "size": 12403,
+   "sha256": "262f5d0aa27b6665d930345173e07af29a43e1ed7e2ce2a75dce4b3ad58ba8e8"
   },
   {
    "path": "parts.json",
@@ -131,13 +135,13 @@
   },
   {
    "path": "physics.js",
-   "size": 14804,
-   "sha256": "e338fa08e5718a0b2b700496bcd717858c91ba12e2c67d8e776291d9bd97147b"
+   "size": 17263,
+   "sha256": "2b7bdf1b27e55c9beb81718dfdfa1a34db31e3aec0f6bb259bbc3d65516e24e0"
   },
   {
    "path": "terrain.js",
-   "size": 9110,
-   "sha256": "4b816989a35ea70fa1500462780f6f777fd67910768d7abc4cb71a054f2e7456"
+   "size": 10299,
+   "sha256": "ca0aec33528ec2bc26da415f8d9a8ad1627db437bd825c00bf7cc268350ee13b"
   },
   {
    "path": "u469.json",
@@ -226,8 +230,8 @@
   },
   {
    "path": "world.js",
-   "size": 24424,
-   "sha256": "3bf2245a9c88c76e4d12aeeee3188dcbdda44f43a34264689dd4d1e5d7497812"
+   "size": 24657,
+   "sha256": "6fb984a1b67abe623975041e975113fb45e075f73d3344c79433706622d55a18"
   },
   {
    "path": "wrangler.json",

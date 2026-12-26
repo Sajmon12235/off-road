@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="pl"><head><meta charset="utf-8">
 <title>Bezdroża 4x4</title>
-<meta name="claude:search" content="Trójwymiarowa gra terenowa w przeglądarce. Gracz prowadzi obładowaną terenówkę przez wydmy, łąki, góry, las i bagna, swobodnie albo na czas przez 12 bramek. Realistyczne zawieszenie, kurz, błoto, ślady opon, dzień, zachód i noc. Off-road 4x4 driving simulator, 3D car game.">
+<meta name="claude:search" content="Trójwymiarowa gra terenowa w przeglądarce. Gracz prowadzi obładowaną terenówkę przez wydmy, łąki, góry, las i bagna, w otwartym świecie z misjami do wykonania. Koła grzęzną w błocie i bagnie, pomaga reduktor i wyciągarka. Garaż z tuningiem, realistyczne zawieszenie, kurz, ślady opon, dzień, zachód i noc. Off-road 4x4 driving simulator, 3D car game.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <style>
 @font-face{font-family:"Saira Condensed";font-weight:500;font-display:swap;src:url(vendor/saira-condensed-latin-500-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+2000-206F,U+2212}
@@ -27,13 +27,17 @@ button[aria-pressed=true]{background:var(--ink);color:#2a241a}
 #spd p{margin:4px 0 0;font-size:17px;line-height:1.3}
 #map{position:absolute;right:var(--r);top:var(--t);width:128px;height:128px;border-radius:50%;box-shadow:0 0 0 3px var(--ink),0 3px 14px rgba(0,0,0,.4)}
 #goal{position:absolute;left:50%;top:var(--t);transform:translateX(-50%);text-align:center;white-space:nowrap}
-#lap{white-space:pre-line;display:block}
+#lap{white-space:pre-line;display:block;line-height:1.2;max-width:190px}
+#inf.bad{color:#ffb39c}
+#take{position:absolute;left:50%;bottom:calc(var(--b) + 6px);transform:translateX(-50%);background:var(--red);font-size:19px;font-weight:800;max-width:min(46vw,340px);padding:6px 18px;line-height:1.15}
+#mlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:10px;max-width:1100px}
+.mis{background:var(--pan);border-radius:8px;padding:11px 14px;display:flex;flex-direction:column;align-items:flex-start}.mis b{font-size:20px;line-height:1.15}#menu .mis p{font-size:16px;margin:3px 0 0;line-height:1.3;text-shadow:none}#menu .mis .way{color:var(--dim);font-size:15px;flex:1}.mis button{margin-top:9px;min-height:40px;background:rgba(246,239,224,.16)}.mis.ok b::after{content:" ✓"}
 #goal svg{width:44px;height:44px;display:block;margin:auto;filter:drop-shadow(0 2px 3px rgba(0,0,0,.5))}
 #goal b{display:block;font-size:26px;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}
 #tilt{position:absolute;right:var(--r);top:calc(var(--t) + 142px);display:flex;gap:8px;width:128px;justify-content:space-between}
 #tilt div{text-align:center;font-size:16px;font-variant-numeric:tabular-nums}
 #tilt svg{width:54px;height:38px;display:block;fill:var(--ink);overflow:visible}
-#msg{position:absolute;left:50%;top:32%;transform:translateX(-50%);background:var(--pan);border-radius:8px;padding:9px 18px;font-size:22px;font-weight:800;text-align:center;width:max-content;max-width:86vw;opacity:0;transition:opacity .25s}
+#msg{position:absolute;left:50%;top:max(28%,calc(var(--t) + 118px));transform:translateX(-50%);background:var(--pan);border-radius:8px;padding:9px 18px;font-size:22px;font-weight:800;text-align:center;width:max-content;max-width:86vw;opacity:0;transition:opacity .25s}
 #msg.on{opacity:1}
 #bar{position:absolute;left:var(--l);top:calc(var(--t) + 118px);display:flex;flex-direction:column;gap:8px;align-items:flex-start}
 #pad{display:none}
@@ -68,12 +72,12 @@ h1{font-size:clamp(56px,13vw,124px);line-height:.88;font-weight:800;margin:0;tex
 #prog{height:12px;border-radius:6px;background:var(--pan);overflow:hidden;max-width:460px}#prog i{display:block;height:100%;width:0;background:var(--ink)}
 .box{background:var(--pan);border-radius:8px;padding:14px 18px;max-width:560px;font-weight:500}.box ul{margin:6px 0 0;padding-left:20px}
 #menu .lab{font-size:16px;color:var(--dim);margin-bottom:-6px}
-#menu.sub h1,#menu.sub #sub{display:none}#menu.sub{justify-content:flex-end;background:linear-gradient(180deg,rgba(40,27,16,0) 30%,rgba(40,27,16,.7))}@media(min-aspect-ratio:6/5){#menu.sub{background:linear-gradient(90deg,rgba(40,27,16,.72),rgba(40,27,16,.45) 40%,rgba(40,27,16,0) 62%)}}#menu.sub #low{margin-top:auto}
+#menu.sub h1,#menu.sub #sub{display:none}#menu.sub{justify-content:flex-start;background:linear-gradient(180deg,rgba(40,27,16,0) 30%,rgba(40,27,16,.7))}@media(min-aspect-ratio:6/5){#menu.sub{background:linear-gradient(90deg,rgba(40,27,16,.72),rgba(40,27,16,.45) 40%,rgba(40,27,16,0) 62%)}}#menu.sub #low{margin-top:auto}
 #keys{font-weight:500;color:var(--dim)}
 #cred{font-size:14px;font-weight:500;color:var(--dim)}#cred a{color:inherit}
 .touch #keys{display:none}
-@media(max-height:520px){#menu .big{min-height:48px;font-size:21px;padding:0 22px}#menu{padding-top:var(--t);padding-bottom:var(--b)}#low{gap:9px}#cred{font-size:13px}#bar{flex-direction:row;flex-wrap:wrap;max-width:240px;top:auto;bottom:calc(var(--b) + 74px)}#spd b{font-size:50px}#map{width:96px;height:96px}#tilt{top:var(--t);right:calc(var(--r) + 110px)}h1{font-size:60px}.touch #menu p{font-size:16px;margin-top:4px}}
-@media(max-width:520px){#spd b{font-size:54px}#map{width:104px;height:104px}#tilt{top:calc(var(--t) + 116px);width:112px;right:calc(var(--r) - 4px)}}
+@media(max-height:520px){#menu .big{min-height:48px;font-size:21px;padding:0 22px}#menu{padding-top:var(--t);padding-bottom:var(--b)}#low{gap:9px}#cred{font-size:13px}#bar{flex-direction:row;flex-wrap:wrap;max-width:258px;top:auto;bottom:calc(var(--b) + 74px)}#spd b{font-size:50px}#map{width:96px;height:96px}#tilt{top:var(--t);right:calc(var(--r) + 110px)}h1{font-size:60px}.touch #menu p{font-size:16px;margin-top:4px}}
+@media(max-width:520px){#take{bottom:calc(var(--b) + 128px);max-width:80vw}#lap{max-width:120px;font-size:15px}#spd b{font-size:54px}#map{width:104px;height:104px}#tilt{top:calc(var(--t) + 116px);width:112px;right:calc(var(--r) - 4px)}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style></head>
 <body>
@@ -83,12 +87,13 @@ h1{font-size:clamp(56px,13vw,124px);line-height:.88;font-weight:800;margin:0;tex
   <div id="goal"><svg viewBox="-12 -12 24 24"><path id="arr" d="M0-10 8 8 0 4-8 8Z" fill="#fff"/></svg><b id="dist"></b><span id="lap"></span></div>
   <canvas id="map" width="256" height="256"></canvas>
   <div id="tilt"><div><svg viewBox="-27 -19 54 38"><path id="ts" d="M-24 6V-1l7-2 7-8H12l9 8v9h-5a5 5 0 0 0-10 0H-7a5 5 0 0 0-10 0Zm8 1a3.6 3.6 0 1 0 .1 0Zm27 0a3.6 3.6 0 1 0 .1 0Z"/></svg><span id="tp"></span></div><div><svg viewBox="-27 -19 54 38"><path id="tf" d="M-13 7V-2l4-10H9l4 10v9h-1v5H7V7H-7v5h-5V7Z"/></svg><span id="tr"></span></div></div>
-  <div id="bar"><button id="bm">Menu</button><button id="bc">Kamera</button><button id="bl" aria-pressed="false">Reduktor</button><button id="br">Na koła</button></div>
+  <div id="bar"><button id="bm">Menu</button><button id="bj">Misje</button><button id="bc">Kamera</button><button id="bl" aria-pressed="false">Reduktor</button><button id="br">Na koła</button><button id="bw" aria-pressed="false">Wyciągarka</button></div>
+  <button id="take" hidden></button>
   <div id="msg" role="status"></div>
   <div id="pad"><button id="L" aria-label="W lewo"><svg viewBox="0 0 24 24"><path d="M17 3v18L4 12Z"/></svg></button><button id="Rr" aria-label="W prawo"><svg viewBox="0 0 24 24"><path d="M7 3v18l13-9Z"/></svg></button><button id="H">Ręczny</button><button id="B">Hamulec</button><button id="G">Gaz</button></div>
 </div>
 <div id="menu">
-  <div><h1>Bezdroża</h1><p id="sub">Wydmy, łąki, góry, las i bagna. Jedź, gdzie chcesz, albo przejedź 12 bramek na czas.</p></div>
+  <div><h1>Bezdroża</h1><p id="sub">Otwarty świat: wydmy, góry, las i grząskie bagna. Jedź, gdzie chcesz, i wykonuj misje.</p></div>
   <div id="low"><div class="row"><button id="go" disabled>Wczytywanie</button></div></div>
 </div>
 <script>if(!(HTMLScriptElement.supports&&HTMLScriptElement.supports('importmap')))document.getElementById('go').textContent=window.BezdrozaApp?'Zaktualizuj „Android System WebView” w Sklepie Play':'Ta przeglądarka jest za stara. Zaktualizuj ją.'</script>

@@ -1,6 +1,6 @@
 // Teren: wysokości, rodzaje nawierzchni i droga. Czysta logika, bez grafiki.
 export const N = 768, STEP = 1.6, HALF = N * STEP / 2, V = N + 1, WATER = 0;
-export const SURF = { grass: 0, sand: 1, rock: 2, mud: 3, snow: 4, road: 5, water: 6 };
+export const SURF = { grass: 0, sand: 1, rock: 2, mud: 3, snow: 4, road: 5, water: 6, bog: 7 };
 export const SURFACES = [
   { name: 'Trawa',  mu: .92, roll: .035, bump: .035, dust: [.42, .38, .24], dustAmt: .25 },
   { name: 'Piasek', mu: .68, roll: .085, bump: .03,  dust: [.86, .68, .44], dustAmt: 1 },
@@ -9,6 +9,7 @@ export const SURFACES = [
   { name: 'Śnieg',  mu: .42, roll: .06,  bump: .02,  dust: [.95, .97, 1],   dustAmt: .9 },
   { name: 'Szuter', mu: .95, roll: .018, bump: .012, dust: [.68, .56, .42], dustAmt: .42 },
   { name: 'Woda',   mu: .55, roll: .08,  bump: .03,  dust: [.75, .85, .9],  dustAmt: 1 },
+  { name: 'Bagno',  mu: .5,  roll: .1,   bump: .03,  dust: [.13, .1, .055], dustAmt: 1 },
 ];
 export const clamp = (x, a = 0, b = 1) => x < a ? a : x > b ? b : x;
 export const smooth = (a, b, x) => { x = clamp((x - a) / (b - a)); return x * x * (3 - 2 * x); };
@@ -34,6 +35,7 @@ export class Terrain {
   constructor() {
     this.h = new Float32Array(V * V);
     this.w = new Uint8Array(V * V * 4);      // trawa, piasek, skała, błoto
+    this.soft = new Uint8Array(V * V);       // 0 twardo, 255 grząskie bagno: jak głęboko zapadają się koła
     this.x = new Uint8Array(V * V * 4);      // śnieg, droga, cień zagłębień, -
   }
   biome(x, z) {
@@ -113,7 +115,11 @@ export class Terrain {
       rock = Math.max(rock, snow * .001); mud *= 1 - rock; sand *= (1 - rock) * (1 - mud);
       w[k * 4] = 255 * (1 - rock - mud - sand); w[k * 4 + 1] = 255 * sand; w[k * 4 + 2] = 255 * rock; w[k * 4 + 3] = 255 * mud;
       X[k * 4] = 255 * snow; X[k * 4 + 1] = 255 * smooth(4.3, 2.6, rd[k] + n * 1.5);
-      X[k * 4 + 2] = 255 * clamp(.5 + ((l + r + u + d) / 4 - y) * .55); X[k * 4 + 3] = 255;
+      // grząskość: kałuże błota na łąkach i w lesie do 60%, bagna do 100%; droga jest twarda
+      const bog = b.marsh * smooth(-.12, .2, fbm(x * .02 + 31, z * .02 + 7, 3)) * smooth(3.4, 1.7, y + n) * (1 - rock) * (1 - sand), firm = smooth(5.5, 8.5, rd[k] + n * 1.5);
+      const so = clamp(Math.max(mud * smooth(.3, .8, mud) * .58, bog)) * firm; this.soft[k] = 255 * so;
+      if (bog > .25) { const m = Math.max(w[k * 4 + 3], 255 * smooth(.2, .5, bog) * firm); const q = (255 - m) / Math.max(1, 255 - w[k * 4 + 3]); w[k * 4] *= q; w[k * 4 + 1] *= q; w[k * 4 + 2] *= q; w[k * 4 + 3] = m; }
+      X[k * 4 + 2] = 255 * clamp(.5 + ((l + r + u + d) / 4 - y) * .55); X[k * 4 + 3] = 255 * smooth(.5, .8, bog) * firm;
     }
   }
   height(x, z) {                              // ta sama triangulacja co w siatce ekranowej
@@ -125,12 +131,17 @@ export class Terrain {
     const e = .7, dx = this.height(x + e, z) - this.height(x - e, z), dz = this.height(x, z + e) - this.height(x, z - e), l = 1 / Math.hypot(dx, 2 * e, dz);
     o.x = -dx * l; o.y = 2 * e * l; o.z = -dz * l; return o;
   }
+  softness(x, z) {
+    const fx = clamp((x + HALF) / STEP, 0, N - .001), fz = clamp((z + HALF) / STEP, 0, N - .001), i = fx | 0, j = fz | 0, u = fx - i, v = fz - j, k = j * V + i, s = this.soft;
+    return ((s[k] * (1 - u) + s[k + 1] * u) * (1 - v) + (s[k + V] * (1 - u) + s[k + V + 1] * u) * v) / 255;
+  }
   idx(x, z) { return clamp(Math.round((z + HALF) / STEP), 0, N) * V + clamp(Math.round((x + HALF) / STEP), 0, N); }
   surface(x, z, y = 99) {
     const k = this.idx(x, z) * 4, w = this.w, X = this.x;
     if (y < WATER - .05) return SURF.water;
     if (X[k + 1] > 120) return SURF.road;
     if (X[k] > 120) return SURF.snow;
+    if (X[k + 3] > 120) return SURF.bog;
     let m = 0; for (let i = 1; i < 4; i++) if (w[k + i] > w[k + m]) m = i; return m;
   }
 }

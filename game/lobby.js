@@ -52,11 +52,18 @@ export class Lobby {
     return [
       row(last && el('button', { id: 'go', textContent: cur ? 'Jedź dalej' : 'Kontynuuj', onclick: () => this.resume(this.saves.find(s => s.id === cur) || last) }),
         el('button', { id: 'new', className: last ? 'big' : 'big red', textContent: 'Nowa gra', onclick: () => this.startNew() })),
-      row(this.saves.length ? el('button', { id: 'saves', textContent: `Zapisy (${this.saves.length})`, onclick: () => this.go('list') }) : null, el('button', { id: 'car', textContent: 'Garaż', onclick: () => this.go('garage') }), el('button', { id: 'opts', textContent: 'Opcje gry', onclick: () => this.go('options') }),
+      row(this.saves.length ? el('button', { id: 'saves', textContent: `Zapisy (${this.saves.length})`, onclick: () => this.go('list') }) : null, el('button', { id: 'mis', textContent: `Misje (${this.g.progress().done.length} z ${this.g.missions.length})`, onclick: () => this.go('missions') }), el('button', { id: 'car', textContent: 'Garaż', onclick: () => this.go('garage') }), el('button', { id: 'opts', textContent: 'Opcje gry', onclick: () => this.go('options') }),
         app && el('button', { id: 'upd', className: this.newer() ? 'new' : '', textContent: 'Aktualizacja', onclick: () => { this.go('update'); if (this.up.s !== 'busy' && !this.newer()) this.check(); } })),
       el('div', { id: 'cred' }, this.ver ? `Wersja ${this.ver.version}. ` : '', 'Modele: ', ...CREDITS.flatMap(([t, u, a, au, lic, lu], i) => [i ? '; ' : '', el('a', { href: u, textContent: t }), ', ', el('a', { href: au, textContent: a }), ', ', el('a', { href: lu, textContent: lic })]), '. Zoptymalizowane na potrzeby gry.'),
     ];
   }
+  // ---------- misje ----------
+  missions() {
+    const { done, m } = this.g.progress(), S = this.g.sites, start = id => { this.g.choose(id); const cur = this.g.state().slot, s = this.saves.find(s => s.id === cur) || this.latest(); if (cur) { this.view = 'main'; this.g.begin(cur); } else if (s) { this.put(s.id, { m: id ? { id, step: -1, t: 0 } : null }); this.view = 'main'; this.resume(s); } else { this.view = 'main'; this.g.begin(this.create()); } };
+    const cards = [...this.g.missions].sort((a, b) => done.includes(a.id) - done.includes(b.id)).map(q => { const on = m?.id === q.id, ok = done.includes(q.id); return el('div', { className: 'mis' + (ok ? ' ok' : '') }, el('b', { textContent: q.name + (q.limit ? `, ${Math.floor(q.limit / 60)}:${String(q.limit % 60).padStart(2, '0')}` : '') }), el('p', { textContent: q.text }), el('p', { className: 'way', textContent: [q.from, ...q.steps].map(i => S[i].name).join(' → ') }), el('button', { className: on ? '' : ok ? '' : 'red', textContent: on ? 'Porzuć' : ok ? 'Powtórz' : 'Jedź', onclick: () => { if (on) { this.g.choose(null); const c = this.g.state().slot; if (c) this.put(c, { m: null }); this.draw(); } else start(q.id); } })); });
+    return [el('div', { className: 'row' }, this.backBtn(), el('h2', { textContent: `Misje: ${done.length} z ${this.g.missions.length}` })), el('div', { id: 'mlist' }, ...cards)];
+  }
+
   // ---------- auta ----------
   fail(t = 'Nie udało się wczytać tego auta. Sprawdź połączenie i spróbuj ponownie.') { this.err = t; this.draw(); }
   cars(pick) { const c = this.g.state().car, e = this.err; this.err = ''; return [row(...Object.entries(this.g.cars).map(([id, k]) => this.tog(k.name, id === c, () => { pick(id); this.draw(); }))), el('div', { className: 'info', role: 'status', textContent: e || this.g.cars[c].info })]; }
@@ -66,7 +73,7 @@ export class Lobby {
     const set = ch => { this.g.tune(id, ch); this.draw(); }, pick = k => row(...P[k].map(([n], i) => this.tog(n, t[k] === i, () => set({ [k]: i })))), info = s => el('div', { className: 'info', role: 'status', textContent: e || s });
     const tabs = el('div', { className: 'row tabs' }, this.backBtn(), ...[['car', 'Auto'], ['tire', 'Koła'], ['susp', 'Zawieszenie'], ['eng', 'Silnik']].map(([k, n]) => el('button', { textContent: n, 'aria-pressed': this.tab === k, onclick: () => { this.tab = k; this.draw(); } })));
     let body; if (this.tab !== 'car') this.err = '';
-    if (this.tab === 'car') body = this.cars(c => { this.g.swapCar(c); const s = this.saves.find(s => s.id === this.g.state().slot) || this.latest(); if (s) this.put(s.id, { car: c, t: -1 }); });
+    if (this.tab === 'car') body = this.cars(c => { this.g.swapCar(c); const s = this.saves.find(s => s.id === this.g.state().slot) || this.latest(); if (s) this.put(s.id, { car: c }); });
     else if (this.tab === 'tire') body = [pick('tire'), t.tire ? pick('size') : null, t.tire ? pick('rim') : null, info(t.tire && t.size ? `Rozmiar ${P.size[t.size][0]} wymaga podniesienia ${P.lift[t.size][0]}, więc zawieszenie zostało dobrane.` : P.tire[t.tire][1])];
     else if (this.tab === 'susp') body = [el('div', { className: 'row' }, ...P.susp.map(([n], i) => this.tog(n, t.susp === i, () => set(i ? { susp: 1 } : { susp: 0, lift: 0, size: 0 })))), t.susp ? el('div', { className: 'row' }, ...P.lift.map(([n], i) => this.tog(n, t.lift === i, () => set({ lift: i, size: Math.min(t.size, i) })))) : null, info(P.susp[t.susp][1])];
     else body = [pick('eng'), info(['Fabryczna moc.', 'Moc większa o 20%.', 'Moc większa o 45%. Łatwiej zerwać przyczepność.'][t.eng])];
@@ -85,7 +92,7 @@ export class Lobby {
     const f = this.full; this.full = false; if (!this.saves.length) { this.view = 'main'; return this.main(); }
     const cards = this.sorted().map(s => el('div', { className: 'slot' },
       el('button', { className: 'load', onclick: () => this.resume(s) }, /^data:image\/jpeg;base64,/.test(s.pic || '') ? el('img', { src: s.pic, alt: '' }) : el('i'),
-        el('span', {}, el('b', { textContent: s.name }), el('span', { textContent: new Date(s.ts).toLocaleString('pl-PL', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) }), el('span', { textContent: `${(this.g.cars[s.car] || this.g.cars.explorer).name}, ${num(+s.km || 0, 1)} km, ${Math.round((+s.play || 0) / 60)} min jazdy` }))),
+        el('span', {}, el('b', { textContent: s.name }), el('span', { textContent: new Date(s.ts).toLocaleString('pl-PL', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) }), el('span', { textContent: `${(this.g.cars[s.car] || this.g.cars.explorer).name}, ${num(+s.km || 0, 1)} km, misje: ${(s.done || []).length} z ${this.g.missions.length}` }))),
       el('button', { className: 'del', textContent: 'Usuń', onclick: e => { const b = e.currentTarget; if (!b.classList.contains('sure')) { b.classList.add('sure'); b.textContent = 'Na pewno?'; setTimeout(() => { if (b.isConnected) { b.classList.remove('sure'); b.textContent = 'Usuń'; } }, 3000); return; } this.saves = this.saves.filter(x => x !== s); if (this.g.state().slot === s.id) this.g.forget(); this.write(); this.draw(); } })));
     return [el('h2', { textContent: f ? `Masz już ${MAX} zapisów. Usuń jeden, żeby zacząć nową grę` : 'Zapisy' }), el('div', { id: 'slots' }, ...cards), row(this.backBtn())];
   }
@@ -93,7 +100,7 @@ export class Lobby {
     const s = this.g.state(), t = (n, k, f) => this.tog(n, s[k], () => { f(!s[k]); this.draw(); });
     return [el('h2', { textContent: 'Opcje gry' }), el('div', { className: 'lab', textContent: 'Pora dnia' }), this.times(s), row(t('Światła', 'lights', this.g.setLights), t('Dźwięk', 'sound', this.g.setSound)),
       el('div', { className: 'lab', textContent: 'Grafika' }), row(...Object.entries(this.g.quals).map(([id, q]) => this.tog(q.name, id === s.gfx, () => { this.g.setGfx(id); this.draw(); }))),
-      el('div', { id: 'info', className: 'box', textContent: this.g.touch ? 'Kamera: przesuń palcem po ekranie, żeby ją obrócić, dwoma palcami przybliż lub oddal.' : 'WSAD lub strzałki: jazda. Spacja: ręczny. Mysz: obrót kamery. Kółko lub Q i E: oddalenie. C: kamera. R: na koła. F: reduktor. L: światła. Esc: lobby.' }), row(this.backBtn())];
+      el('div', { id: 'info', className: 'box', textContent: this.g.touch ? 'Kamera: przesuń palcem po ekranie, żeby ją obrócić, dwoma palcami przybliż lub oddal.' : 'WSAD lub strzałki: jazda. Spacja: ręczny. Mysz: obrót kamery. Kółko lub Q i E: oddalenie. C: kamera. R: na koła. F: reduktor. V: wyciągarka. M: misje. L: światła. Esc: lobby.' }), row(this.backBtn())];
   }
 
   // ---------- aktualizacja ----------

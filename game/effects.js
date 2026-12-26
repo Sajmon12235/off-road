@@ -25,7 +25,7 @@ export function tracks(scene, t) {
   for (let w = 0; w < W; w++) for (let i = 0; i < M; i++) { const a = (w * M + i) * 2, b = (w * M + (i + 1) % M) * 2; ix.push(a, a + 1, b, a + 1, b + 1, b); }
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(p, 3)); g.setAttribute('color', new T.BufferAttribute(c, 4)); g.setIndex(ix);
   const m = new T.Mesh(g, new T.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3, side: T.DoubleSide })); m.frustumCulled = false; m.renderOrder = 1; scene.add(m);
-  const A = [.2, .42, 0, .55, .4, .24, 0];
+  const A = [.2, .42, 0, .55, .4, .24, 0, .75];
   return (car, fx, fz) => {
     let ch = false;
     car.wheels.forEach((w, i) => {
@@ -49,7 +49,7 @@ export class Sound {
   tick(car, sp, paused) {
     if (!this.c) return; const t = this.c.currentTime, set = (p, v, k = .05) => p.setTargetAtTime(v, t, k); set(this.out.gain, this.on && !paused ? .55 : 0, .08); const f = car.rpm / 60 * 2 * car.s.tune; for (const [s, k] of this.osc) set(s.frequency, f * k, .03);
     set(this.lp.frequency, 220 + car.rpm * .22 + car.throttle * 700); set(this.eg.gain, .11 + car.throttle * .13); const g = car.wheels.filter(w => w.ground).length / 4, sl = Math.max(...car.wheels.map(w => Math.min(w.slip, 4))) - 1, sf = car.wheels[0].surf;
-    set(this.ng.gain, g * (Math.min(sp / 26, 1) * .3 + Math.max(sl, 0) * .06)); set(this.nf.frequency, [500, 900, 420, 260, 1500, 760, 1200][sf] + sp * 18);
+    set(this.ng.gain, g * (Math.min(sp / 26, 1) * .3 + Math.max(sl, 0) * .06)); set(this.nf.frequency, [500, 900, 420, 260, 1500, 760, 1200, 210][sf] + sp * 18);
   }
   thump(v) { if (!this.c || !this.on) return; const c = this.c, s = c.createBufferSource(), g = c.createGain(), f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 260; s.buffer = this.buf; g.gain.setValueAtTime(Math.min(v * .16, 1), c.currentTime); g.gain.exponentialRampToValueAtTime(.001, c.currentTime + .25); s.connect(f).connect(g).connect(this.out); s.start(0, Math.random()); s.stop(c.currentTime + .3); }
   ding() { if (!this.c || !this.on) return; const c = this.c; [660, 990].forEach((f, i) => { const o = c.createOscillator(), g = c.createGain(), t = c.currentTime + i * .09; o.frequency.value = f; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.22, t + .01); g.gain.exponentialRampToValueAtTime(.001, t + .5); o.connect(g).connect(this.out); o.start(t); o.stop(t + .55); }); }

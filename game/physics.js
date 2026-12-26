@@ -11,7 +11,7 @@ const irot = (q, v) => rot({ x: -q.x, y: -q.y, z: -q.z, w: q.w }, v);
 const G = 9.81;
 const mirror = l => l.flatMap(([x, y, z]) => x ? [[x, y, z], [-x, y, z]] : [[x, y, z]]);
 function spec(s) {
-  const m = s.MASS / 2200, C = s.COM; s.k = m; s.REST = s.R + .017 - C.y; s.K = 27000 * m; s.CB = 3400 * m; s.CR = 4300 * m; s.ARB = 9000 * m; s.DROOP = s.MASS * G / 4 / s.K; s.BUMP = .16; s.H = C.y; s.mu = s.rk = null;
+  const m = s.MASS / 2200, C = s.COM; s.k = m; s.REST = s.R + .017 - C.y; s.K = 27000 * m; s.CB = 3400 * m; s.CR = 4300 * m; s.ARB = 9000 * m; s.DROOP = s.MASS * G / 4 / s.K; s.BUMP = .16; s.H = C.y; s.mu = s.rk = null; s.float = 1;
   s.wheels = [[s.track, s.front], [-s.track, s.front], [s.track, s.rear], [-s.track, s.rear]]; s.HULL = mirror(s.hull).map(p => v3(p[0] - C.x, p[1] - C.y, p[2] - C.z)); return s;
 }
 export const CARS = {
@@ -40,10 +40,10 @@ export function fixTune(t) {                       // tylko pasujące do siebie 
   if (!o.susp) o.lift = 0; if (o.tire && o.size > o.lift) { o.susp = 1; o.lift = o.size; } return o;
 }
 //               trawa piasek skała błoto śnieg szuter woda
-const T_MU = [1.1, 1.24, 1.08, 1.42, 1.32, .97, 1.2], T_ROLL = [.95, .72, 1.05, .66, .8, 1.25, .8];
+const T_MU = [1.1, 1.24, 1.08, 1.42, 1.32, .97, 1.2, 1.5], T_ROLL = [.95, .72, 1.05, .66, .8, 1.25, .8, .66];
 export function tuned(id, tune) {
   const b = CARS[id], t = fixTune(tune), s = { ...b, tune2: t }, lift = PARTS.lift[t.lift][1], e = PARTS.eng[t.eng][1];
-  if (t.tire) { const big = t.size * .05; s.R = PARTS.size[t.size][1]; s.mu = T_MU.map(x => x + big * .4); s.rk = T_ROLL.map(x => x * (1 - big)); s.track = b.track + .05; s.wheels = b.wheels.map(([x, z]) => [Math.sign(x) * s.track, z]); }
+  if (t.tire) { const big = t.size * .05; s.R = PARTS.size[t.size][1]; s.mu = T_MU.map(x => x + big * .4); s.rk = T_ROLL.map(x => x * (1 - big)); s.float = .8 - t.size * .07; s.track = b.track + .05; s.wheels = b.wheels.map(([x, z]) => [Math.sign(x) * s.track, z]); }
   if (t.susp) { s.K = b.K * .74; s.CB = b.CB * .92; s.CR = b.CR * .92; s.ARB = b.ARB * .55; s.DROOP = s.MASS * G / 4 / s.K; s.BUMP = .2; }
   s.REST = b.REST - lift; s.H = b.COM.y + lift + s.R - b.R;
   const gear = b.R / s.R; s.force = b.force * e * gear; s.low = b.low * (1 + (e - 1) * .7) * gear; s.power = b.power * e; s.top = b.top * (1 + (e - 1) * .32); return s;
@@ -60,8 +60,10 @@ export class Car {
   }
   use(id, tune) {
     const s = this.s = tuned(id, tune);
-    this.wheels = s.wheels.map(([x, z]) => ({ x, z: z - s.COM.z, y: s.REST, om: 0, ang: 0, ground: false, slip: 0, load: 0, surf: 0, c: v3(), n: v3(0, 1, 0), comp: 0 }));
+    this.resetMud(); this.winch = null;
+    this.wheels = s.wheels.map(([x, z]) => ({ x, z: z - s.COM.z, y: s.REST, om: 0, ang: 0, ground: false, slip: 0, load: 0, surf: 0, c: v3(), n: v3(0, 1, 0), comp: 0, sink: 0, soft: 0 }));
   }
+  resetMud() { this.odo = this.hi = 0; this.lo = -1; this.sunk = this.softAvg = 0; for (const w of this.wheels || []) w.sink = 0; }
   place(x, z, yaw) {
     const { REST, H } = this.s;
     const n = this.t.normal(x, z, v3()), h = this.t.height(x, z);
@@ -69,7 +71,7 @@ export class Car {
     const c = Math.cos(yaw / 2), s = Math.sin(yaw / 2), a = { x: n.z, y: 0, z: -n.x, w: 1 + n.y }, l = 1 / Math.hypot(a.x, a.z, a.w);   // a: od pionu do normalnej
     a.x *= l; a.z *= l; a.w *= l;
     this.q = { x: a.x * c - a.z * s, y: a.w * s, z: a.z * c + a.x * s, w: a.w * c };
-    for (const w of this.wheels) { w.om = 0; w.y = REST; }
+    for (const w of this.wheels) { w.om = 0; w.y = REST; } this.resetMud(); this.winch = null;
   }
   get speed() { return dot(this.v, rot(this.q, v3(0, 0, 1))); }
   force(r, f, F, T) { add(F, f); add(T, cross(r, f)); }
@@ -86,11 +88,15 @@ export class Car {
     this.steer += clamp(target - this.steer, -rate, rate);
     let thr = inp.gas - inp.brake, brake = 0;
     if (sp > 1.2 && inp.brake > 0) { brake = inp.brake; thr = 0; } else if (sp < -1.2 && inp.gas > 0) { brake = inp.gas; thr = 0; }
-    const idle = !inp.gas && !inp.brake; if (idle) brake = as < 1.6 ? .5 : .025; if (inp.hand) thr *= .3;
+    const idle = !inp.gas && !inp.brake; if (idle && !this.winch) brake = as < 1.6 ? .5 : .025; if (inp.hand) thr *= .3;
     this.throttle = Math.abs(thr);
     const top = this.low ? this.s.lowTop : this.s.top, rev = this.low ? 5 : 10, lim = thr > 0 ? top : rev;
     const mean = this.wheels.reduce((s, w) => s + w.om, 0) / 4, ws = Math.abs(mean * R);
-    let drive = thr * Math.min(this.low ? this.s.low : this.s.force, this.s.power / Math.max(ws, 1)) * clamp((lim - ws) / 2.5) / 4;
+    // koleina: tam, gdzie auto już przejechało, błoto stawia mniejszy opór, więc bujanie w przód i w tył pomaga
+    this.odo += sp * dt; if (this.sunk < .03) this.lo = this.hi = this.odo; const inRut = this.odo > this.lo && this.odo < this.hi;
+    this.hi = Math.max(this.hi, this.odo); this.lo = Math.min(this.lo, this.odo); if (this.hi - this.lo > 2.2) { if (this.odo >= this.hi) this.lo = this.hi - 2.2; else if (this.odo <= this.lo) this.hi = this.lo + 2.2; }
+    const crawl = this.low && this.softAvg > .15 ? clamp((as + 1.15 - ws) / .5) : 1;          // reduktor w błocie nie pozwala kołom kopać
+    let drive = crawl * thr * Math.min(this.low ? this.s.low : this.s.force, this.s.power / Math.max(ws, 1)) * clamp((lim - ws) / 2.5) / 4;
     // zawieszenie
     const W = this.wheels;
     for (const w of W) {
@@ -99,7 +105,7 @@ export class Car {
       for (let it = 0; it < 2; it++) {
         cx = this.p.x + top.x - up.x * d; cz = this.p.z + top.z - up.z * d; t.normal(cx, cz, w.n);
         const px = cx - w.n.x * R, pz = cz - w.n.z * R; w.surf = t.surface(px, pz, 99); const s = SURFACES[w.surf];
-        hh = t.height(px, pz) + noise(px * 1.3, pz * 1.3) * s.bump * clamp(as * .25 + .3);
+        hh = t.height(px, pz) + noise(px * 1.3, pz * 1.3) * s.bump * clamp(as * .25 + .3) - w.sink;
         const den = dot(up, w.n); if (den < .25) { d = range; break; }
         const cy = this.p.y + top.y, D = (cy - hh) * w.n.y + (this.p.x + top.x - px) * w.n.x + (this.p.z + top.z - pz) * w.n.z;
         d = (D - R) / den; if (d >= range) break; w.ground = true;
@@ -107,9 +113,21 @@ export class Car {
       }
       if (d >= range) { w.ground = false; d = range; }
       w.pen = d < 0 ? -d : 0; d = Math.max(d, 0);
-      w.comp = range - d; w.y = REST + BUMP - d; w.gy = hh;
+      w.comp = range - d; w.y = REST + BUMP - d; w.gy = hh + w.sink;
       w.r = rot(q, v3(w.x, w.y, w.z)); w.c = v3(this.p.x + w.r.x, this.p.y + w.r.y, this.p.z + w.r.z);
     }
+    // zapadanie kół
+    let sum = 0, sof = 0;
+    for (const w of W) {
+      w.soft = w.ground ? t.softness(w.c.x, w.c.z) : 0; const deep = .44 * w.soft, rest = deep * .36 * this.s.float, spin = Math.abs(w.om * R - sp);
+      if (this.winch && w.sink > rest) w.sink = Math.max(rest, w.sink - .055 * dt);      // lina powoli wyrywa koła z błota
+      if (w.ground) {
+        if (w.sink < rest) w.sink = Math.min(rest, w.sink + .22 * dt); else w.sink += (rest - w.sink) * Math.min(1, as * dt / 2.6);
+        if (spin > .9 && w.sink < deep) w.sink = Math.min(deep, w.sink + w.soft * .15 * clamp((spin - .9) / 4) * dt * (1.15 - w.sink / deep)); if (w.sink > deep) w.sink += (deep - w.sink) * Math.min(1, 3 * dt);
+      } else w.sink *= 1 - Math.min(1, 2 * dt);
+      sum += w.sink; sof += w.soft;
+    }
+    this.sunk = sum / 4; this.softAvg = sof / 4;
     for (let i = 0; i < 4; i++) {
       const w = W[i], o = W[i ^ 1]; w.load = 0;
       const st = i < 2 ? this.steer : 0, cs = Math.cos(st), sn = Math.sin(st), H = v3(fwd.x * cs + left.x * sn, fwd.y * cs + left.y * sn, fwd.z * cs + left.z * sn);
@@ -120,7 +138,7 @@ export class Car {
         N = clamp(N, 0, 42000 * KM); w.load = N; this.force(w.r, v3(w.n.x * N, w.n.y * N, w.n.z * N), F, T);
         const a = dot(H, w.n); f = v3(H.x - w.n.x * a, H.y - w.n.y * a, H.z - w.n.z * a); const l = 1 / (Math.hypot(f.x, f.y, f.z) || 1); f.x *= l; f.y *= l; f.z *= l; s = cross(w.n, f);
         vf = dot(vel, f); vs = dot(vel, s); let mu = S.mu * (TM ? TM[w.surf] : 1); if (w.gy < WATER - .1) mu *= .75; if (inp.hand && i > 1) mu *= .8;
-        grip = mu * N; dx = .12 + .09 * Math.abs(vf) + .23 * clamp(as); dy = .1 + .11 * Math.abs(vf) + .06 * clamp(as);
+        mu *= 1 - .3 * clamp(w.sink / R); grip = mu * N; dx = .12 + .09 * Math.abs(vf) + .23 * clamp(as); dy = .1 + .11 * Math.abs(vf) + .06 * clamp(as);
         sx = (w.om * R - vf) / dx; sy = -vs / dy; const rho = Math.hypot(sx, sy) || 1e-6; w.slip = rho; k = grip * Math.tanh(rho) / rho * (1 - .14 * clamp((rho - 1.5) / 3));
       } else { w.slip = 0; }
       // obrót koła rozwiązany półniejawnie, stabilny przy dużej sztywności opony
@@ -130,9 +148,15 @@ export class Car {
       w.om = Math.abs(w.om) <= bt ? 0 : w.om - Math.sign(w.om) * bt; w.ang += w.om * dt;
       if (w.ground) {
         let fx = clamp(kx * (w.om * R - vf), -grip, grip), fy = k * sy; fx -= S.roll * (TR ? TR[w.surf] : 1) * w.load * clamp(vf * 1.5, -1, 1) * (this.low ? .6 : 1);
+        if (w.sink > .01) fx -= w.load * (.1 + 1.45 * Math.pow(w.sink / R, 1.15)) * (inRut ? .5 : 1) * clamp(vf * 12, -1, 1);   // pchanie błota przed kołem
         this.force(r, v3(f.x * fx, f.y * fx, f.z * fx), F, T);
         this.force(v3(r.x + up.x * .22, r.y + up.y * .22, r.z + up.z * .22), v3(s.x * fy, s.y * fy, s.z * fy), F, T);   // wyżej niż opona: mniej wywrotek
       }
+    }
+    // wyciągarka: lina od przedniego zderzaka do kotwicy
+    if (this.winch) {
+      const r = rot(q, v3(0, .5 - this.s.COM.y, this.s.front + .75)), a = this.winch, dx = a.x - this.p.x - r.x, dy = a.y - this.p.y - r.y, dz = a.z - this.p.z - r.z, L = Math.hypot(dx, dy, dz), vel = this.velAt(r), n = v3(dx / L, dy / L, dz / L), v = dot(vel, n);
+      a.len = L; const N = this.s.MASS * 12.5 * clamp((1.1 - v) / .4); this.force(r, v3(n.x * N, n.y * N * .4, n.z * N), F, T);
     }
     // karoseria o ziemię
     for (const b of HULL) {

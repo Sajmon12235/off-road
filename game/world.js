@@ -43,11 +43,11 @@ float ao=mix(1.12,.62,clamp((vX.b-.5)*1.6+.5,0.,1.));
 vec3 cg=mix(vec3(.105,.135,.036),vec3(.235,.215,.075),smoothstep(.35,.7,d3.a*.6+d2.r*.45))*(.55+d1.r*.9);
 vec3 cs=mix(vec3(.60,.385,.195),vec3(.74,.53,.30),d3.a)*(.78+d1.g*.34);
 vec3 cr=mix(vec3(.20,.175,.15),vec3(.36,.315,.265),d2.b)*(.4+d1.b*.95);
-vec3 cm=mix(vec3(.075,.05,.03),vec3(.16,.112,.068),d1.a)*(.8+d2.a*.4);
+vec3 cm=mix(vec3(.075,.05,.03),vec3(.16,.112,.068),d1.a)*(.8+d2.a*.4);cm=mix(cm,mix(vec3(.05,.04,.022),vec3(.10,.115,.036),smoothstep(.45,.75,d2.r*.5+d1.a*.5)),vX.a);
 vec3 c=cg*w.x+cs*w.y+cr*w.z+cm*w.w;
 vec3 rd=mix(vec3(.27,.20,.13),vec3(.40,.315,.215),d1.b*.6+d2.a*.4);rd=mix(rd,rd*vec3(1.35,1.2,1.),vW.g);
 c=mix(c,rd,gR);c=mix(c,vec3(.80,.84,.90)*(.88+d1.g*.12),gS);
-float wet=smoothstep(.9,-.1,vP.y);gWet=max(wet,w.w*smoothstep(.52,.3,d1.a)*(1.-gR));c*=mix(1.,.45,wet);c*=ao;
+float wet=smoothstep(.9,-.1,vP.y);gWet=max(wet,w.w*smoothstep(mix(.52,.7,vX.a),mix(.3,.45,vX.a),d1.a)*(1.-gR));c*=mix(1.,.45,wet);c*=ao;
 diffuseColor.rgb=c;`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(mix(.97,.6,gS),.16,gWet);')
       .replace('#include <normal_fragment_maps>', `
@@ -129,14 +129,15 @@ const airy = s => { s.uniforms.uSee = see; s.fragmentShader = s.fragmentShader.r
 {float cz=-uSee.z,z=vViewPosition.z;if(cz>4.&&z<cz-1.5){float r=length(-vViewPosition.xy/z-uSee.xy/cz)*cz;ivec2 q=ivec2(gl_FragCoord.xy)&3;float b=float((q.x*7+q.y*5+q.x*q.y*3)&15)/16.;if(smoothstep(6.5,3.,r)*.93>b)discard;}}`); };
 // liście i źdźbła: jedna normalna dla obu stron, żeby tył nie czerniał
 const flat = (m, extra) => { m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal=normalize(vNormal);nonPerturbedNormal=normal;'); extra?.(s); }; return m; };
-export function buildPlants(t, scene) {
+export function buildPlants(t, scene, sites) {
+  const spots = Object.values(sites);
   const view = 900;
   const r = rng(2024), L = { fir1: [], fir2: [], leaf1: [], leaf2: [], cact: [], rock1: [], rock2: [], bush: [], reed: [] }, grid = new Map(), key = (i, j) => i * 4096 + j;
   const solid = (x, z, rad, top) => { const k = key(Math.floor((x + HALF) / 8), Math.floor((z + HALF) / 8)); (grid.get(k) || grid.set(k, []).get(k)).push({ x, z, r: rad, top }); };
   const add = (n, x, y, z, s, sy, col, tilt = 0) => L[n].push({ x, y, z, s, sy, a: r() * 6.283, col, tilt });
   const G = 7.5, S = Math.floor(HALF * 2 / G);
   for (let j = 1; j < S; j++) for (let i = 1; i < S; i++) {
-    const x = i * G - HALF + (r() - .5) * 7, z = j * G - HALF + (r() - .5) * 7, k = t.idx(x, z), y = t.height(x, z), d = t.rd[k], w = t.w, q = k * 4; if (d < 6.5 || y < .25) continue;
+    const x = i * G - HALF + (r() - .5) * 7, z = j * G - HALF + (r() - .5) * 7, k = t.idx(x, z), y = t.height(x, z), d = t.rd[k], w = t.w, q = k * 4; if (d < 6.5 || y < .25 || spots.some(s => Math.hypot(s.x - x, s.z - z) < 14)) continue;
     const gr = w[q] / 255, sa = w[q + 1] / 255, ro = w[q + 2] / 255, mu = w[q + 3] / 255, sn = t.x[q] / 255, f = fbm(x * .011 + 5, z * .011, 3), b = t.biome(x, z), u = r();
     if (gr > .5 && y < 48) {
       const cold = smooth(14, 26, y) + b.mount, dens = smooth(-.02, .3, f + b.mount * .16) * .62 + .02;
@@ -161,6 +162,7 @@ export function buildPlants(t, scene) {
     }
   }
   return {
+    solid,
     range(v) { for (const m of sec) { const u = m.userData; u.far0 ??= u.far; u.far = Math.min(u.far0 === 900 ? v : u.far0 * Math.min(1, v / 560), u.far0); } },
     cull(p) { for (const m of sec) { const s = m.boundingSphere; m.visible = Math.hypot(s.center.x - p.x, s.center.z - p.z) - s.radius < m.userData.far; } },
     obst(x, z, fn) { const i = Math.floor((x + HALF) / 8), j = Math.floor((z + HALF) / 8); for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) { const l = grid.get(key(i + a, j + b)); if (l) for (const o of l) fn(o); } },

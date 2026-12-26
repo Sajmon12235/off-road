@@ -47,7 +47,7 @@ export class Sound {
     const b = c.createBuffer(1, c.sampleRate * 2, c.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; const n = c.createBufferSource(); n.buffer = b; n.loop = true; this.nf = c.createBiquadFilter(); this.nf.type = 'bandpass'; this.nf.Q.value = .5; this.ng = c.createGain(); this.ng.gain.value = 0; n.connect(this.nf).connect(this.ng).connect(o); n.start(); this.buf = b;
   }
   tick(car, sp, paused) {
-    if (!this.c) return; const t = this.c.currentTime, set = (p, v, k = .05) => p.setTargetAtTime(v, t, k); set(this.out.gain, this.on && !paused ? .55 : 0, .08); const f = car.rpm / 60 * 2; for (const [s, k] of this.osc) set(s.frequency, f * k, .03);
+    if (!this.c) return; const t = this.c.currentTime, set = (p, v, k = .05) => p.setTargetAtTime(v, t, k); set(this.out.gain, this.on && !paused ? .55 : 0, .08); const f = car.rpm / 60 * 2 * car.s.tune; for (const [s, k] of this.osc) set(s.frequency, f * k, .03);
     set(this.lp.frequency, 220 + car.rpm * .22 + car.throttle * 700); set(this.eg.gain, .11 + car.throttle * .13); const g = car.wheels.filter(w => w.ground).length / 4, sl = Math.max(...car.wheels.map(w => Math.min(w.slip, 4))) - 1, sf = car.wheels[0].surf;
     set(this.ng.gain, g * (Math.min(sp / 26, 1) * .3 + Math.max(sl, 0) * .06)); set(this.nf.frequency, [500, 900, 420, 260, 1500, 760, 1200][sf] + sp * 18);
   }

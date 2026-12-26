@@ -42,16 +42,22 @@ export class Lobby {
     return [
       row(last && el('button', { id: 'go', textContent: cur ? 'Jedź dalej' : 'Kontynuuj', onclick: () => this.resume(this.saves.find(s => s.id === cur) || last) }),
         el('button', { id: 'new', className: last ? 'big' : 'big red', textContent: 'Nowa gra', onclick: () => this.startNew() })),
-      row(this.saves.length ? el('button', { id: 'saves', textContent: `Zapisy (${this.saves.length})`, onclick: () => this.go('list') }) : null, el('button', { id: 'opts', textContent: 'Ustawienia', onclick: () => this.go('options') }),
+      row(this.saves.length ? el('button', { id: 'saves', textContent: `Zapisy (${this.saves.length})`, onclick: () => this.go('list') }) : null, el('button', { id: 'car', textContent: 'Auto', onclick: () => this.go('garage') }), el('button', { id: 'opts', textContent: 'Opcje gry', onclick: () => this.go('options') }),
         app && el('button', { id: 'upd', className: this.newer() ? 'new' : '', textContent: 'Aktualizacja', onclick: () => { this.go('update'); if (this.up.s !== 'busy' && !this.newer()) this.check(); } })),
-      el('div', { id: 'cred' }, this.ver ? `Wersja ${this.ver.version}. ` : '', 'Model auta: ', el('a', { href: 'https://sketchfab.com/3d-models/a-land-explorer-free-343551d39d87444997962ed73a924917', textContent: 'A Land Explorer (Free)' }), ', ', el('a', { href: 'https://sketchfab.com/daniladavydov', textContent: 'Danila Davydov' }), ', ', el('a', { href: 'https://creativecommons.org/licenses/by/4.0/', textContent: 'CC BY 4.0' }), ', zoptymalizowany na potrzeby gry.'),
+      el('div', { id: 'cred' }, this.ver ? `Wersja ${this.ver.version}. ` : '', 'Modele aut: ', el('a', { href: 'https://sketchfab.com/3d-models/a-land-explorer-free-343551d39d87444997962ed73a924917', textContent: 'A Land Explorer (Free)' }), ', ', el('a', { href: 'https://sketchfab.com/daniladavydov', textContent: 'Danila Davydov' }), ', ', el('a', { href: 'https://creativecommons.org/licenses/by/4.0/', textContent: 'CC BY 4.0' }), '; ', el('a', { href: 'https://sketchfab.com/3d-models/u469-b5a9f983a5a143f2a6994e083ef2b867', textContent: 'U469' }), ', ', el('a', { href: 'https://sketchfab.com/buh-late', textContent: 'buh' }), ', ', el('a', { href: 'https://creativecommons.org/licenses/by/4.0/', textContent: 'CC BY 4.0' }), '. Zoptymalizowane na potrzeby gry.'),
     ];
+  }
+  // ---------- auta ----------
+  fail() { this.err = 'Nie udało się wczytać tego auta. Sprawdź połączenie i spróbuj ponownie.'; this.draw(); }
+  cars(pick) { const c = this.g.state().car, e = this.err; this.err = ''; return [row(...Object.entries(this.g.cars).map(([id, k]) => this.tog(k.name, id === c, () => { pick(id); this.draw(); }))), el('div', { className: 'info', role: 'status', textContent: e || this.g.cars[c].info })]; }
+  garage() {
+    return [el('h2', { textContent: 'Auto' }), ...this.cars(id => { this.g.swapCar(id); const s = this.saves.find(s => s.id === this.g.state().slot) || this.latest(); if (s) this.put(s.id, { car: id, t: -1 }); }), row(this.backBtn())];
   }
   startNew() { if (this.saves.length >= MAX) { this.full = true; return this.go('list'); } this.view = 'new'; this.g.spawn(this.place); this.draw(); }
   new() {
     const s = this.g.state();
-    return [el('h2', { textContent: 'Nowa gra' }), el('div', { className: 'lab', textContent: 'Miejsce startu' }),
-      row(...this.g.places.map((p, i) => this.tog(p, i === this.place, () => { this.place = i; this.g.spawn(i); this.draw(); }))), el('div', { className: 'lab', textContent: 'Pora dnia' }), this.times(s),
+    return [el('h2', { textContent: 'Nowa gra' }), ...this.cars(id => { this.g.useCar(id); this.g.spawn(this.place); }), 
+      row(...this.g.places.map((p, i) => this.tog(p, i === this.place, () => { this.place = i; this.g.spawn(i); this.draw(); }))), this.times(s),
       row(el('button', { id: 'start', className: 'big red', textContent: 'Rozpocznij', onclick: () => { this.view = 'main'; this.g.begin(this.create()); } }), this.backBtn())];
   }
   times(s) { return row(...Object.entries(this.g.times).map(([id, t]) => this.tog(t.name, id === s.time, () => this.g.setTime(id)))); }
@@ -59,15 +65,15 @@ export class Lobby {
     const f = this.full; this.full = false; if (!this.saves.length) { this.view = 'main'; return this.main(); }
     const cards = this.sorted().map(s => el('div', { className: 'slot' },
       el('button', { className: 'load', onclick: () => this.resume(s) }, /^data:image\/jpeg;base64,/.test(s.pic || '') ? el('img', { src: s.pic, alt: '' }) : el('i'),
-        el('span', {}, el('b', { textContent: s.name }), el('span', { textContent: new Date(s.ts).toLocaleString('pl-PL', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) }), el('span', { textContent: `${num(+s.km || 0, 1)} km, ${Math.round((+s.play || 0) / 60)} min jazdy` }))),
+        el('span', {}, el('b', { textContent: s.name }), el('span', { textContent: new Date(s.ts).toLocaleString('pl-PL', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) }), el('span', { textContent: `${(this.g.cars[s.car] || this.g.cars.explorer).name}, ${num(+s.km || 0, 1)} km, ${Math.round((+s.play || 0) / 60)} min jazdy` }))),
       el('button', { className: 'del', textContent: 'Usuń', onclick: e => { const b = e.currentTarget; if (!b.classList.contains('sure')) { b.classList.add('sure'); b.textContent = 'Na pewno?'; setTimeout(() => { if (b.isConnected) { b.classList.remove('sure'); b.textContent = 'Usuń'; } }, 3000); return; } this.saves = this.saves.filter(x => x !== s); if (this.g.state().slot === s.id) this.g.forget(); this.write(); this.draw(); } })));
     return [el('h2', { textContent: f ? `Masz już ${MAX} zapisów. Usuń jeden, żeby zacząć nową grę` : 'Zapisy' }), el('div', { id: 'slots' }, ...cards), row(this.backBtn())];
   }
   options() {
     const s = this.g.state(), t = (n, k, f) => this.tog(n, s[k], () => { f(!s[k]); this.draw(); });
-    return [el('h2', { textContent: 'Ustawienia' }), el('div', { className: 'lab', textContent: 'Pora dnia' }), this.times(s), row(t('Światła', 'lights', this.g.setLights), t('Dźwięk', 'sound', this.g.setSound)),
+    return [el('h2', { textContent: 'Opcje gry' }), el('div', { className: 'lab', textContent: 'Pora dnia' }), this.times(s), row(t('Światła', 'lights', this.g.setLights), t('Dźwięk', 'sound', this.g.setSound)),
       el('div', { className: 'lab', textContent: 'Grafika' }), row(...Object.entries(this.g.quals).map(([id, q]) => this.tog(q.name, id === s.gfx, () => { this.g.setGfx(id); this.draw(); }))),
-      el('div', { id: 'info', className: 'box', textContent: this.g.touch ? 'Kamera: przesuń palcem po ekranie, żeby ją obrócić, dwoma palcami przybliż lub oddal.' : 'WSAD lub strzałki: jazda. Spacja: ręczny. Mysz: obrót kamery. Kółko lub Q i E: oddalenie. C: kamera. R: na koła. F: reduktor. L: światła. G: grafika. Esc: lobby.' }), row(this.backBtn())];
+      el('div', { id: 'info', className: 'box', textContent: this.g.touch ? 'Kamera: przesuń palcem po ekranie, żeby ją obrócić, dwoma palcami przybliż lub oddal.' : 'WSAD lub strzałki: jazda. Spacja: ręczny. Mysz: obrót kamery. Kółko lub Q i E: oddalenie. C: kamera. R: na koła. F: reduktor. L: światła. Esc: lobby.' }), row(this.backBtn())];
   }
 
   // ---------- aktualizacja ----------

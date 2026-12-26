@@ -1,10 +1,12 @@
 {
- "build": 2,
- "version": "1.2",
+ "build": 3,
+ "version": "1.3",
  "minShell": 1,
  "notes": [
-  "Kamera bliżej: auto tak duże jak w lobby",
-  "Grafika niska, średnia i wysoka, także podczas jazdy"
+  "Drugie auto: U469, lekkie i zwrotne",
+  "Wybór auta w nowej grze i w lobby",
+  "Grafika przeniesiona do Opcji gry",
+  "Mniejsze przyciski sterowania"
  ],
  "files": [
   {
@@ -29,33 +31,68 @@
   },
   {
    "path": "effects.js",
-   "size": 6507,
-   "sha256": "704e5f69010f1c9683a7fefdde931853033e265ecd972391fa6b75bc3bb3a077"
+   "size": 6520,
+   "sha256": "3510a41b48c62e15f96961efab0d323181913f3827cd4a2bfb19ce9fd5abcb55"
   },
   {
    "path": "index.html",
-   "size": 10056,
-   "sha256": "09b39605b7bb78d227883cd986039613087ff80f1e16db2cd2c2236d93dc0a67"
+   "size": 10258,
+   "sha256": "d023fd97bf94f420a259f1cfeae88fc050dabdd3aa4ff0bed3184de6497c7a0f"
   },
   {
    "path": "lobby.js",
-   "size": 9914,
-   "sha256": "9fbf32798e4c40bf04d935d688b2aae3d761439e0712ec857b1a446312ce4e70"
+   "size": 10977,
+   "sha256": "86bee5c480eec0094f59b9c4b058a5f766091da7f85ab588270ecfd85f93b69c"
   },
   {
    "path": "main.js",
-   "size": 28303,
-   "sha256": "91147f1a11ac382e717e8f21d37a387a35baee97e2f7c869eb7009275a9ef68e"
+   "size": 30736,
+   "sha256": "974353bcc2c0396cf096695c3875dc1dbd8dbf9b0a7c84357a3911bcd04bb847"
   },
   {
    "path": "physics.js",
-   "size": 10052,
-   "sha256": "f3275e4037e8241b23f11803cf007882e17413b72274c66bfc92de258b4693e8"
+   "size": 11243,
+   "sha256": "8c3e0950043a2d7b0d03df76f826dad5d0f71c7a628193fd9b53e65b483a4826"
   },
   {
    "path": "terrain.js",
    "size": 9110,
    "sha256": "4b816989a35ea70fa1500462780f6f777fd67910768d7abc4cb71a054f2e7456"
+  },
+  {
+   "path": "u469.json",
+   "size": 1129155,
+   "sha256": "298f733911e450246bcddb34938bfa99c5de3ba69e4c7d375c3abeb8888c580b"
+  },
+  {
+   "path": "u469_color.webp",
+   "size": 356128,
+   "sha256": "4541f0496acc99f3bcfd8173ca7065b1d0c216ea7dd52de202ea7cee4cd17e43"
+  },
+  {
+   "path": "u469_mr.webp",
+   "size": 72710,
+   "sha256": "fd85e06e16d34cbec15f27e11da823bd83c13ec14b9f2b070fe34c28e1d3d141"
+  },
+  {
+   "path": "u469_normal.webp",
+   "size": 716262,
+   "sha256": "73277c4a7415e5c7fb352d0bf93067c1d57ed979508cca294d224f3afb773931"
+  },
+  {
+   "path": "u469w_color.webp",
+   "size": 24772,
+   "sha256": "6f382c33a584418634d4175430b6dfd77fef1ec47a2ce0b4cf3c9a8aa46d04a0"
+  },
+  {
+   "path": "u469w_mr.webp",
+   "size": 7914,
+   "sha256": "1602951a53dc685855e0920647c5b2d7c17ba8b393cb790eccbaa38c936e1664"
+  },
+  {
+   "path": "u469w_normal.webp",
+   "size": 65880,
+   "sha256": "9e3f5b729825b9c4bb83abacb3f30afec35ec415eb4ca78277757b4949b6966b"
   },
   {
    "path": "vendor/BufferGeometryUtils.js",

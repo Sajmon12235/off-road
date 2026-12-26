@@ -23,5 +23,6 @@ Zmiana samej aplikacji (`android/`) wymaga nowego APK: podnieś `SHELL` w `MainA
 ## Licencje
 
 - Model auta: "A Land Explorer (Free)" (https://sketchfab.com/3d-models/a-land-explorer-free-343551d39d87444997962ed73a924917), autor Danila Davydov (https://sketchfab.com/daniladavydov), licencja CC BY 4.0 (http://creativecommons.org/licenses/by/4.0/). Zmiany: oddzielone koła, zmniejszone tekstury i siatka.
+- Drugie auto: "U469" (https://sketchfab.com/3d-models/u469-b5a9f983a5a143f2a6994e083ef2b867), autor buh (https://sketchfab.com/buh-late), licencja CC BY 4.0. Zmiany: zmniejszone tekstury, inny format siatki (`tools/konwertuj_u469.py`).
 - three.js: MIT, `game/vendor/three-LICENSE.txt`.
 - Saira Condensed: OFL, `game/vendor/saira-LICENSE.txt`.

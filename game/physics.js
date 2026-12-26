@@ -7,20 +7,31 @@ const add = (a, b, s = 1) => { a.x += b.x * s; a.y += b.y * s; a.z += b.z * s; r
 export function rot(q, v) { const { x, y, z, w } = q, tx = 2 * (y * v.z - z * v.y), ty = 2 * (z * v.x - x * v.z), tz = 2 * (x * v.y - y * v.x); return v3(v.x + w * tx + y * tz - z * ty, v.y + w * ty + z * tx - x * tz, v.z + w * tz + x * ty - y * tx); }
 const irot = (q, v) => rot({ x: -q.x, y: -q.y, z: -q.z, w: q.w }, v);
 
-export const COM = v3(0, .62, -.1), R = .371, MASS = 2200, G = 9.81;
-const I = v3(3300, 3700, 1150), REST = .388 - COM.y;
-const K = 27000, CB = 3400, CR = 4300, DROOP = MASS * G / 4 / K, BUMP = .16, ARB = 9000;
-export const WHEELS = [[.782, 1.196], [-.782, 1.196], [.782, -1.434], [-.782, -1.434]];
-const HULL = [[.75, .45, 2.0], [-.75, .45, 2.0], [.75, .42, -2.05], [-.75, .42, -2.05], [.85, .42, 0], [-.85, .42, 0], [.7, 1.15, 1.6], [-.7, 1.15, 1.6],
-  [.68, 2.1, .3], [-.68, 2.1, .3], [.68, 2.1, -1.8], [-.68, 2.1, -1.8], [.85, 1.2, -.3], [-.85, 1.2, -.3], [0, .45, 2.1]].map(p => v3(p[0] - COM.x, p[1] - COM.y, p[2] - COM.z));
-const BODY = [[1.45, 1.0], [0, 1.0], [-1.5, 1.0]];
+// ---------- auta: x w lewo, y w górę od ziemi, z do przodu ----------
+const G = 9.81, BUMP = .16;
+const mirror = l => l.flatMap(([x, y, z]) => x ? [[x, y, z], [-x, y, z]] : [[x, y, z]]);
+function spec(s) {
+  const m = s.MASS / 2200, C = s.COM; s.k = m; s.REST = s.R + .017 - C.y; s.K = 27000 * m; s.CB = 3400 * m; s.CR = 4300 * m; s.ARB = 9000 * m; s.DROOP = s.MASS * G / 4 / s.K;
+  s.wheels = [[s.track, s.front], [-s.track, s.front], [s.track, s.rear], [-s.track, s.rear]]; s.HULL = mirror(s.hull).map(p => v3(p[0] - C.x, p[1] - C.y, p[2] - C.z)); return s;
+}
+export const CARS = {
+  explorer: spec({ name: 'Land Explorer', info: 'Ciężki i szybki, pewny na szutrze i wydmach. Do 130 km/h.', MASS: 2200, COM: v3(0, .62, -.1), R: .371, track: .782, front: 1.196, rear: -1.434, I: v3(3300, 3700, 1150), force: 9500, low: 21000, power: 135000, top: 37, lowTop: 11, steer: .6, tune: 1,
+    hull: [[.75, .45, 2.0], [.75, .42, -2.05], [.85, .42, 0], [.7, 1.15, 1.6], [.68, 2.1, .3], [.68, 2.1, -1.8], [.85, 1.2, -.3], [0, .45, 2.1]], BODY: [[1.45, 1.0], [0, 1.0], [-1.5, 1.0]] }),
+  u469: spec({ name: 'U469', info: 'Lekki i zwrotny, dobry na strome i ciasne miejsca. Do 110 km/h.', MASS: 1650, COM: v3(0, .6, .08), R: .37, track: .724, front: 1.29, rear: -1.084, I: v3(2000, 2300, 800), force: 7300, low: 18000, power: 88000, top: 31.5, lowTop: 10, steer: .7, tune: 1.16,
+    hull: [[.7, .5, 1.85], [.7, .5, -1.7], [.78, .42, 0], [.6, 1.15, 1.5], [.62, 1.88, .3], [.68, 1.88, -1.45], [.78, 1.1, -.3], [0, .5, 1.95], [0, 1, -2.0]], BODY: [[1.15, .9], [0, .9], [-1.15, .9]] }),
+};
 
 export class Car {
-  constructor(t) {
+  constructor(t, id) {
     this.t = t; this.p = v3(); this.q = { x: 0, y: 0, z: 0, w: 1 }; this.v = v3(); this.w = v3(); this.steer = 0; this.low = false; this.obst = null; this.hit = 0; this.rpm = 800; this.gear = 1; this.throttle = 0;
-    this.wheels = WHEELS.map(([x, z]) => ({ x, z: z - COM.z, y: REST, om: 0, ang: 0, ground: false, slip: 0, load: 0, surf: 0, c: v3(), n: v3(0, 1, 0), comp: 0 }));
+    this.use(id);
+  }
+  use(id) {
+    const s = this.s = CARS[id];
+    this.wheels = s.wheels.map(([x, z]) => ({ x, z: z - s.COM.z, y: s.REST, om: 0, ang: 0, ground: false, slip: 0, load: 0, surf: 0, c: v3(), n: v3(0, 1, 0), comp: 0 }));
   }
   place(x, z, yaw) {
+    const { COM, REST } = this.s;
     const n = this.t.normal(x, z, v3()), h = this.t.height(x, z);
     this.p = v3(x, h - COM.y + 2 * COM.y + .25, z); this.v = v3(); this.w = v3(); this.steer = 0;
     const c = Math.cos(yaw / 2), s = Math.sin(yaw / 2), a = { x: n.z, y: 0, z: -n.x, w: 1 + n.y }, l = 1 / Math.hypot(a.x, a.z, a.w);   // a: od pionu do normalnej
@@ -36,17 +47,18 @@ export class Car {
     for (let i = 0; i < n; i++) this.sub(h, inp);
   }
   sub(dt, inp) {
+    const { COM, R, MASS, I, REST, K, CB, CR, DROOP, ARB, HULL, BODY, k: KM } = this.s;
     const { q, t } = this, fwd = rot(q, v3(0, 0, 1)), up = rot(q, v3(0, 1, 0)), left = rot(q, v3(1, 0, 0)), sp = dot(this.v, fwd), as = Math.abs(sp);
     const F = v3(0, -MASS * G, 0), T = v3();
-    const max = .6 / (1 + as * .055 + as * as * .003), target = inp.steer * max, rate = (Math.abs(target) < Math.abs(this.steer) ? 3.2 : 1.9) * dt;
+    const max = this.s.steer / (1 + as * .055 + as * as * .003), target = inp.steer * max, rate = (Math.abs(target) < Math.abs(this.steer) ? 3.2 : 1.9) * dt;
     this.steer += clamp(target - this.steer, -rate, rate);
     let thr = inp.gas - inp.brake, brake = 0;
     if (sp > 1.2 && inp.brake > 0) { brake = inp.brake; thr = 0; } else if (sp < -1.2 && inp.gas > 0) { brake = inp.gas; thr = 0; }
     const idle = !inp.gas && !inp.brake; if (idle) brake = as < 1.6 ? .5 : .025; if (inp.hand) thr *= .3;
     this.throttle = Math.abs(thr);
-    const top = this.low ? 11 : 37, rev = this.low ? 5 : 10, lim = thr > 0 ? top : rev;
+    const top = this.low ? this.s.lowTop : this.s.top, rev = this.low ? 5 : 10, lim = thr > 0 ? top : rev;
     const mean = this.wheels.reduce((s, w) => s + w.om, 0) / 4, ws = Math.abs(mean * R);
-    let drive = thr * Math.min(this.low ? 21000 : 9500, 135000 / Math.max(ws, 1)) * clamp((lim - ws) / 2.5) / 4;
+    let drive = thr * Math.min(this.low ? this.s.low : this.s.force, this.s.power / Math.max(ws, 1)) * clamp((lim - ws) / 2.5) / 4;
     // zawieszenie
     const W = this.wheels;
     for (const w of W) {
@@ -72,17 +84,17 @@ export class Car {
       let grip = 0, vf = 0, vs = 0, f, s, r, sx = 0, sy = 0, k = 0, dx = 1, dy = 1; const S = SURFACES[w.surf];
       if (w.ground) {
         r = v3(w.r.x - w.n.x * R, w.r.y - w.n.y * R, w.r.z - w.n.z * R); const vel = this.velAt(r), vu = dot(vel, w.n);
-        let N = K * w.comp + (vu < 0 ? -vu * CB : -vu * CR) + w.pen * 160000 + ARB * (w.comp - (o.ground ? o.comp : 0)) * .5;
-        N = clamp(N, 0, 42000); w.load = N; this.force(w.r, v3(w.n.x * N, w.n.y * N, w.n.z * N), F, T);
+        let N = K * w.comp + (vu < 0 ? -vu * CB : -vu * CR) + w.pen * 160000 * KM + ARB * (w.comp - (o.ground ? o.comp : 0)) * .5;
+        N = clamp(N, 0, 42000 * KM); w.load = N; this.force(w.r, v3(w.n.x * N, w.n.y * N, w.n.z * N), F, T);
         const a = dot(H, w.n); f = v3(H.x - w.n.x * a, H.y - w.n.y * a, H.z - w.n.z * a); const l = 1 / (Math.hypot(f.x, f.y, f.z) || 1); f.x *= l; f.y *= l; f.z *= l; s = cross(w.n, f);
         vf = dot(vel, f); vs = dot(vel, s); let mu = S.mu; if (w.gy < WATER - .1) mu *= .75; if (inp.hand && i > 1) mu *= .8;
         grip = mu * N; dx = .12 + .09 * Math.abs(vf) + .23 * clamp(as); dy = .1 + .11 * Math.abs(vf) + .06 * clamp(as);
         sx = (w.om * R - vf) / dx; sy = -vs / dy; const rho = Math.hypot(sx, sy) || 1e-6; w.slip = rho; k = grip * Math.tanh(rho) / rho * (1 - .14 * clamp((rho - 1.5) / 3));
       } else { w.slip = 0; }
       // obrót koła rozwiązany półniejawnie, stabilny przy dużej sztywności opony
-      const IW = 2.4, kx = k / dx; let tq = drive * R + (mean - w.om) * 260;
+      const IW = 2.4, kx = k / dx; let tq = drive * R + (mean - w.om) * 260 * KM;
       w.om = (w.om + dt / IW * (tq + kx * vf * R)) / (1 + dt / IW * kx * R * R);
-      const bt = (brake * 3600 + (inp.hand && i > 1 ? 5200 : 0)) * dt / (IW + (kx * R * R) * dt);
+      const bt = (brake * 3600 * KM + (inp.hand && i > 1 ? 5200 * KM : 0)) * dt / (IW + (kx * R * R) * dt);
       w.om = Math.abs(w.om) <= bt ? 0 : w.om - Math.sign(w.om) * bt; w.ang += w.om * dt;
       if (w.ground) {
         let fx = clamp(kx * (w.om * R - vf), -grip, grip), fy = k * sy; fx -= S.roll * w.load * clamp(vf * 1.5, -1, 1) * (this.low ? .6 : 1);
@@ -93,7 +105,7 @@ export class Car {
     // karoseria o ziemię
     for (const b of HULL) {
       const r = rot(q, b), x = this.p.x + r.x, z = this.p.z + r.z, pen = t.height(x, z) - (this.p.y + r.y); if (pen <= 0) continue;
-      const n = t.normal(x, z, v3()), vel = this.velAt(r), vn = dot(vel, n), N = Math.max(0, Math.min(pen, .4) * n.y * 110000 - vn * 5500); if (vn < -1.5) this.hit = Math.max(this.hit, -vn);
+      const n = t.normal(x, z, v3()), vel = this.velAt(r), vn = dot(vel, n), N = Math.max(0, Math.min(pen, .4) * n.y * 110000 * KM - vn * 5500 * KM); if (vn < -1.5) this.hit = Math.max(this.hit, -vn);
       const tv = v3(vel.x - n.x * vn, vel.y - n.y * vn, vel.z - n.z * vn), l = Math.hypot(tv.x, tv.y, tv.z), fr = -.45 * N / Math.max(l, .4);
       this.force(r, v3(n.x * N + tv.x * fr, n.y * N + tv.y * fr, n.z * N + tv.z * fr), F, T);
     }
@@ -102,7 +114,7 @@ export class Car {
       const r = rot(q, v3(0, .1, bz)), x = this.p.x + r.x, z = this.p.z + r.z;
       this.obst(x, z, o => {
         const ex = x - o.x, ez = z - o.z, d = Math.hypot(ex, ez), pen = br + o.r - d; if (pen <= 0 || this.p.y - .6 > o.top) return;
-        const n = v3(ex / (d || 1), 0, ez / (d || 1)), vel = this.velAt(r), vn = dot(vel, n), N = Math.max(0, Math.min(pen, .5) * 160000 - vn * 9000); if (vn < -1) this.hit = Math.max(this.hit, -vn);
+        const n = v3(ex / (d || 1), 0, ez / (d || 1)), vel = this.velAt(r), vn = dot(vel, n), N = Math.max(0, Math.min(pen, .5) * 160000 * KM - vn * 9000 * KM); if (vn < -1) this.hit = Math.max(this.hit, -vn);
         this.force(r, v3(n.x * N, 0, n.z * N), F, T);
       });
     }

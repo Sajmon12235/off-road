@@ -38,10 +38,13 @@ button[aria-pressed=true]{background:var(--ink);color:#2a241a}
 #bar{position:absolute;left:var(--l);top:calc(var(--t) + 118px);display:flex;flex-direction:column;gap:8px;align-items:flex-start}
 #pad{display:none}
 .touch #pad{display:block}
-#pad button{position:absolute;bottom:var(--b);width:78px;height:88px;padding:0;border-radius:14px;display:grid;place-items:center;font-size:17px}
-#pad svg{width:34px;height:34px;fill:var(--ink)}
+#pad button{position:absolute;bottom:var(--b);width:58px;height:58px;min-height:0;padding:0;border-radius:12px;display:grid;place-items:center;font-size:15px}
+#pad button::after{content:"";position:absolute;inset:-5px}
+#pad svg{width:24px;height:24px;fill:var(--ink)}
 #pad button.on{background:var(--ink);color:#2a241a}#pad button.on svg{fill:#2a241a}
-#L{left:var(--l)}#Rr{left:calc(var(--l) + 88px)}#pad #G{right:var(--r);height:118px;background:rgba(190,55,34,.86)}#pad #G.on{background:var(--ink)}#B{right:calc(var(--r) + 88px)}#pad #H{right:calc(var(--r) + 88px);bottom:calc(var(--b) + 98px);height:52px}
+#L{left:var(--l)}#Rr{left:calc(var(--l) + 68px)}#pad #G{right:var(--r);height:76px;background:rgba(190,55,34,.86)}#pad #G.on{background:var(--ink)}#B{right:calc(var(--r) + 68px)}#pad #H{right:calc(var(--r) + 68px);bottom:calc(var(--b) + 68px);height:42px}
+.touch #bar button{min-height:40px;padding:0 11px;font-size:15px}
+.info{font-weight:500;text-shadow:0 1px 5px rgba(20,10,0,.7);max-width:34em}
 #menu{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:space-between;padding:calc(var(--t) + 12px) max(5vw,var(--r)) calc(var(--b) + 6px) max(5vw,var(--l));overflow:auto;touch-action:pan-y;background:linear-gradient(180deg,rgba(40,27,16,.62),rgba(40,27,16,.05) 34%,rgba(40,27,16,.05) 48%,rgba(40,27,16,.8))}
 h1{font-size:clamp(56px,13vw,124px);line-height:.88;font-weight:800;margin:0;text-shadow:0 3px 22px rgba(40,20,5,.4)}
 #menu p{margin:10px 0 0;max-width:34em;font-weight:500;font-size:19px;text-shadow:0 1px 6px rgba(20,10,0,.6)}
@@ -63,12 +66,12 @@ h1{font-size:clamp(56px,13vw,124px);line-height:.88;font-weight:800;margin:0;tex
 #prog{height:12px;border-radius:6px;background:var(--pan);overflow:hidden;max-width:460px}#prog i{display:block;height:100%;width:0;background:var(--ink)}
 .box{background:var(--pan);border-radius:8px;padding:14px 18px;max-width:560px;font-weight:500}.box ul{margin:6px 0 0;padding-left:20px}
 #menu .lab{font-size:16px;color:var(--dim);margin-bottom:-6px}
-#menu.sub h1,#menu.sub #sub{display:none}#menu.sub{justify-content:flex-end;background:linear-gradient(180deg,rgba(40,27,16,.1),rgba(40,27,16,.75))}#menu.sub #low{margin-top:auto}
+#menu.sub h1,#menu.sub #sub{display:none}#menu.sub{justify-content:flex-end;background:linear-gradient(180deg,rgba(40,27,16,0) 30%,rgba(40,27,16,.7))}@media(min-aspect-ratio:6/5){#menu.sub{background:linear-gradient(90deg,rgba(40,27,16,.72),rgba(40,27,16,.45) 40%,rgba(40,27,16,0) 62%)}}#menu.sub #low{margin-top:auto}
 #keys{font-weight:500;color:var(--dim)}
 #cred{font-size:14px;font-weight:500;color:var(--dim)}#cred a{color:inherit}
 .touch #keys{display:none}
-@media(max-height:520px){#menu .big{min-height:48px;font-size:21px;padding:0 22px}#menu{padding-top:var(--t);padding-bottom:var(--b)}#low{gap:9px}#cred{font-size:13px}#bar{flex-direction:row;flex-wrap:wrap;max-width:240px;top:auto;bottom:calc(var(--b) + 104px)}#spd b{font-size:50px}#map{width:96px;height:96px}#tilt{top:var(--t);right:calc(var(--r) + 110px)}h1{font-size:60px}.touch #menu p{font-size:16px;margin-top:4px}#pad #G{height:100px}}
-@media(max-width:520px){#spd b{font-size:54px}#map{width:104px;height:104px}#tilt{top:calc(var(--t) + 116px);width:112px;right:calc(var(--r) - 4px)}#pad button{width:72px}#Rr{left:calc(var(--l) + 80px)}#pad #B,#pad #H{right:calc(var(--r) + 80px)}}
+@media(max-height:520px){#menu .big{min-height:48px;font-size:21px;padding:0 22px}#menu{padding-top:var(--t);padding-bottom:var(--b)}#low{gap:9px}#cred{font-size:13px}#bar{flex-direction:row;flex-wrap:wrap;max-width:240px;top:auto;bottom:calc(var(--b) + 74px)}#spd b{font-size:50px}#map{width:96px;height:96px}#tilt{top:var(--t);right:calc(var(--r) + 110px)}h1{font-size:60px}.touch #menu p{font-size:16px;margin-top:4px}}
+@media(max-width:520px){#spd b{font-size:54px}#map{width:104px;height:104px}#tilt{top:calc(var(--t) + 116px);width:112px;right:calc(var(--r) - 4px)}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style></head>
 <body>
@@ -78,7 +81,7 @@ h1{font-size:clamp(56px,13vw,124px);line-height:.88;font-weight:800;margin:0;tex
   <div id="goal"><svg viewBox="-12 -12 24 24"><path id="arr" d="M0-10 8 8 0 4-8 8Z" fill="#fff"/></svg><b id="dist"></b><span id="lap"></span></div>
   <canvas id="map" width="256" height="256"></canvas>
   <div id="tilt"><div><svg viewBox="-27 -19 54 38"><path id="ts" d="M-24 6V-1l7-2 7-8H12l9 8v9h-5a5 5 0 0 0-10 0H-7a5 5 0 0 0-10 0Zm8 1a3.6 3.6 0 1 0 .1 0Zm27 0a3.6 3.6 0 1 0 .1 0Z"/></svg><span id="tp"></span></div><div><svg viewBox="-27 -19 54 38"><path id="tf" d="M-13 7V-2l4-10H9l4 10v9h-1v5H7V7H-7v5h-5V7Z"/></svg><span id="tr"></span></div></div>
-  <div id="bar"><button id="bm">Menu</button><button id="bc">Kamera</button><button id="bg">Grafika</button><button id="bl" aria-pressed="false">Reduktor</button><button id="br">Na koła</button></div>
+  <div id="bar"><button id="bm">Menu</button><button id="bc">Kamera</button><button id="bl" aria-pressed="false">Reduktor</button><button id="br">Na koła</button></div>
   <div id="msg" role="status"></div>
   <div id="pad"><button id="L" aria-label="W lewo"><svg viewBox="0 0 24 24"><path d="M17 3v18L4 12Z"/></svg></button><button id="Rr" aria-label="W prawo"><svg viewBox="0 0 24 24"><path d="M7 3v18l13-9Z"/></svg></button><button id="H">Ręczny</button><button id="B">Hamulec</button><button id="G">Gaz</button></div>
 </div>

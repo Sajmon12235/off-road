@@ -1,9 +1,11 @@
 {
- "build": 12,
- "version": "2.2",
+ "build": 13,
+ "version": "2.3",
  "minShell": 1,
  "notes": [
-  "Prawdziwe nagrania silników: diesel w Land Explorerze i Defenderze, benzynowy w Wranglerze i U469"
+  "Wybór napędu: na tył albo 4x4",
+  "Blokady tylnego i przedniego dyferencjału",
+  "Schemat napędu na ekranie pokazuje, które koła ciągną, a które buksują"
  ],
  "files": [
   {
@@ -138,18 +140,18 @@
   },
   {
    "path": "index.html",
-   "size": 11728,
-   "sha256": "5ed2fc18d23e813befa41c8e89de5ee7f17072927c55ffd1c9bfc515be5065b9"
+   "size": 12749,
+   "sha256": "b9e4e478a49d0c5ec4a3b6c4fddc293c7e515968cc2ddeccf06b79ea4ee35cf6"
   },
   {
    "path": "lobby.js",
-   "size": 16463,
-   "sha256": "7cdec7cddac499d802795ac4150fa49de2b380aba4a1d539938188a0112aca01"
+   "size": 16509,
+   "sha256": "23f6cd29250784b05a2d80c2ffbdf098fe4f7e8a8a927f9514f9687fa0df84dd"
   },
   {
    "path": "main.js",
-   "size": 46987,
-   "sha256": "cd29321788fd054823781ae2a3ab5fb1aa6aeedb6f17e292d3578fe639e6049e"
+   "size": 49385,
+   "sha256": "ed3b7ed67e07d505b45808b78765894e7c9699c425f30896875b6f4c5ce0eb3f"
   },
   {
    "path": "missions.js",
@@ -163,8 +165,8 @@
   },
   {
    "path": "physics.js",
-   "size": 18568,
-   "sha256": "5a220badb617736fce518a872ff4245dc3170df669253608ac431c26ab26b74b"
+   "size": 19569,
+   "sha256": "7a7436100511fdf528eb8e4028841d97024d4f17275958c2eac4be1abdb45686"
   },
   {
    "path": "roads.js",

@@ -34,9 +34,11 @@ button[aria-pressed=true]{background:var(--ink);color:#2a241a}
 .mis{background:var(--pan);border-radius:8px;padding:11px 14px;display:flex;flex-direction:column;align-items:flex-start}.mis b{font-size:20px;line-height:1.15}#menu .mis p{font-size:16px;margin:3px 0 0;line-height:1.3;text-shadow:none}#menu .mis .way{color:var(--dim);font-size:15px;flex:1}.mis button{margin-top:9px;min-height:40px;background:rgba(246,239,224,.16)}.mis.ok b::after{content:" ✓"}
 #goal svg{width:44px;height:44px;display:block;margin:auto;filter:drop-shadow(0 2px 3px rgba(0,0,0,.5))}
 #goal b{display:block;font-size:26px;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}
-#tilt{position:absolute;right:var(--r);top:calc(var(--t) + 142px);display:flex;gap:8px;width:128px;justify-content:space-between}
+#tilt{position:absolute;right:var(--r);top:calc(var(--t) + 142px);display:flex;gap:8px;justify-content:flex-end}
 #tilt div{text-align:center;font-size:16px;font-variant-numeric:tabular-nums}
 #tilt svg{width:54px;height:38px;display:block;fill:var(--ink);overflow:visible}
+#dt svg{width:36px;height:46px}#dt path{stroke:var(--ink);stroke-width:2;opacity:.35}#dt path.dr{opacity:1;stroke-width:4}#dt rect{opacity:.35}#dt rect.dr{opacity:1}#dt rect.spin{opacity:1;fill:#ff6a4a}
+#drv{position:absolute;left:var(--l);bottom:var(--b);display:flex;flex-wrap:wrap;gap:8px}.touch #drv{bottom:calc(var(--b) + 74px);max-width:330px}.touch #drv button{min-height:40px;padding:0 10px;font-size:15px}
 #msg{position:absolute;left:50%;top:max(28%,calc(var(--t) + 118px));transform:translateX(-50%);background:var(--pan);border-radius:8px;padding:9px 18px;font-size:22px;font-weight:800;text-align:center;width:max-content;max-width:86vw;opacity:0;transition:opacity .25s}
 #msg.on{opacity:1}
 #bar{position:absolute;left:var(--l);top:calc(var(--t) + 118px);display:flex;flex-direction:column;gap:8px;align-items:flex-start}
@@ -76,8 +78,8 @@ h1{font-size:clamp(56px,13vw,124px);line-height:.88;font-weight:800;margin:0;tex
 #keys{font-weight:500;color:var(--dim)}
 #cred{font-size:14px;font-weight:500;color:var(--dim)}#cred a{color:inherit}
 .touch #keys{display:none}
-@media(max-height:520px){#menu .big{min-height:48px;font-size:21px;padding:0 22px}#menu{padding-top:var(--t);padding-bottom:var(--b)}#low{gap:9px}#cred{font-size:13px}#bar{flex-direction:row;flex-wrap:wrap;max-width:258px;top:auto;bottom:calc(var(--b) + 74px)}#spd b{font-size:50px}#map{width:96px;height:96px}#tilt{top:var(--t);right:calc(var(--r) + 110px)}h1{font-size:60px}.touch #menu p{font-size:16px;margin-top:4px}}
-@media(max-width:520px){#take{bottom:calc(var(--b) + 128px);max-width:80vw}#lap{max-width:120px;font-size:15px}#spd b{font-size:54px}#map{width:104px;height:104px}#tilt{top:calc(var(--t) + 116px);width:112px;right:calc(var(--r) - 4px)}}
+@media(max-height:520px){#menu .big{min-height:48px;font-size:21px;padding:0 22px}#menu{padding-top:var(--t);padding-bottom:var(--b)}#low{gap:9px}#cred{font-size:13px}#bar{flex-direction:row;flex-wrap:wrap;max-width:214px;top:auto;bottom:calc(var(--b) + 122px)}#spd b{font-size:50px}#map{width:96px;height:96px}#tilt{top:var(--t);right:calc(var(--r) + 110px)}h1{font-size:60px}.touch #menu p{font-size:16px;margin-top:4px}}
+@media(max-width:520px){.touch #drv{max-width:200px}#take{bottom:calc(var(--b) + 176px);max-width:80vw}#lap{max-width:120px;font-size:15px}#spd b{font-size:54px}#map{width:104px;height:104px}#tilt{top:calc(var(--t) + 116px);right:calc(var(--r) - 4px)}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style></head>
 <body>
@@ -86,8 +88,9 @@ h1{font-size:clamp(56px,13vw,124px);line-height:.88;font-weight:800;margin:0;tex
   <div id="spd"><b id="v">0</b> <span>km/h</span><p id="inf"></p></div>
   <div id="goal"><svg viewBox="-12 -12 24 24"><path id="arr" d="M0-10 8 8 0 4-8 8Z" fill="#fff"/></svg><b id="dist"></b><span id="lap"></span></div>
   <canvas id="map" width="256" height="256"></canvas>
-  <div id="tilt"><div><svg viewBox="-27 -19 54 38"><path id="ts" d="M-24 6V-1l7-2 7-8H12l9 8v9h-5a5 5 0 0 0-10 0H-7a5 5 0 0 0-10 0Zm8 1a3.6 3.6 0 1 0 .1 0Zm27 0a3.6 3.6 0 1 0 .1 0Z"/></svg><span id="tp"></span></div><div><svg viewBox="-27 -19 54 38"><path id="tf" d="M-13 7V-2l4-10H9l4 10v9h-1v5H7V7H-7v5h-5V7Z"/></svg><span id="tr"></span></div></div>
-  <div id="bar"><button id="bm">Menu</button><button id="bj">Misje</button><button id="bc">Kamera</button><button id="bl" aria-pressed="false">Reduktor</button><button id="br">Na koła</button><button id="bw" aria-pressed="false">Wyciągarka</button></div>
+  <div id="tilt"><div><svg viewBox="-27 -19 54 38"><path id="ts" d="M-24 6V-1l7-2 7-8H12l9 8v9h-5a5 5 0 0 0-10 0H-7a5 5 0 0 0-10 0Zm8 1a3.6 3.6 0 1 0 .1 0Zm27 0a3.6 3.6 0 1 0 .1 0Z"/></svg><span id="tp"></span></div><div><svg viewBox="-27 -19 54 38"><path id="tf" d="M-13 7V-2l4-10H9l4 10v9h-1v5H7V7H-7v5h-5V7Z"/></svg><span id="tr"></span></div><div id="dt"><svg viewBox="-15 -20 30 40" role="img" aria-label="Schemat napędu"><path id="sh" d="M0-13V13"/><path id="lf" d="M-9-13H9"/><path id="lr" class="dr" d="M-9 13H9"/><rect id="w0" x="-14" y="-19" width="6" height="12" rx="2"/><rect id="w1" x="8" y="-19" width="6" height="12" rx="2"/><rect id="w2" x="-14" y="7" width="6" height="12" rx="2"/><rect id="w3" x="8" y="7" width="6" height="12" rx="2"/></svg></div></div>
+  <div id="bar"><button id="bm">Menu</button><button id="bj">Misje</button><button id="bc">Kamera</button><button id="br">Na koła</button><button id="bw" aria-pressed="false">Wyciągarka</button></div>
+  <div id="drv"><button id="b4" aria-pressed="true">4x4</button><button id="bl" aria-pressed="false">Reduktor</button><button id="bt" aria-pressed="false">Blok. tył</button><button id="bp" aria-pressed="false">Blok. przód</button></div>
   <button id="take" hidden></button>
   <div id="msg" role="status"></div>
   <div id="pad"><button id="L" aria-label="W lewo"><svg viewBox="0 0 24 24"><path d="M17 3v18L4 12Z"/></svg></button><button id="Rr" aria-label="W prawo"><svg viewBox="0 0 24 24"><path d="M7 3v18l13-9Z"/></svg></button><button id="H">Ręczny</button><button id="B">Hamulec</button><button id="G">Gaz</button></div>

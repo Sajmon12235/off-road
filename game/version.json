@@ -1,16 +1,16 @@
 {
- "build": 22,
- "version": "3.2",
+ "build": 23,
+ "version": "3.3",
  "minShell": 1,
  "notes": [
-  "Nowe koła w garażu: Szerokie terenowe, na piasek, śnieg, skały i drogę",
-  "Cztery kolory felg i trzy rozmiary także dla nowych kół"
+  "Brud na autach bez kratki: nieregularne plamy, krople i zachlapanie za kołami",
+  "Grubsze mosty, półosie i wały napędowe"
  ],
  "files": [
   {
    "path": "axles.js",
-   "size": 9802,
-   "sha256": "228b168480995665c1a017f5e1d0d0c793de668d0f8a3e62f1188695af58dc24"
+   "size": 10355,
+   "sha256": "730647bf3c3855b75f5a1b3ec5a9b65cbafabe0978be02c0ca4683ddf52b1dd1"
   },
   {
    "path": "benzyna_off.mp3",
@@ -204,8 +204,8 @@
   },
   {
    "path": "main.js",
-   "size": 51313,
-   "sha256": "176019eded69689d02720336659c6eb77b8b0b25d15bf3e7737d5b6a256eb437"
+   "size": 53695,
+   "sha256": "620a96ddac9726447ba399c804b0e3ee4ec3808ca36fa27d3695dfecf7259b4b"
   },
   {
    "path": "missions.js",

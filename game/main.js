@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { Terrain, SURFACES, SURF, HALF, WATER, clamp, lerp } from './terrain.js';
+import { Terrain, SURFACES, SURF, HALF, WATER, clamp, lerp, rng } from './terrain.js';
 import { loadAxles } from './axles.js';
 import { Car, CARS, PARTS, STOCK, fixTune, rating, rot, tuned } from './physics.js';
 import { TIMES, detailTexture, buildPatch, buildTerrain, buildPlants, buildGrass, buildWater, buildSky, see } from './world.js';
@@ -42,9 +42,27 @@ async function skin(n, light = 1) {
   const mat = muddy(new T.MeshStandardMaterial({ map, roughnessMap: mr, metalnessMap: mr, metalness: 1, roughness: 1, normalMap: nm, normalScale: new T.Vector2(1, -1), alphaTest: .4, side: T.DoubleSide }));
   mat.color.setScalar(light); return mat;
 }
+// brud: powtarzalna bez szwu tekstura z szumem. R: duże plamy, G: drobna faktura, B: krople i zacieki
+const splat = (() => {
+  const S = 512, a = new Uint8Array(S * S * 4), r = rng(77), dots = new Float32Array(S * S), grid = {};
+  const val = (x, y, p, k) => { const g = grid[k] ||= Float32Array.from({ length: p * p }, () => r()), i = Math.floor(x), j = Math.floor(y), u = x - i, v = y - j, s = u * u * (3 - 2 * u), t = v * v * (3 - 2 * v), q = (a, b) => g[(b % p) * p + a % p]; return (q(i, j) * (1 - s) + q(i + 1, j) * s) * (1 - t) + (q(i, j + 1) * (1 - s) + q(i + 1, j + 1) * s) * t; };
+  const fbm = (x, y, p, o, k) => { let s = 0, w = .5, n = 0; for (let i = 0; i < o; i++) { s += w * val(x / S * p, y / S * p, p, k + i); n += w; w *= .52; p *= 2; } return s / n; };
+  for (let n = 0; n < 3200; n++) { const x = r() * S, y = r() * S, q = .8 + r() ** 5 * 4.6, l = r() < .25 ? 1 + r() * 2.5 : 1, e = Math.ceil(q * l + 1), h = .55 + r() * .45; for (let j = -e; j <= e; j++) for (let i = -Math.ceil(q) - 1; i <= q + 1; i++) { const d = Math.hypot(i / q, j / (q * l)); if (d < 1) { const k = ((y + j + S | 0) % S) * S + (x + i + S | 0) % S; dots[k] = Math.max(dots[k], h * Math.min(1, (1 - d) * 2.5)); } } }
+  for (let y = 0, k = 0; y < S; y++) for (let x = 0; x < S; x++, k++) { a[k * 4] = 255 * clamp((fbm(x, y, 5, 5, 'a') - .5) * 1.9 + .5); a[k * 4 + 1] = 255 * clamp((fbm(x, y, 24, 4, 'b') - .5) * 1.8 + .5); a[k * 4 + 2] = 255 * dots[k]; a[k * 4 + 3] = 255; }
+  const t = new T.DataTexture(a, S, S); t.wrapS = t.wrapT = T.RepeatWrapping; t.magFilter = T.LinearFilter; t.minFilter = T.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return { value: t };
+})(), axleZ = { value: new T.Vector2(1.2, -1.2) };
 function muddy(mat) {
-  mat.onBeforeCompile = s => { s.uniforms.uM = dirt; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vO;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvO=position;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vO;uniform float uM;float mudK;').replace('#include <map_fragment>', '#include <map_fragment>\n{vec3 p=vO*7.;float n=sin(p.x*1.7+sin(p.z*2.3))*sin(p.y*2.1+sin(p.x*1.9))*sin(p.z*1.3+p.y)+.5*sin(p.x*6.1+p.y*3.)*sin(p.z*5.3-p.y*4.);mudK=smoothstep(-.25,.35,uM*1.7-vO.y*.95+n*.3-.35)*.88*smoothstep(0.,.1,uM);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.13,.088,.052),mudK);}').replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor*=1.-mudK;roughnessFactor=mix(roughnessFactor,.85,mudK);'); };
+  mat.onBeforeCompile = s => { s.uniforms.uM = dirt; s.uniforms.uSp = splat; s.uniforms.uAx = axleZ; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vO,vON;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvO=position;vON=normal;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vO,vON;uniform float uM;uniform sampler2D uSp;uniform vec2 uAx;float mudK;').replace('#include <map_fragment>', `#include <map_fragment>
+{ vec3 w=pow(abs(vON)+.001,vec3(3.));w/=w.x+w.y+w.z;vec3 p=vO*.62;
+  vec3 n=texture2D(uSp,p.zy+vec2(vO.x>0.?.37:0.,0.)).rgb*w.x+texture2D(uSp,p.xz+.21).rgb*w.y+texture2D(uSp,p.xy+.53).rgb*w.z;
+  // najwięcej brudu na dole i za kołami, skąd leci spod opon
+  vec2 d=(vO.z-uAx+vec2(.28))/vec2(.62);float sp=(exp(-d.x*d.x)+exp(-d.y*d.y))*.32;
+  float e=uM*1.75-vO.y*.95-.42+sp*smoothstep(0.,.3,uM)+(n.r-.5)*1.25+(n.g-.5)*.35;
+  float film=smoothstep(-.15,.7,e),drop=smoothstep(.3,.6,n.b*clamp(e+.95,0.,1.)*(.55+n.g*.9));
+  mudK=max(film*(.72+.28*n.g),drop*.92)*smoothstep(0.,.08,uM);
+  vec3 c=mix(vec3(.2,.145,.092),vec3(.085,.056,.033),clamp(film*.75+(n.g-.5)*.9+drop*.65,0.,1.));
+  diffuseColor.rgb=mix(diffuseColor.rgb,c,mudK*.94); }`).replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor*=1.-mudK;roughnessFactor=mix(roughnessFactor,.9,mudK);'); };
   return mat;
 }
 // materiały opisane w pliku auta: tekstury, szyby i paleta jednolitych kolorów
@@ -96,7 +114,7 @@ async function init(saved) {
   function needKit() { return kitP ??= loadParts(muddy, tx).then(k => { kit = k; room?.stack(k.tire); fit(); shine(); }, e => { kitP = null; throw e; }); }
   function fit() {
     const t = car.s.tune2; model.wheels.forEach((w, i) => { const own = !!(t.tire && kit); w.children.forEach(o => { if (!o.userData.kit) o.visible = !own; }); kit?.sets.forEach((l, k) => { if (own && k === t.tire - 1) { w.add(l[i]); l[i].scale.setScalar(car.s.R); } else l[i].removeFromParent(); }); });
-    model.part?.children.forEach(o => { if (o.userData.axle) o.visible = !t.susp; }); kit?.paint(t.rim); under.fit(car, model.id);
+    model.part?.children.forEach(o => { if (o.userData.axle) o.visible = !t.susp; }); kit?.paint(t.rim); under.fit(car, model.id); axleZ.value.set(car.wheels[0].z, car.wheels[2].z);
   }
   const wantKit = id => { const t = tuneOf(id); return t.tire ? needKit() : null; };
   function tune(id, ch) {
@@ -319,7 +337,7 @@ async function init(saved) {
   window.claude?.hot?.snapshot?.(() => ({ ...state(), slot: st.slot }));
   let last = 0, acc = 0, cnt = 0, slow = 0;
   const frame = n => { requestAnimationFrame(frame); if (window.game.hold) { last = n; return; } const dt = Math.min((n - last) / 1000, .05); last = n; if (dt <= 0 || document.hidden) return; step(dt); R.render(view(), cam); acc += dt; if (++cnt === 45) { const a = acc / 45; slow = a > .027 ? slow + 1 : 0; if (slow > 1 && dpr > .8 && opt.gfx === 'mid') { dpr = Math.max(.8, dpr * .85); size(); slow = 0; } acc = cnt = 0; } };
-  window.game = { st, car, step, R, scene, cam, keys, setTime, play, road, ter, model, recover, props, sites, choose, advance, winch, goal, snd, opt, lobby, back, leave, menu, save, spawn, drive, draw: () => R.render(view(), cam) }; step(1 / 60); R.render(scene, cam); requestAnimationFrame(frame);
+  window.game = { st, car, step, R, scene, cam, keys, setTime, play, road, ter, model, recover, props, sites, choose, advance, winch, goal, snd, opt, lobby, back, leave, menu, save, spawn, drive, dirt, draw: () => R.render(view(), cam) }; step(1 / 60); R.render(scene, cam); requestAnimationFrame(frame);
   document.addEventListener('visibilitychange', () => { if (document.hidden) { leave(); snd.c?.suspend(); } else snd.c?.resume(); });
   lobby.open(); window.BezdrozaApp?.ready(); warm(st.car, opt.ground);
 }

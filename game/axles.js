@@ -6,7 +6,7 @@ import { PARTS } from './physics.js';
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), Z = V(0, 0, 1), clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const TURN = new T.Quaternion().setFromAxisAngle(V(0, 1, 0), Math.PI), PIN = [-.022, -.035, .225];    // przegub wału przy moście, w układzie mostu
 const HALF = .716, TALL = 1.5, RATIO = 3.7;                                                           // połowa belki z pliku, wydłużenie sprężyny, przełożenie mostu
-const CASE = { explorer: [.5, .1], u469: [.37, -.02], defender: [.45, .34] };                                // skrzynia rozdzielcza: wysokość nad ziemią, przesunięcie do przodu od środka rozstawu osi
+const CASE = { explorer: [.5, .1], u469: [.37, -.02], defender: [.45, .34], niva: [.36, .05], j33p: [.5, .05] };                                // skrzynia rozdzielcza: wysokość nad ziemią, przesunięcie do przodu od środka rozstawu osi
 
 export async function loadAxles(muddy, tx) {
   const [J, map, mr, nm] = await Promise.all([fetch('mosty.json').then(r => { if (!r.ok) throw Error('mosty.json ' + r.status); return r.json(); }), tx('wal_color.webp', true), tx('wal_mr.webp'), tx('wal_normal.webp')]);

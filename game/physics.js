@@ -15,12 +15,16 @@ function spec(s) {
   s.wheels = [[s.track, s.front], [-s.track, s.front], [s.track, s.rear], [-s.track, s.rear]]; s.HULL = mirror(s.hull).map(p => v3(p[0] - C.x, p[1] - C.y, p[2] - C.z)); return s;
 }
 export const CARS = {
-  explorer: spec({ name: 'Land Explorer', hp: 135, info: 'Ciężki diesel, najmocniejszy, spokojny i pewny. 135 KM, do 110 km/h.', MASS: 2200, COM: v3(0, .62, -.1), R: .371, track: .782, front: 1.196, rear: -1.434, I: v3(3300, 3700, 1150), force: 6200, low: 16000, power: 63000, top: 32, lowTop: 9.5, steer: .6, tune: 1,
+  explorer: spec({ name: 'Land Explorer', hp: 135, info: 'Ciężki diesel, spokojny i pewny. 135 KM, do 110 km/h.', MASS: 2200, COM: v3(0, .62, -.1), R: .371, track: .782, front: 1.196, rear: -1.434, I: v3(3300, 3700, 1150), force: 6200, low: 16000, power: 63000, top: 32, lowTop: 9.5, steer: .6, tune: 1,
     hull: [[.75, .45, 2.0], [.75, .42, -2.05], [.85, .42, 0], [.7, 1.15, 1.6], [.68, 2.1, .3], [.68, 2.1, -1.8], [.85, 1.2, -.3], [0, .45, 2.1]], BODY: [[1.45, 1.0], [0, 1.0], [-1.5, 1.0]] }),
   u469: spec({ name: 'U469', hp: 75, info: 'Najsłabszy, ale lekki i zwrotny. 75 KM, do 90 km/h.', MASS: 1650, COM: v3(0, .6, .08), R: .37, track: .724, front: 1.29, rear: -1.084, I: v3(2000, 2300, 800), force: 4500, low: 13800, power: 36000, top: 26.5, lowTop: 7.5, steer: .7, tune: 1.16,
     hull: [[.7, .5, 1.85], [.7, .5, -1.7], [.78, .42, 0], [.6, 1.15, 1.5], [.62, 1.88, .3], [.68, 1.88, -1.45], [.78, 1.1, -.3], [0, .5, 1.95], [0, 1, -2.0]], BODY: [[1.15, .9], [0, .9], [-1.15, .9]] }),
   defender: spec({ name: 'Defender', hp: 113, info: 'Powolny, ale z mocnym reduktorem. Wysoki i chwiejny. 113 KM, do 100 km/h.', MASS: 2000, COM: v3(0, .66, 0), R: .368, track: .705, front: 1.177, rear: -1.177, I: v3(2700, 2900, 1050), force: 5700, low: 18500, power: 52000, top: 29.5, lowTop: 7, steer: .63, tune: .92,
     hull: [[.75, .5, 1.9], [.7, .5, -1.95], [.82, .45, 0], [.7, 1.1, 1.6], [.6, 1.95, .2], [.74, 2.1, -1.8], [.85, 1.15, -.3], [0, .5, 1.98], [0, 1, -2.15]], BODY: [[1.2, .92], [0, .92], [-1.25, .92]] }),
+  niva: spec({ name: 'Niva 1600', hp: 80, info: 'Mała, lekka i zwrotna, żwawa na piachu. 80 KM, do 105 km/h.', MASS: 1250, COM: v3(0, .56, .02), R: .382, track: .722, front: 1.11, rear: -1.11, I: v3(1450, 1650, 560), force: 3850, low: 10800, power: 39000, top: 32.5, lowTop: 8.5, steer: .68, tune: 1.22,
+    hull: [[.7, .5, 1.7], [.7, .5, -1.8], [.8, .4, 0], [.7, 1.0, 1.4], [.55, 1.6, .2], [.6, 1.6, -1.3], [.8, 1.0, -.3], [0, .45, 1.8], [0, .6, -1.9]], BODY: [[1.05, .85], [0, .85], [-1.1, .85]] }),
+  j33p: spec({ name: 'J33P III', hp: 190, info: 'Opancerzony wojskowy diesel. Najmocniejszy i najcięższy, najlepiej podjeżdża w błocie, ale skręca niechętnie. 190 KM, do 105 km/h.', MASS: 3000, COM: v3(0, .74, 0), R: .482, track: .823, front: 1.342, rear: -1.342, I: v3(5000, 5400, 1800), force: 9200, low: 25500, power: 92000, top: 30, lowTop: 9, steer: .56, tune: .8,
+    hull: [[.9, .7, 1.95], [.9, .7, -2.05], [.95, .55, 0], [.8, 1.25, 1.7], [.7, 1.95, .3], [.75, 1.85, -.8], [.85, 1.45, -1.9], [0, .6, 2.05], [0, .7, -2.15]], BODY: [[1.45, 1.05], [.4, 1.05], [-.6, 1.05], [-1.55, 1.05]] }),
 };
 
 // ---------- tuning ----------
@@ -41,14 +45,14 @@ export function fixTune(t) {                       // tylko pasujące do siebie 
 const T_MU = [1.1, 1.24, 1.08, 1.42, 1.32, .97, 1.2, 1.5, 1.34, 1.08, 1, 1.18, .94], T_ROLL = [.95, .72, 1.05, .66, .8, 1.25, .8, .66, .8, .9, 1.15, .85, 1.35];
 export function tuned(id, tune) {
   const b = CARS[id], t = fixTune(tune), s = { ...b, tune2: t }, lift = PARTS.lift[t.lift][1], e = PARTS.eng[t.eng][1];
-  if (t.tire) { const big = t.size * .05; s.R = PARTS.size[t.size][1]; s.mu = T_MU.map(x => x + big * .4); s.rk = T_ROLL.map(x => x * (1 - big)); s.float = .8 - t.size * .07; s.track = b.track + .05; s.wheels = b.wheels.map(([x, z]) => [Math.sign(x) * s.track, z]); }
+  if (t.tire) { const big = t.size * .05; s.R = PARTS.size[t.size][1] + Math.max(0, b.R - .4); s.mu = T_MU.map(x => x + big * .4); s.rk = T_ROLL.map(x => x * (1 - big)); s.float = .8 - t.size * .07; s.track = b.track + .05; s.wheels = b.wheels.map(([x, z]) => [Math.sign(x) * s.track, z]); }
   if (t.susp) { s.K = b.K * .74; s.CB = b.CB * .92; s.CR = b.CR * .92; s.ARB = b.ARB * .55; s.DROOP = s.MASS * G / 4 / s.K; s.BUMP = .2; }
   s.REST = b.REST - lift; s.H = b.COM.y + lift + s.R - b.R;
   const gear = b.R / s.R; s.force = b.force * e * gear; s.low = b.low * (1 + (e - 1) * .7) * gear; s.power = b.power * e; s.hp = Math.round(b.hp * e); s.top = b.top * (1 + (e - 1) * .32); return s;
 }
 export function rating(s) {                        // wartości 0..1 na paski w garażu
   const f = [3, 1, 4].reduce((a, i) => a + SURFACES[i].mu * (s.mu ? s.mu[i] : 1), 0) / 3;
-  return { 'Moc': s.power / 92000, 'Przyczepność w terenie': f / .86, 'Prześwit': (s.H - .35) / .42, 'Skok zawieszenia': (s.DROOP + s.BUMP) / .5 };
+  return { 'Moc': s.power / 134000, 'Przyczepność w terenie': f / .86, 'Prześwit': (s.H - .35) / .42, 'Skok zawieszenia': (s.DROOP + s.BUMP) / .5 };
 }
 
 export class Car {

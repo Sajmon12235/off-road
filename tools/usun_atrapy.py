@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usuwa z aut nieruchome mosty, wały i zawieszenie, bo gra rysuje ruchome. Użycie: python3 tools/usun_atrapy.py game"""
+"""Usuwa z aut nieruchome mosty, wały i zawieszenie, bo gra rysuje ruchome. Użycie: python3 tools/usun_atrapy.py game [auto]"""
 import base64, json, pathlib, sys
 import numpy as np
 from scipy.sparse import coo_matrix
@@ -11,11 +11,12 @@ def comps(P, F, q):
 CUT = {
     'car': [[.74, .26, .85, -1.72, -1.15], [.74, .26, .85, .95, 1.4], [.26, .4, .56, -1.26, .12], [.26, .4, .56, .58, 1.3], [.4, .35, .92, -1.73, -1.14], [.4, .35, .65, .64, 1.65]],
     'u469': [[.74, .19, .57, -1.27, -.84], [.74, .19, .57, 1.05, 1.48], [.3, .3, .58, .55, 1.1], [.3, .3, .58, -1.0, .1]],
+    'niva': [[.83, .17, .7, -1.3, -.93], [.83, .17, .7, .89, 1.32], [.3, .28, .57, .94, 1.6], [.13, .2, .56, -1.25, -.1]],
     'defender': [[.6, .22, .51, -1.27, -.87], [.6, .22, .52, .86, 1.38], [.24, .33, .5, -.95, .32]],
 }
 KEEP = {'u469': [[.62, .36, .9, -1.5, -.35], [.62, .36, .9, .72, 1.84]]}      # resory i amortyzatory: znikają dopiero po wymianie zawieszenia
 inside = lambda a, b, q: max(-a[0], b[0]) <= q[0] and a[1] >= q[1] and b[1] <= q[2] and a[2] >= q[3] and b[2] <= q[4]
-for who in CUT:
+for who in [w for w in CUT if len(sys.argv) < 3 or w == sys.argv[2]]:
     f = pathlib.Path(sys.argv[1]) / f'{who}.json'; d = json.load(open(f)); b = base64.b64decode(d['bin']); B, H = b'', []
     def put(x):
         global B

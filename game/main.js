@@ -31,6 +31,8 @@ const LOOK = {
   explorer: { file: 'car.json', body: 'car', wheel: 'car', lamp: [.55, .22, 2.0], tail: [.5, -2.5], eye: [0, .98, .95] },
   u469: { file: 'u469.json', body: 'u469', wheel: 'u469w', light: 1.7, lamp: [.55, .3, 1.8], tail: [.35, -2.1], eye: [0, .95, .75] },
   defender: { file: 'defender.json', lamp: [.58, .27, 1.8], tail: [.35, -2.3], eye: [0, .95, .65] },
+  niva: { file: 'niva.json', lamp: [.55, .2, 1.76], tail: [.4, -2.0], eye: [0, .82, .55] },
+  j33p: { file: 'j33p.json', lamp: [.62, .32, 2.05], tail: [.5, -2.4], eye: [0, .95, .75] },
 };
 const tx = (u, srgb) => new T.TextureLoader().loadAsync(u).then(t => { t.flipY = false; t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 4; if (srgb) t.colorSpace = T.SRGBColorSpace; return t; });
 async function skin(n, light = 1) {

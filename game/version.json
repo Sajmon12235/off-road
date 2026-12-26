@@ -1,17 +1,17 @@
 {
- "build": 18,
- "version": "2.8",
+ "build": 19,
+ "version": "2.9",
  "minShell": 1,
  "notes": [
-  "Ruchome mosty z dyferencjałami w każdym aucie, przechylają się razem z kołami",
-  "Wały napędowe z krzyżakami, obracają się podczas jazdy",
-  "Zawieszenie terenowe: podwójne wahacze i czerwone sprężyny"
+  "Nowe auto: Niva 1600, mała, lekka i zwrotna",
+  "Nowe auto: J33P III, opancerzony wojskowy diesel 190 KM",
+  "Oba z ruchomymi mostami, tuningiem i własnym dźwiękiem"
  ],
  "files": [
   {
    "path": "axles.js",
-   "size": 7789,
-   "sha256": "c4593eb8113bb1e895c25ebfed8d44fe6d3256ac2a337fba4da44602eb6c7433"
+   "size": 7824,
+   "sha256": "be245d3f330279a8f50c4f43a3d6cf9875d6d8e3ac75ae86369c93bad872b08e"
   },
   {
    "path": "benzyna_off.mp3",
@@ -149,14 +149,24 @@
    "sha256": "8d9bb7d9d9519d321cc1dace576925d3a4717734764441ce3de90e3c4ad61439"
   },
   {
+   "path": "j33p.json",
+   "size": 1972267,
+   "sha256": "8e4a14a61b7ab4604817600c315848024b845bed2f71a9550edf8f5ccb1807c3"
+  },
+  {
+   "path": "j33p_color.webp",
+   "size": 377722,
+   "sha256": "c95cab248f64da117c0ae188adb252340d07a89bf9ded83e9fad257762bd21aa"
+  },
+  {
    "path": "lobby.js",
-   "size": 16453,
-   "sha256": "a89342125ecee1f20d5a8ebc3e5caea66be74157555b02089063013a43bbe54b"
+   "size": 16885,
+   "sha256": "031e784926d91781ef80b3215236602a51edafe4ee975989bc5d38e503253bb7"
   },
   {
    "path": "main.js",
-   "size": 50917,
-   "sha256": "7cfb05da97b43bbb28a1a7ac1adcce643d8c429ae2bc3a1184d43f3b29a1d63f"
+   "size": 51102,
+   "sha256": "5d9c24b373458bacd2dea4094080eed31f1459a411cc4fa49193caf07e91ec41"
   },
   {
    "path": "missions.js",
@@ -169,14 +179,154 @@
    "sha256": "4ed195f3d429d6b1711d9791d1b9b273cefc6f6c9848b79440520aeb76d4ae1e"
   },
   {
+   "path": "niva.json",
+   "size": 1795437,
+   "sha256": "85638ea0c322d8b066436476e04ee8acc6ae7adc7bbecb7bf9ec066228af858a"
+  },
+  {
+   "path": "niva_0_color.webp",
+   "size": 49630,
+   "sha256": "d88883e7f5aa62f0d07c2acbe53dd2920fd0d68184a68fa9d99e8feb2d877a25"
+  },
+  {
+   "path": "niva_10_color.webp",
+   "size": 2786,
+   "sha256": "8909db474acffd0818120cd3e3ff488f98c6002d56769967c248ce822a9ba05d"
+  },
+  {
+   "path": "niva_10_normal.webp",
+   "size": 546,
+   "sha256": "80fe65bbf42d4d2c5478ca9fefeb7f793a7e3d451843ad72a52085f60bc67d48"
+  },
+  {
+   "path": "niva_12_color.webp",
+   "size": 528,
+   "sha256": "2d96e8246f657beff9eb4aae53fdd3f9b0e167d28d41931d6e6c8700850812f3"
+  },
+  {
+   "path": "niva_13_color.webp",
+   "size": 2716,
+   "sha256": "52258bb323e20f8ff858080588f6c57e995b37dd6b85b63f371212e79152d2fc"
+  },
+  {
+   "path": "niva_13_mr.webp",
+   "size": 320,
+   "sha256": "a0e6111a74bdf7303b54164835af9721c2ca434ffead94db4331d4cf0928245c"
+  },
+  {
+   "path": "niva_14_color.webp",
+   "size": 5934,
+   "sha256": "0289ac208287096c1a186fa0684906fe637da3483c3a4d62d6c9d2da65d46727"
+  },
+  {
+   "path": "niva_15_color.webp",
+   "size": 4644,
+   "sha256": "24218000d6632cfac43440872045a1eda92e45a6ae9056fcf41e1d90ab554ff7"
+  },
+  {
+   "path": "niva_16_color.webp",
+   "size": 41836,
+   "sha256": "04a6c00080ec646ab3e7479a98ea591ee7536a6f41ac8d8141069107a15f97db"
+  },
+  {
+   "path": "niva_16_normal.webp",
+   "size": 626,
+   "sha256": "f4e0b88dc1e610aafd7095163297ff1fe09d0ed1c44d07fd4e07f3cf00e70266"
+  },
+  {
+   "path": "niva_17_color.webp",
+   "size": 3446,
+   "sha256": "555ab9f44093ff86f51856d5ac29922396b9f823b8b1d2d8e7463146c9fe358f"
+  },
+  {
+   "path": "niva_22_color.webp",
+   "size": 56100,
+   "sha256": "edc08b45effe33b6e8f1868a7613df69b84589fbc4279abec9a7034a36e4e8af"
+  },
+  {
+   "path": "niva_23_color.webp",
+   "size": 76736,
+   "sha256": "e7a1f0084634c9a22a0d69dab06e0aed5d00bd3be90141783a7e5dd922c1747d"
+  },
+  {
+   "path": "niva_27_color.webp",
+   "size": 40082,
+   "sha256": "6491ac6341de732e1f5b3db9622214567950dd772c414277cf1cd126384e5e72"
+  },
+  {
+   "path": "niva_2_color.webp",
+   "size": 25804,
+   "sha256": "c78f0a4dd968e8f5eb5fe04dfea8bd2bde4ceba45f338e038d1123d44909569d"
+  },
+  {
+   "path": "niva_41_color.webp",
+   "size": 105300,
+   "sha256": "90ec37787381b882316588006257d6b17bdc32ec91f55cc3eab505c9c6e50045"
+  },
+  {
+   "path": "niva_45_color.webp",
+   "size": 7048,
+   "sha256": "8954594de2a8f527d5d8ed2f8dbf20dfc66278314ddec4aaa39f3c2f760cc795"
+  },
+  {
+   "path": "niva_47_color.webp",
+   "size": 4964,
+   "sha256": "1648afb3c103baa355cff5028a899a8ed6f5d04830ff6068adb230bc94359445"
+  },
+  {
+   "path": "niva_48_color.webp",
+   "size": 23970,
+   "sha256": "a53508a6677482af34e76dc2126f322252fd63bc16bf377f3d197e58d65f402b"
+  },
+  {
+   "path": "niva_4_color.webp",
+   "size": 11200,
+   "sha256": "aa05b3c3896e904463a08a06b4773e8c9978d0a2c13553ca5a5ed786710976cf"
+  },
+  {
+   "path": "niva_4_normal.webp",
+   "size": 7128,
+   "sha256": "765d4fe48643ce961988cc73f09958e903388312de7334013e4e83164e0f5049"
+  },
+  {
+   "path": "niva_6_color.webp",
+   "size": 7994,
+   "sha256": "14e5685334647d0b900c9abe021c2917109b6845e0ed94c7d5ae8e3cf953baed"
+  },
+  {
+   "path": "niva_6_normal.webp",
+   "size": 554,
+   "sha256": "527c316ecd0b29fc3b874cfb04666cdf945a28ff38c1bd0f05b019ff6670a859"
+  },
+  {
+   "path": "niva_7_color.webp",
+   "size": 3044,
+   "sha256": "dd229d57dac816b70ee703f20a52edd35e4f6989fe11fba5a7ed33aa2f975ee7"
+  },
+  {
+   "path": "niva_8_color.webp",
+   "size": 47768,
+   "sha256": "41d64766fc688485438b264ca12ef937a24c135754979299eab6937c389f01df"
+  },
+  {
+   "path": "niva_9_color.webp",
+   "size": 6288,
+   "sha256": "be7e93e93a1a4da075468f4cfed23d46d89e71d2577fe9888dd53be6bae18c4c"
+  },
+  {
+   "path": "niva_9_mr.webp",
+   "size": 1690,
+   "sha256": "99b8977819cde0afec8be664cb533b235fe148ed118f80fdbf50ba301c7fca95"
+  },
+  {
    "path": "parts.json",
    "size": 234515,
    "sha256": "0cd8873a20a54c37c6b0022c880a17a1059c94c6675ad1fa16c8aa6de37182e4"
   },
   {
    "path": "physics.js",
-   "size": 19564,
-   "sha256": "895bdf1ea4920ff4793b193a8bf0dea0f570427554442108524b440b42db8bc9"
+   "size": 20681,
+   "sha256": "70e0a96d94c54b08c6da27e05c749f10b8d7fbd76eb2ae6b8e6035187a798300"
   },
   {
    "path": "roads.js",
@@ -185,8 +335,8 @@
   },
   {
    "path": "sound.js",
-   "size": 23964,
-   "sha256": "8a1441e098711699b6a6caa027b9df6cc2d4f489173d63ee1b89de04a988ce54"
+   "size": 24506,
+   "sha256": "51473dcd0a9ae845155d6f05213a01cd9bc41070a904746cf6cd00becf503ba4"
   },
   {
    "path": "terrain.js",

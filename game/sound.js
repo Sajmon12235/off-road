@@ -5,6 +5,8 @@ import { clamp, lerp, rng, smooth } from './terrain.js';
 export const ENGINES = {
   explorer: { cyl: 6, idle: 680, max: 3900, res: [68, 142, 265, 520], tail: .021, knock: .34, rough: .1, gap: 0, turbo: .8, whine: .12, vol: 1, lp: 2300 },      // rzędowa szóstka diesla z turbiną
   u469:     { cyl: 4, idle: 720, max: 4100, res: [94, 205, 410, 880], tail: .014, knock: .05, rough: .42, gap: .06, turbo: 0, whine: .55, vol: .95, lp: 3100, tin: 1 },   // stara benzynowa czwórka, dziurawy tłumik
+  niva:     { cyl: 4, idle: 830, max: 5400, res: [118, 248, 520, 1080], tail: .012, knock: .03, rough: .2, gap: .04, turbo: 0, whine: .75, vol: .9, lp: 3900, tin: .7 },   // mała benzynowa czwórka i wyjąca skrzynia
+  j33p:     { cyl: 8, idle: 610, max: 3300, res: [54, 116, 220, 430], tail: .026, knock: .5, rough: .14, gap: .08, turbo: 1, whine: .35, vol: 1, lp: 2000 },      // wielki diesel z turbiną
   defender: { cyl: 4, idle: 790, max: 4000, res: [80, 168, 330, 690], tail: .017, knock: .75, rough: .2, gap: .02, turbo: .35, whine: .3, vol: 1, lp: 2700, tin: .5 },   // czterocylindrowy klekoczący diesel
 };
 
@@ -12,6 +14,8 @@ export const ENGINES = {
 // [plik bez gazu, plik z gazem, niżej; to samo wyżej], lo/hi: zakres tempa od biegu jałowego do pełnych obrotów, syn: ile dawnej syntezy zostaje w tle
 const REC = {
   explorer: { set: 'diesel', pitch: [.6, 1.5], syn: .16, lp: 3600 },
+  niva: { set: 'benzyna', pitch: [.88, 2.6], syn: .22, lp: 4300 },
+  j33p: { set: 'diesel', pitch: [.48, 1.24], syn: .24, lp: 2900 },
   defender: { set: 'diesel', pitch: [.74, 1.72], syn: .3, lp: 3300 },
   u469: { set: 'benzyna', pitch: [.72, 2.05], syn: .32, lp: 2700 },
 };

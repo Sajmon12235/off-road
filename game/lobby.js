@@ -20,6 +20,7 @@ const CREDITS = [
   ['My Suspension', 'https://sketchfab.com/3d-models/my-suspension-1869f20769984799b007e16e7416aa5c', 'DRIVER-FIRE', 'https://sketchfab.com/DRIVER-FIRE', 'CC BY 4.0', 'https://creativecommons.org/licenses/by/4.0/'],
   ['Wood Pile Prop Shooting Game Lowpoly', 'https://sketchfab.com/3d-models/wood-pile-prop-shooting-game-lowpoly-04d22ab1931345b58768a365c568cb29', '00amza', 'https://sketchfab.com/00amza', 'CC BY 4.0', 'https://creativecommons.org/licenses/by/4.0/'],
   ['Wheels YA-101 for GAZ-69', 'https://sketchfab.com/3d-models/wheels-ya-101-for-gaz-69-6ca384946eb14582bfb88c8dc935e4b3', 'dimal965', 'https://sketchfab.com/dimal965', 'CC BY 4.0', 'https://creativecommons.org/licenses/by/4.0/'],
+  ['3D Modeled Black Rims and Mud Tires', 'https://sketchfab.com/3d-models/3d-modeled-black-rims-and-mud-tires-3d816cd7e1e34efbb68bce8e9eb8c9f0', 'bunnellrl1', 'https://sketchfab.com/bunnellrl1', 'CC BY 4.0', 'https://creativecommons.org/licenses/by/4.0/'],
   ['Driveshaft', 'https://sketchfab.com/3d-models/driveshaft-09b38796c78e49d6bbaf6b7fa63b856f', 'PolyPhantom', 'https://sketchfab.com/PolyPhantom', 'CC BY 4.0', 'https://creativecommons.org/licenses/by/4.0/'],
   ['Off-road Tires', 'https://sketchfab.com/3d-models/off-road-tires-187ec95da53843cb83b0412bcd97e836', 'ROY', 'https://sketchfab.com/roy.gearloft.in', 'CC BY 4.0', 'https://creativecommons.org/licenses/by/4.0/'],
   ['Dźwięki silników', 'https://elevenlabs.io', 'ElevenLabs', 'https://elevenlabs.io', 'warunki ElevenLabs', 'https://elevenlabs.io/terms-of-use'],

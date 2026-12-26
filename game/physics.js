@@ -32,7 +32,7 @@ export const CARS = {
 
 // ---------- tuning ----------
 export const PARTS = {
-  tire: [['Seryjne', 'Fabryczne koła tego auta.'], ['Terenowe', 'Głęboki bieżnik: dużo lepsze trzymanie w błocie, piasku i śniegu, trochę gorsze na szutrze.']],
+  tire: [['Seryjne', 'Fabryczne koła tego auta.'], ['Terenowe', 'Głęboki bieżnik: dużo lepsze trzymanie w błocie, piasku i śniegu, trochę gorsze na szutrze.'], ['Szerokie terenowe', 'Lepsze na piasek, śnieg, skały i drogę. W błocie i bagnie słabsze od zwykłych terenowych.']],
   size: [['33 cale', .42], ['35 cali', .445], ['37 cali', .47]],
   rim: [['Stal', [.3, .3, .31, .85, .38]], ['Czarne', [.015, .015, .017, .4, .45]], ['Białe', [.75, .74, .7, .05, .4]], ['Złote', [.55, .3, .07, .9, .32]]],
   susp: [['Seryjne', 'Fabryczne zawieszenie tego auta.'], ['Terenowe 4x4', 'Mosty na podwójnych wahaczach z długimi amortyzatorami: trochę miększe, z większym skokiem, koła lepiej trzymają się nierówności.']],
@@ -46,9 +46,10 @@ export function fixTune(t) {                       // tylko pasujące do siebie 
 }
 //               trawa piasek skała błoto śnieg szuter woda
 const T_MU = [1.1, 1.24, 1.08, 1.42, 1.32, .97, 1.2, 1.5, 1.34, 1.08, 1, 1.18, .94], T_ROLL = [.95, .72, 1.05, .66, .8, 1.25, .8, .66, .8, .9, 1.15, .85, 1.35];
+const W_MU = [1.06, 1.34, 1.18, 1.04, 1.3, 1.06, 1.05, 1.12, 1.1, 1.14, 1.08, 1.12, 1.07], W_ROLL = [.92, .6, .96, 1.05, .72, 1.02, .9, 1.05, .95, .86, 1, .88, 1.05];      // szeroka opona
 export function tuned(id, tune) {
   const b = CARS[id], t = fixTune(tune), s = { ...b, tune2: t }, lift = PARTS.lift[t.lift][1], e = PARTS.eng[t.eng][1];
-  if (t.tire) { const big = t.size * .05; s.R = PARTS.size[t.size][1] + Math.max(0, b.R - .4); s.mu = T_MU.map(x => x + big * .4); s.rk = T_ROLL.map(x => x * (1 - big)); s.float = .8 - t.size * .07; s.track = b.track + .05; s.wheels = b.wheels.map(([x, z]) => [Math.sign(x) * s.track, z]); }
+  if (t.tire) { const big = t.size * .05; s.R = PARTS.size[t.size][1] + Math.max(0, b.R - .4); const w = t.tire === 2; s.mu = (w ? W_MU : T_MU).map(x => x + big * .4); s.rk = (w ? W_ROLL : T_ROLL).map(x => x * (1 - big)); s.float = (w ? .74 : .8) - t.size * .07; s.rut = w ? .2 : .17; s.track = b.track + (w ? .07 : .05); s.wheels = b.wheels.map(([x, z]) => [Math.sign(x) * s.track, z]); }
   if (t.susp) { s.K = b.K * .86; s.CB = b.CB * .95; s.CR = b.CR * .95; s.ARB = b.ARB * .65; s.DROOP = .22; s.BUMP = .2; sag(s); }
   s.REST = b.REST - lift; s.H = b.COM.y + lift + s.R - b.R;
   const gear = b.R / s.R; s.force = b.force * e * gear; s.low = b.low * (1 + (e - 1) * .7) * gear; s.power = b.power * e; s.hp = Math.round(b.hp * e); s.top = b.top * (1 + (e - 1) * .32); return s;
@@ -138,7 +139,7 @@ export class Car {
       if (w.ground && w.surf !== 6) {
         const m = Math.hypot(w.c.x - w.px, w.c.z - w.pz); if (!(m < .05) || w.sink > w.pd + .003) {
           const st = i4 < 2 ? this.steer : 0, c = Math.cos(st), s = Math.sin(st), X = fwd.x * c + left.x * s, Z = fwd.z * c + left.z * s, l = 1 / (Math.hypot(X, Z) || 1), thr = spin > 1.5 && w.sink > .03 ? clamp(spin / 7) * .55 * Math.sign(w.om * R - sp || 1) : 0;
-          t.field.stamp(w.c.x, w.c.z, X * l, Z * l, w.sink, this.s.mu ? .17 : .135, clamp(.35 + w.soft * 1.2), thr); w.px = w.c.x; w.pz = w.c.z; w.pd = w.sink;
+          t.field.stamp(w.c.x, w.c.z, X * l, Z * l, w.sink, this.s.rut || .135, clamp(.35 + w.soft * 1.2), thr); w.px = w.c.x; w.pz = w.c.z; w.pd = w.sink;
         }
       }
       i4++;

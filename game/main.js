@@ -93,9 +93,9 @@ async function init(saved) {
   const tunes = store.json('bezdroza-tuning'), tuneOf = id => fixTune(tunes[id]);
   const inRoom = () => st.mode === 'menu' && lobby?.view === 'garage', view = () => inRoom() && room ? room.scene : scene;
   // montaż części: seryjne koła albo terenowe, do tego zawieszenie z axles.js
-  function needKit() { return kitP ??= loadParts(muddy).then(k => { kit = k; room?.stack(k.tire); fit(); shine(); }, e => { kitP = null; throw e; }); }
+  function needKit() { return kitP ??= loadParts(muddy, tx).then(k => { kit = k; room?.stack(k.tire); fit(); shine(); }, e => { kitP = null; throw e; }); }
   function fit() {
-    const t = car.s.tune2; model.wheels.forEach((w, i) => { const own = !!(t.tire && kit); w.children.forEach(o => { if (!o.userData.kit) o.visible = !own; }); if (kit) { const k = kit.set[i]; k.tire.userData.kit = true; if (own) { w.add(k.tire); k.tire.scale.setScalar(car.s.R); } else k.tire.removeFromParent(); } });
+    const t = car.s.tune2; model.wheels.forEach((w, i) => { const own = !!(t.tire && kit); w.children.forEach(o => { if (!o.userData.kit) o.visible = !own; }); kit?.sets.forEach((l, k) => { if (own && k === t.tire - 1) { w.add(l[i]); l[i].scale.setScalar(car.s.R); } else l[i].removeFromParent(); }); });
     model.part?.children.forEach(o => { if (o.userData.axle) o.visible = !t.susp; }); kit?.paint(t.rim); under.fit(car, model.id);
   }
   const wantKit = id => { const t = tuneOf(id); return t.tire ? needKit() : null; };

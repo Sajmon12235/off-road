@@ -1,10 +1,10 @@
 {
- "build": 21,
- "version": "3.1",
+ "build": 22,
+ "version": "3.2",
  "minShell": 1,
  "notes": [
-  "Stosy bali i desek w lasach i przy budynkach",
-  "Porzucone koła przy garażu, stacji, wrakach i drogach"
+  "Nowe koła w garażu: Szerokie terenowe, na piasek, śnieg, skały i drogę",
+  "Cztery kolory felg i trzy rozmiary także dla nowych kół"
  ],
  "files": [
   {
@@ -169,8 +169,8 @@
   },
   {
    "path": "garage.js",
-   "size": 7134,
-   "sha256": "62e42b295021466ee5231121376cb998d3d8b2fab9f4040f6fa59b00efcfc67d"
+   "size": 7659,
+   "sha256": "d69a11082b80d367b4508af2c58140d26e27774aa7dd2d5acda27696f574fb14"
   },
   {
    "path": "index.html",
@@ -188,14 +188,24 @@
    "sha256": "c95cab248f64da117c0ae188adb252340d07a89bf9ded83e9fad257762bd21aa"
   },
   {
+   "path": "kola2.json",
+   "size": 367781,
+   "sha256": "a236bdd60bef5b9d6497300cf080925f26ae3c779b961d1ab193fb19827ac9be"
+  },
+  {
+   "path": "kola2_normal.webp",
+   "size": 40340,
+   "sha256": "970ccf00936cf8fde0e052f20184e947319d866eee277c7e2ccb0412f17f9f42"
+  },
+  {
    "path": "lobby.js",
-   "size": 17369,
-   "sha256": "2256e55c3482c50583396dc026fef7f96cb395125b5f1763914fc896d50527e4"
+   "size": 17627,
+   "sha256": "dfa62d2beda504dea5d8cc73337f10c2a20c1265da2efb4315aa022f534b97f8"
   },
   {
    "path": "main.js",
-   "size": 51324,
-   "sha256": "00947108afd2319f96b4dae5d9d704df82e9fc0c63901d90da888bdc497c2550"
+   "size": 51313,
+   "sha256": "176019eded69689d02720336659c6eb77b8b0b25d15bf3e7737d5b6a256eb437"
   },
   {
    "path": "missions.js",
@@ -354,8 +364,8 @@
   },
   {
    "path": "physics.js",
-   "size": 21237,
-   "sha256": "a4312d37cd761bf565f43f102f3798b368178c7aa1c5ab777aa3fb756516a442"
+   "size": 21642,
+   "sha256": "bfe61ca0ef37f638b53deffed2acd535f0578a0c921f2f897dfe72e16f65ce50"
   },
   {
    "path": "props.js",
@@ -369,8 +379,8 @@
   },
   {
    "path": "sound.js",
-   "size": 24506,
-   "sha256": "51473dcd0a9ae845155d6f05213a01cd9bc41070a904746cf6cd00becf503ba4"
+   "size": 24537,
+   "sha256": "fae9ee3f2813b222014e9c677af54bbf02b68e8457e146e3ac687179191273aa"
   },
   {
    "path": "terrain.js",

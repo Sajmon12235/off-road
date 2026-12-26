@@ -2,23 +2,23 @@
 import * as T from 'three';
 import { PARTS } from './physics.js';
 
-export async function loadParts(muddy) {
-  const J = await fetch('parts.json').then(r => { if (!r.ok) throw Error('parts.json ' + r.status); return r.json(); }), bin = Uint8Array.from(atob(J.bin), c => c.charCodeAt(0)).buffer, G = {};
+export async function loadParts(muddy, tx) {
+  const get = f => fetch(f).then(r => { if (!r.ok) throw Error(f + ' ' + r.status); return r.json(); }), [A, B, tread] = await Promise.all([get('parts.json'), get('kola2.json'), tx('kola2_normal.webp')]), kinds = [A, B].map(J => {
+  const bin = Uint8Array.from(atob(J.bin), c => c.charCodeAt(0)).buffer, G = {};
   for (const h of J.parts) {
     const g = new T.BufferGeometry(), P = new Float32Array(h.verts * 3), U = new Float32Array(h.verts * 2), q = new Uint16Array(bin, h.pos, h.verts * 4);
     for (let i = 0; i < h.verts; i++) { for (let k = 0; k < 3; k++) P[i * 3 + k] = h.lo[k] + q[i * 4 + k] / 65535 * h.s; U[i * 2] = U[i * 2 + 1] = .5; }
-    g.setAttribute('position', new T.BufferAttribute(P, 3)); g.setAttribute('normal', new T.BufferAttribute(new Int8Array(bin, h.nor, h.verts * 4), 4, true)); g.setAttribute('uv', new T.BufferAttribute(U, 2)); g.setIndex(new T.BufferAttribute(new Uint16Array(bin, h.idx, h.count), 1));
+    g.setAttribute('position', new T.BufferAttribute(P, 3)); g.setAttribute('normal', new T.BufferAttribute(new Int8Array(bin, h.nor, h.verts * 4), 4, true)); g.setAttribute('uv', new T.BufferAttribute('uv' in h ? new Float32Array(bin, h.uv, h.verts * 2) : U, 2)); g.setIndex(new T.BufferAttribute(new Uint16Array(bin, h.idx, h.count), 1));
     G[h.name] = g;
   }
+  return G; });
   const white = new T.DataTexture(new Uint8Array(4).fill(255), 1, 1); white.needsUpdate = true;
-  const plain = o => muddy(new T.MeshStandardMaterial({ side: T.DoubleSide, map: white, ...o })), rubber = plain({ color: 0x1b1b1a, roughness: .92 }), rim = plain({}); rubber.metalness = 0;
+  const plain = o => muddy(new T.MeshStandardMaterial({ side: T.DoubleSide, map: white, ...o })), rubber = plain({ color: 0x1b1b1a, roughness: .92 }), rim = plain({}), wide = plain({ color: 0x1d1d1c, roughness: .88, metalness: 0, normalMap: tread, normalScale: new T.Vector2(1.2, -1.2) }), bolt = plain({ color: 0xb9bcc0, roughness: .28, metalness: .95 }); rubber.metalness = 0;
   const mesh = (g, m) => { const o = new T.Mesh(g, m); o.castShadow = o.receiveShadow = true; return o; };
-  // komplet na cztery koła: L, P przód, potem tył
-  const set = [0, 1, 2, 3].map(i => {
-    const left = !(i & 1), tire = new T.Group(); tire.add(mesh(G.tire, rubber), mesh(G.rim, rim)); if (!left) tire.rotation.y = Math.PI;
-    return { tire };
-  });
-  return { set, mats: [rubber, rim], paint(i) { const p = PARTS.rim[i][1]; rim.color.setRGB(p[0], p[1], p[2]); rim.metalness = p[3]; rim.roughness = p[4]; }, tire: () => { const g = new T.Group(); g.add(mesh(G.tire, rubber), mesh(G.rim, rim)); return g; } };
+  const wheel = k => { const g = new T.Group(), G = kinds[k]; g.add(mesh(G.tire, k ? wide : rubber), mesh(G.rim, rim)); if (G.bolts) g.add(mesh(G.bolts, bolt)); return g; };
+  // po komplecie na cztery koła z każdego rodzaju: L, P przód, potem tył
+  const sets = kinds.map((_, k) => [0, 1, 2, 3].map(i => { const w = wheel(k); if (i & 1) w.rotation.y = Math.PI; w.userData.kit = true; return w; }));
+  return { sets, mats: [rubber, wide, rim, bolt], paint(i) { const p = PARTS.rim[i][1]; rim.color.setRGB(p[0], p[1], p[2]); rim.metalness = p[3]; rim.roughness = p[4]; }, tire: wheel };
 }
 
 export function buildRoom(renderer) {
@@ -45,5 +45,5 @@ export function buildRoom(renderer) {
   s.add(new T.HemisphereLight(0xfff1dc, 0x6a6052, 1.5)); for (const [x, z, c, k] of [[2.6, 3.4, true, 95], [-3.4, 2, false, 55]]) { const l = new T.SpotLight(0xffeed2, k, 14, 1.05, .7, 1.7); l.position.set(x, 4.7, z); l.target.position.set(0, .4, 0); if (c) { l.castShadow = true; l.shadow.mapSize.set(1024, 1024); l.shadow.bias = -.0006; l.shadow.normalBias = .02; l.shadow.camera.near = 1; } s.add(l, l.target); }
   const work = new T.PointLight(0xfff3e0, 7, 5, 1.6); work.position.set(2.1, .35, 2.0); s.add(work);   // lampa warsztatowa przy przednim kole
   s.environment = env; s.environmentIntensity = .35;
-  return { scene: s, env, stack(make) { [0, .3, .6].forEach((y, i) => { const g = make(); g.scale.setScalar(.42); g.rotation.set(0, i, Math.PI / 2); g.position.set(5.6, .14 + y, -5.6); s.add(g); }); } };
+  return { scene: s, env, stack(make) { for (const [k, x, z, h] of [[0, 5.6, -5.6, .3], [1, 4.6, -5.9, .35]]) for (let i = 0; i < 3; i++) { const g = make(k); g.scale.setScalar(.42); g.rotation.set(0, i, Math.PI / 2); g.position.set(x, h / 2 + i * h, z); s.add(g); } } };
 }

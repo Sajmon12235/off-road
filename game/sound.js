@@ -136,7 +136,7 @@ export class Sound {
       if (w.sink > .09) add('squelch', clamp(w.sink * 2.4) * clamp(v / 4) * .3, .7 + clamp(v / 9) * .5);
       const over = clamp((w.slip - 1.5) / 2.5) * clamp(Math.max(sp, Math.abs(w.om) * car.s.R) / 5); HARD.has(s) ? slipH += over * (s === 12 ? 1 : .45) / 4 : slipL += over / 4;
     }
-    if (car.s.tune2?.tire && want.asphalt) { want.asphalt[0] *= 1.5; want.asphalt[1] *= 1.5 * 1.12; }              // kostka terenowa buczy na asfalcie
+    if (car.s.tune2?.tire && want.asphalt) { want.asphalt[0] *= car.s.tune2.tire === 2 ? 1.2 : 1.5; want.asphalt[1] *= 1.5 * 1.12; }              // kostka terenowa buczy na asfalcie
     if (slipL > .02) add('spray', slipL * 1.1, .8 + clamp(wv / 14) * .6); if (slipH > .03) add('squeal', slipH * .75, .82 + clamp(sp / 26) * .3); if (sp > 9) add('wind', clamp((sp - 9) / 26) * .75, .8 + sp / 50); if (car.winch) add('winch', .5, clamp(.9 + (car.v ? Math.hypot(car.v.x, car.v.z) : 0) * .15, .8, 1.2));
     for (const k in want) this.layer(k); for (const k in this.g) { const w = want[k]; set(this.g[k].g, w ? w[0] : 0, .07); if (w && w[0] > .001) set(this.g[k].r, clamp(w[1] / w[0], .4, 2.2), .08); }
     // pojedyncze odgłosy: zawieszenie, kamyki, chlupnięcia

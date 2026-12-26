@@ -99,7 +99,7 @@ export class Lobby {
   }
   options() {
     const s = this.g.state(), t = (n, k, f) => this.tog(n, s[k], () => { f(!s[k]); this.draw(); });
-    return [el('h2', { textContent: 'Opcje gry' }), el('div', { className: 'lab', textContent: 'Pora dnia' }), this.times(s), row(t('Światła', 'lights', this.g.setLights), t('Dźwięk', 'sound', this.g.setSound)),
+    return [el('h2', { textContent: 'Opcje gry' }), el('div', { className: 'lab', textContent: 'Pora dnia' }), this.times(s), row(t('Światła', 'lights', this.g.setLights), t('Dźwięk', 'sound', this.g.setSound), t('Odgłosy podłoża', 'ground', this.g.setGround)),
       el('div', { className: 'lab', textContent: 'Grafika' }), row(...Object.entries(this.g.quals).map(([id, q]) => this.tog(q.name, id === s.gfx, () => { this.g.setGfx(id); this.draw(); }))),
       el('div', { id: 'info', className: 'box', textContent: this.g.touch ? 'Kamera: przesuń palcem po ekranie, żeby ją obrócić, dwoma palcami przybliż lub oddal.' : 'WSAD lub strzałki: jazda. Spacja: ręczny. Mysz: obrót kamery. Kółko lub Q i E: oddalenie. C: kamera. R: na koła. G: napęd 4x4. F: reduktor. T i Y: blokady tyłu i przodu. V: wyciągarka. M: misje. L: światła. Esc: lobby.' }), row(this.backBtn())];
   }

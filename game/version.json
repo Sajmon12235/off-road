@@ -1,32 +1,32 @@
 {
- "build": 13,
- "version": "2.3",
+ "build": 14,
+ "version": "2.4",
  "minShell": 1,
  "notes": [
-  "Wybór napędu: na tył albo 4x4",
-  "Blokady tylnego i przedniego dyferencjału",
-  "Schemat napędu na ekranie pokazuje, które koła ciągną, a które buksują"
+  "Odgłosy podłoża i opon wyłączone, można je przywrócić w Opcjach gry",
+  "Dźwięk silnika bez słyszalnego zapętlania",
+  "Przycisk świateł podczas jazdy"
  ],
  "files": [
   {
-   "path": "benzyna_off.wav",
-   "size": 151464,
-   "sha256": "df1e68b03bc84694f3d7915f9011e50c31239592225bec3144297f1305475c79"
+   "path": "benzyna_off.mp3",
+   "size": 105453,
+   "sha256": "f3a376fb40fdc5daa064ecc58537cdd1463bc93a2ad7edb9893131e05c99513c"
   },
   {
-   "path": "benzyna_off2.wav",
-   "size": 124244,
-   "sha256": "af50773f3397cd4fb432af4650d27d989868d7466d9ee22c97e8571e1190d722"
+   "path": "benzyna_off2.mp3",
+   "size": 111789,
+   "sha256": "eaf892142c3bff83c730d7ec958712fc302e4a040011d0a74e059823fdf9f4aa"
   },
   {
-   "path": "benzyna_on.wav",
-   "size": 128980,
-   "sha256": "d4750caf16c1c186c7fb156c83059cb1ee73761934df7ff64595de2240d2e0b7"
+   "path": "benzyna_on.mp3",
+   "size": 99117,
+   "sha256": "95852f1e746eae92ce91d545e86d72b63d8a9875938836da39e1153a204adb47"
   },
   {
-   "path": "benzyna_on2.wav",
-   "size": 129470,
-   "sha256": "6cd6354c66a83db4cd252824af11cc4e98db080d1ce1fe1ae1f057c52d16e3f6"
+   "path": "benzyna_on2.mp3",
+   "size": 114957,
+   "sha256": "983a60c677b90df86be566560eb5f222eac275f2e420be91c1840143427716fa"
   },
   {
    "path": "car.json",
@@ -119,14 +119,14 @@
    "sha256": "424c766548b5e904c12ce20f4f27b69606208b48fe58e3f0695d763adddffd95"
   },
   {
-   "path": "diesel_off.wav",
-   "size": 151170,
-   "sha256": "266f90141239da2a8796396a81e71b7e82aa690420e7e4910a8f74faaa6dc1db"
+   "path": "diesel_off.mp3",
+   "size": 109197,
+   "sha256": "e77778fb9477b4814b17d267beb552db8806881553eff3e3d330862122880bf4"
   },
   {
-   "path": "diesel_on.wav",
-   "size": 151162,
-   "sha256": "6ecd3343766971ca9a8e42e6dcb5fcca8c05ae7fd7815d3bbd0b1fadc06ab3ef"
+   "path": "diesel_on.mp3",
+   "size": 118125,
+   "sha256": "f67f75423d02e54948f6b29a026a6d29a7ce85cf7f564e3cd94de29d6dfcac45"
   },
   {
    "path": "effects.js",
@@ -140,18 +140,18 @@
   },
   {
    "path": "index.html",
-   "size": 12749,
-   "sha256": "b9e4e478a49d0c5ec4a3b6c4fddc293c7e515968cc2ddeccf06b79ea4ee35cf6"
+   "size": 13221,
+   "sha256": "3167d3b143a736cd0705d4a89f71c1ca78bccd29ecf6bf73322fd731954de39f"
   },
   {
    "path": "lobby.js",
-   "size": 16509,
-   "sha256": "23f6cd29250784b05a2d80c2ffbdf098fe4f7e8a8a927f9514f9687fa0df84dd"
+   "size": 16562,
+   "sha256": "13566cfecb9c21d83aaeed4421412102ee2efdcfad32527ff47c12a2bcfdc8dc"
   },
   {
    "path": "main.js",
-   "size": 49385,
-   "sha256": "ed3b7ed67e07d505b45808b78765894e7c9699c425f30896875b6f4c5ce0eb3f"
+   "size": 49671,
+   "sha256": "a1be51a5c5abc769c96b9b8ebcd35f2f4de726b0c6620af3bc257f59d4d5336c"
   },
   {
    "path": "missions.js",
@@ -175,8 +175,8 @@
   },
   {
    "path": "sound.js",
-   "size": 23287,
-   "sha256": "656ca6e16a655d4ad5662bd636c8e0551e174623492ad3d66e9c2ce5bcf01df9"
+   "size": 24277,
+   "sha256": "74fd40a4673650b8e56ad0b42df4a9cb287236062f113b685f652c42df2f3f23"
   },
   {
    "path": "terrain.js",

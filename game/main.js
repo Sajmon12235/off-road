@@ -151,7 +151,7 @@ async function init(saved) {
     else { const a = nearRoad(p.x, p.z); car.place(a.x, a.z, a.yaw); say('Z powrotem na drodze'); } snapCam();
   }
   function setTime(id) { st.time = id; const e = sky.set(id); envNow = e; shine(); water.mesh.material.envMap = e.env; water.mesh.material.envMapIntensity = e.k * 1.4; const P = TIMES[id]; parts.lit.value.set(P.sun).lerp(new T.Color(1, 1, 1), .35).multiplyScalar(id === 'night' ? .12 : .95).add(new T.Color(P.sky).multiplyScalar(.25)); setLights(id === 'night'); lobby?.marks(); }
-  function setLights(on) { st.lights = on; lamp.intensity = on ? 260 : 0; tail.intensity = on ? 1 : 0; glow.forEach(g => g.visible = on); lobby?.marks(); }
+  function setLights(on) { st.lights = on; lamp.intensity = on ? 260 : 0; tail.intensity = on ? 1 : 0; glow.forEach(g => g.visible = on); $('bs').setAttribute('aria-pressed', on); lobby?.marks(); }
   // ---------- napęd: na tył, 4x4, reduktor i blokady ----------
   function drive(ch, quiet) {
     const w = car.awd, l = car.low; if ('awd' in ch) { car.awd = ch.awd; if (!ch.awd) car.low = car.lockF = false; } if ('low' in ch) { car.low = ch.low; if (ch.low) car.awd = true; } if ('lockR' in ch) car.lockR = ch.lockR; if ('lockF' in ch) { car.lockF = ch.lockF; if (ch.lockF) car.awd = true; }
@@ -204,11 +204,11 @@ async function init(saved) {
   function back() { if (st.mode === 'play') { menu(); return true; } return lobby.back(); }
   function play() { st.mode = 'play'; $('hud').hidden = false; $('menu').hidden = true; try { snd.start(); } catch {} st.ox = st.oy = 0; snapCam(); canvas.focus({ preventScroll: true }); if (!st.m && !st.done.length) say('Jedź, gdzie chcesz. Strzałka wskazuje najbliższą misję', 3600); }
   function setGfx(id) { const q = QUAL[opt.gfx = id]; sky.shadows(q.shadow); patch.detail(...q.dig); blob.visible = !q.shadow; plants.range(q.view); grass.amount(q.grass); dpr = id === 'low' ? q.dpr : Math.min(devicePixelRatio || 1, q.dpr); size(); saveOpt(); }
-  $('bm').onclick = menu; $('bc').onclick = camNext; $('br').onclick = recover; $('bw').onclick = winch; $('bj').onclick = () => { menu(); lobby.go('missions'); }; $('take').onclick = () => { if (st.offer) { const id = st.offer; choose(id); advance(); } }; $('bl').onclick = () => setLow(!car.low); $('b4').onclick = () => drive({ awd: !car.awd }); $('bt').onclick = () => drive({ lockR: !car.lockR }); $('bp').onclick = () => drive({ lockF: !car.lockF });
-  snd.on = opt.sound;
+  $('bm').onclick = menu; $('bc').onclick = camNext; $('br').onclick = recover; $('bw').onclick = winch; $('bs').onclick = () => { setLights(!st.lights); say(st.lights ? 'Światła włączone' : 'Światła wyłączone', 900); }; $('bj').onclick = () => { menu(); lobby.go('missions'); }; $('take').onclick = () => { if (st.offer) { const id = st.offer; choose(id); advance(); } }; $('bl').onclick = () => setLow(!car.low); $('b4').onclick = () => drive({ awd: !car.awd }); $('bt').onclick = () => drive({ lockR: !car.lockR }); $('bp').onclick = () => drive({ lockF: !car.lockF });
+  snd.on = opt.sound; snd.floor = !!opt.ground;
   const lobby = new Lobby({
-    missions: MISSIONS, sites, choose, progress: () => ({ done: st.done, m: st.m }), cars: CARS, parts: PARTS, tuneOf, tune, hp: id => tuned(id, tuneOf(id)).hp, stats: (id, stock) => rating(tuned(id, stock ? STOCK : tuneOf(id))), garage(on) { if (on) { dirt.value = 0; needKit().catch(e => { console.error(e); lobby.fail('Nie udało się wczytać części. Sprawdź połączenie i spróbuj ponownie.'); }); if (!room) { room = buildRoom(R); if (kit) room.stack(kit.tire); } } (on ? room.scene : scene).add(rig); st.ox = st.oy = 0; shine(); snapCam(); }, rev: id => snd.rev(id), driveOut, swapCar, useCar, times: TIMES, places: PLACES.map(p => p[0]), touch, state: () => ({ car: st.car, time: st.time, lights: st.lights, sound: opt.sound, gfx: opt.gfx, slot: st.slot }),
-    setTime, setLights, setSound: v => { snd.on = opt.sound = v; saveOpt(); }, quals: QUAL, setGfx, spawn, restore, play,
+    missions: MISSIONS, sites, choose, progress: () => ({ done: st.done, m: st.m }), cars: CARS, parts: PARTS, tuneOf, tune, hp: id => tuned(id, tuneOf(id)).hp, stats: (id, stock) => rating(tuned(id, stock ? STOCK : tuneOf(id))), garage(on) { if (on) { dirt.value = 0; needKit().catch(e => { console.error(e); lobby.fail('Nie udało się wczytać części. Sprawdź połączenie i spróbuj ponownie.'); }); if (!room) { room = buildRoom(R); if (kit) room.stack(kit.tire); } } (on ? room.scene : scene).add(rig); st.ox = st.oy = 0; shine(); snapCam(); }, rev: id => snd.rev(id), driveOut, swapCar, useCar, times: TIMES, places: PLACES.map(p => p[0]), touch, state: () => ({ car: st.car, time: st.time, lights: st.lights, sound: opt.sound, ground: !!opt.ground, gfx: opt.gfx, slot: st.slot }),
+    setTime, setLights, setGround: v => { snd.floor = opt.ground = v; saveOpt(); }, setSound: v => { snd.on = opt.sound = v; saveOpt(); }, quals: QUAL, setGfx, spawn, restore, play,
     begin(slot) { ready.then(() => { if (st.mode === 'play') return; st.slot = slot; step(1 / 60); if (slot != null) save(true); play(); }); }, forget() { st.slot = null; },
   });
 
@@ -309,7 +309,7 @@ async function init(saved) {
   const frame = n => { requestAnimationFrame(frame); if (window.game.hold) { last = n; return; } const dt = Math.min((n - last) / 1000, .05); last = n; if (dt <= 0 || document.hidden) return; step(dt); R.render(view(), cam); acc += dt; if (++cnt === 45) { const a = acc / 45; slow = a > .027 ? slow + 1 : 0; if (slow > 1 && dpr > .8 && opt.gfx === 'mid') { dpr = Math.max(.8, dpr * .85); size(); slow = 0; } acc = cnt = 0; } };
   window.game = { st, car, step, R, scene, cam, keys, setTime, play, road, ter, model, recover, sites, choose, advance, winch, goal, snd, opt, lobby, back, leave, menu, save, spawn, drive, draw: () => R.render(view(), cam) }; step(1 / 60); R.render(scene, cam); requestAnimationFrame(frame);
   document.addEventListener('visibilitychange', () => { if (document.hidden) { leave(); snd.c?.suspend(); } else snd.c?.resume(); });
-  lobby.open(); window.BezdrozaApp?.ready(); warm(st.car);
+  lobby.open(); window.BezdrozaApp?.ready(); warm(st.car, opt.ground);
 }
 const boot = s => init(s && s.p ? s : null).catch(e => { console.error(e); $('go').textContent = 'Nie udało się wczytać gry. Odśwież stronę.'; });
 window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data);

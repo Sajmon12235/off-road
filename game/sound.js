@@ -19,6 +19,8 @@ const REC = {
 };
 //        pliki w kolejności: dół bez gazu, dół z gazem, góra bez gazu, góra z gazem; oraz ich wysokość względem biegu jałowego z nagrania
 const SETS = { diesel: { f: ['diesel_off', 'diesel_on', 'diesel_off', 'diesel_on'], k: [1, 1, 1, 1], x: [.9, 1.5] }, benzyna: { f: ['benzyna_off', 'benzyna_on', 'benzyna_off2', 'benzyna_on2'], k: [1, 110 / 82, 150 / 82, 180 / 82], x: [1.2, 1.95] } };
+// długość pętli w sekundach; w pliku jest po pół sekundy zapasu z obu stron
+const LEN = { diesel_off: 12.56553, diesel_on: 13.67224, benzyna_off: 12.06961, benzyna_on: 11.29143, benzyna_off2: 12.87519, benzyna_on2: 13.2802 };
 const TAU = Math.PI * 2;
 function ring(b, sr, at, f, decay, amp, ph = 0) { const n = b.length, L = Math.min(n, decay * 6 * sr | 0), w = TAU * f / sr, k = Math.exp(-1 / (decay * sr)); let a = amp, i = Math.round(at * sr); const att = Math.max(3, .0006 * sr); for (let j = 0; j < L; j++) { b[((i + j) % n + n) % n] += a * Math.sin(w * j + ph) * (j < att ? j / att : 1); a *= k; } }
 function level(b, rms, drive = 1) { let m = 0, s = 0; for (const x of b) m += x; m /= b.length; for (let i = 0; i < b.length; i++) { b[i] -= m; s += b[i] * b[i]; } const g = rms / Math.sqrt(s / b.length + 1e-12); for (let i = 0; i < b.length; i++) b[i] = Math.tanh(b[i] * g * drive) / drive; return b; }
@@ -27,8 +29,8 @@ function filt(b, sr, type, f, q = .7) { const w = TAU * Math.min(f, sr * .45) / 
 const white = (n, r) => { const b = new Float32Array(n); for (let i = 0; i < n; i++) b[i] = r() * 2 - 1; return b; };
 const mixIn = (a, b, k) => { for (let i = 0; i < a.length; i++) a[i] += b[i] * k; return a; };
 
-export function engineLoop(E, rpm, load, sr) {          // 8 cykli pracy, każdy trochę inny
-  const cyc = 120 / rpm, C = 8, n = Math.round(cyc * C * sr), b = new Float32Array(n), kn = new Float32Array(n), r = rng(rpm | 0), own = []; for (let i = 0; i < E.cyl; i++) own.push(1 + (r() - .5) * E.rough * 1.6);
+export function engineLoop(E, rpm, load, sr) {          // 26 cykli pracy, każdy trochę inny
+  const cyc = 120 / rpm, C = 26, n = Math.round(cyc * C * sr), b = new Float32Array(n), kn = new Float32Array(n), r = rng(rpm | 0), own = []; for (let i = 0; i < E.cyl; i++) own.push(1 + (r() - .5) * E.rough * 1.6);
   for (let c = 0; c < C; c++) for (let i = 0; i < E.cyl; i++) {
     const t = (c + (i + (i & 1 ? E.gap : 0)) / E.cyl) * cyc + (r() - .5) * E.rough * .05 * cyc / E.cyl, a = own[i] * (1 + (r() - .5) * E.rough) * (load ? 1 : .62), miss = E.rough > .3 && r() < .06 ? .35 : 1;
     E.res.forEach((f, k) => ring(b, sr, t, f * (1 + (r() - .5) * .03), E.tail * (load ? 1 : .8) / (1 + k * .45), a * miss * (load ? [.62, .85, .95, .8] : [.75, .68, .5, .28])[k], k * .7));
@@ -64,9 +66,9 @@ export function groundLoop(kind, sr) {                  // dwusekundowa pętla d
   return level(W(), .1);
 }
 const SR = 28000, KINDS = ['asphalt', 'gravel', 'mud', 'sand', 'grass', 'squelch', 'twigs', 'rock', 'snow', 'water', 'spray', 'squeal', 'wind', 'winch'], made = {};
-const ground = k => made[k] ||= groundLoop(k, SR), motor = id => made['e' + id] ||= (E => { const lo = 1150, hi = E.max * .68; return { lo, hi, d: [[lo, 0], [lo, 1], [hi, 0], [hi, 1]].map(([r, l]) => engineLoop(E, r, l, SR)) }; })(ENGINES[id]);
+const ground = k => made[k] ||= groundLoop(k, SR), motor = id => made['e' + id] ||= (E => { const lo = 1150, hi = E.max * .68; return { lo, hi, d: [[lo, 0], [lo, 1], [hi, 0], [hi, 1]].map(([r, l], i) => made[id + i] ||= engineLoop(E, r, l, SR)) }; })(ENGINES[id]);
 // próbki powstają po trochu w tle, kiedy gracz ogląda lobby
-export function warm(id) { motor(id); let i = 0; const next = () => { if (i < KINDS.length) { ground(KINDS[i++]); setTimeout(next, 60); } }; setTimeout(next, 400); }
+export function warm(id, ground2) { const E = ENGINES[id], q = [0, 1, 2, 3].map(i => () => { made[id + i] ||= engineLoop(E, i < 2 ? 1150 : E.max * .68, i & 1, SR); }); if (ground2) for (const k of KINDS) q.push(() => ground(k)); let n = 0; const next = () => { if (n < q.length) { q[n++](); setTimeout(next, 60); } }; setTimeout(next, 300); }
 export function shot(kind, sr) {
   const L = { clunk: .25, rattle: .32, stone: .06, splash: .7, crash: .5, hiss: .4, crank: .85 }[kind], b = new Float32Array(L * sr | 0), r = rng(kind.length * 77 + 5), n = b.length, noise = (f, d, a, ty = 'bp') => { const w = filt(white(n, r), sr, ty, f, .8); for (let i = 0; i < n; i++) b[i] += w[i] * a * Math.exp(-i / sr / d); };
   if (kind === 'clunk') { ring(b, sr, 0, 78, .035, 1); ring(b, sr, .004, 165, .02, .5); noise(500, .012, .9); }
@@ -84,7 +86,8 @@ const GROUND = [[['grass', .5, 1]], [['sand', .75, .95]], [['rock', .8, 1]], [['
 const HARD = new Set([2, 10, 12]);
 
 export class Sound {
-  constructor() { this.on = true; this.g = {}; this.id = null; this.load = 0; this.boost = 0; this.pc = [0, 0, 0, 0]; this.last = {}; this.t = 0; this.wet = false; }
+  constructor() { this.on = true; this.floor = false;   // floor: odgłosy podłoża i opon
+    this.g = {}; this.id = null; this.load = 0; this.boost = 0; this.pc = [0, 0, 0, 0]; this.last = {}; this.t = 0; this.wet = false; }
   buf(d) { const b = this.c.createBuffer(1, d.length, this.sr); b.copyToChannel(d, 0); return b; }
   start() {
     if (this.c) { this.c.resume(); return; } const c = this.c = new (window.AudioContext || window.webkitAudioContext)(); this.sr = SR;
@@ -104,15 +107,15 @@ export class Sound {
   }
   // nagrania: wczytane raz, wspólne dla aut z tym samym typem silnika
   tape(id) {
-    const S = SETS[REC[id].set]; this.files ||= {}; const g = f => this.files[f] ||= fetch(f + '.wav').then(r => { if (!r.ok) throw Error(f); return r.arrayBuffer(); }).then(b => this.c.decodeAudioData(b)); return S.b ? Promise.resolve(S.b) : Promise.all(S.f.map(g)).then(b => S.b = b);
+    const S = SETS[REC[id].set]; this.files ||= {}; const g = f => this.files[f] ||= fetch(f + '.mp3').then(r => { if (!r.ok) throw Error(f); return r.arrayBuffer(); }).then(b => this.c.decodeAudioData(b)); return S.b ? Promise.resolve(S.b) : Promise.all(S.f.map(g)).then(b => S.b = b);
   }
   // warstwy z nagrania dołączone do silnika; bez pliku zostaje pełna synteza
   record(id, to, stop) {
-    const o = { l: null, dead: false }; this.tape(id).then(b => { if (o.dead) return; o.l = b.map(x => { const s = this.c.createBufferSource(), g = this.gain(0, to); s.buffer = x; s.loop = true; s.connect(g); s.start(0, Math.random() * x.duration * .8); if (stop) s.stop(stop); return { s, g: g.gain }; }); }).catch(e => console.warn('nagranie', e)); return o;
+    const o = { l: null, dead: false }; this.tape(id).then(b => { if (o.dead) return; o.l = b.map((x, i) => { const s = this.c.createBufferSource(), g = this.gain(0, to); s.buffer = x; s.loop = true; const D = LEN[SETS[REC[id].set].f[i]]; s.loopStart = .5; s.loopEnd = .5 + D; s.connect(g); s.start(0, .5 + Math.random() * D * .95); if (stop) s.stop(stop); return { s, g: g.gain }; }); }).catch(e => console.warn('nagranie', e)); return o;
   }
   roll(id, o, r, L, t, k = .035) {              // r: obroty 0..1, L: gaz 0..1
-    const Q = REC[id], S = SETS[Q.set], p = lerp(Q.pitch[0], Q.pitch[1], Math.pow(clamp(r, 0, 1.1), .9)), x = smooth(S.x[0], S.x[1], p), a = Math.cos(x * 1.5708), b = Math.sin(x * 1.5708), on = Math.sqrt(L), off = Math.sqrt(1 - L * .9) * .85;
-    [a * off, a * on, b * off, b * on].forEach((g, i) => { o.l[i].g.setTargetAtTime(g, t, .045); o.l[i].s.playbackRate.setTargetAtTime(clamp(p / S.k[i], .3, 3), t, k); });
+    const Q = REC[id], S = SETS[Q.set], p = lerp(Q.pitch[0], Q.pitch[1], Math.pow(clamp(r, 0, 1.1), .9)), x = smooth(S.x[0], S.x[1], p), a = Math.cos(x * 1.5708), b = Math.sin(x * 1.5708), on = Math.sqrt(L), off = Math.sqrt(1 - L * .9) * .85, wob = i => 1 + .005 * Math.sin(t * .83 + i) + .004 * Math.sin(t * 2.17 + i * 2.3) + .003 * Math.sin(t * 5.1 + i * 4);   // silnik nigdy nie trzyma idealnie równych obrotów
+    [a * off, a * on, b * off, b * on].forEach((g, i) => { o.l[i].g.setTargetAtTime(g, t, .045); o.l[i].s.playbackRate.setTargetAtTime(clamp(p * wob(i) / S.k[i], .3, 3), t, k); });
   }
   mix(E, B, rpm, L, eng, t, vol = 1) { const x = smooth(B.lo * 1.05, B.hi * .95, rpm), a = Math.cos(x * 1.5708), b = Math.sin(x * 1.5708), on = Math.sqrt(L), off = Math.sqrt(1 - L * .88); [[a * off, B.lo], [a * on, B.lo], [b * off, B.hi], [b * on, B.hi]].forEach(([g, base], i) => { eng[i].g.setTargetAtTime(g * vol, t, .04); eng[i].s.playbackRate.setTargetAtTime(clamp(rpm / base, .3, 3), t, .03); }); }
   tick(car, sp, paused, id) {
@@ -124,6 +127,7 @@ export class Sound {
     const pb = this.boost; this.boost += (L * clamp(r * 1.6) - this.boost) * Math.min(1, dt * (L > .5 ? 1.5 : 5)); set(this.tb.frequency, 2300 + this.boost * 5200, .08); set(this.tbg.gain, E.turbo * .03 * Math.pow(this.boost, 1.6)); if (E.turbo && pb > .45 && L < .3 && this.rare('hiss', 1.4)) this.play1('hiss', .16 * E.turbo * pb, 1);
     set(this.wh.frequency, 60 + wv * (car.low ? 118 : 46), .05); set(this.whg.gain, E.whine * (car.low ? .085 : .032) * clamp(wv / 5) * (.45 + .55 * L));
     // podłoże: każde koło dokłada swoją nawierzchnię
+    if (!this.floor) { for (const k in this.g) if (k !== 'winch') set(this.g[k].g, 0, .05); if (car.winch || this.g.winch) { this.layer('winch'); set(this.g.winch.g, car.winch ? .5 : 0, .07); } this.pc = W.map(w => w.comp); return; }
     const want = {}, add = (k, g, q) => { const w = want[k] ||= [0, 0]; w[0] += g; w[1] += g * q; }; let slipL = 0, slipH = 0, n = 0;
     for (const w of W) {
       if (!w.ground) continue; n++; const s = w.gy < -.05 ? 6 : w.surf, v = Math.max(sp, Math.abs(w.om) * car.s.R * (w.soft > .3 ? .8 : .25)), k = Math.pow(clamp(v / 17), .75); for (const [q, g, rt] of GROUND[s]) add(q, g * k / 4, rt * (.72 + clamp(v / 24) * .62));

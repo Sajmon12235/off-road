@@ -23,3 +23,13 @@ def load(f):
   def img(tex):
     v=g['bufferViews'][g['images'][g['textures'][tex]['source']]['bufferView']];o=v.get('byteOffset',0);return B[o:o+v['byteLength']]
   return g,out,img
+
+def crease(P, F, cos=.62):
+    """normalne liczone od nowa: gładko przez łagodne krawędzie, ostro na kantach"""
+    v = P[F]; fn = np.cross(v[:, 1] - v[:, 0], v[:, 2] - v[:, 0]); ln = np.linalg.norm(fn, axis=1); ok = ln > 1e-12; F, fn = F[ok], fn[ok]; un = fn / ln[ok][:, None]
+    c = F.ravel(); t = np.repeat(np.arange(len(F)), 3); o = np.argsort(c, kind='stable'); st = np.searchsorted(c[o], np.arange(len(P) + 1)); N = np.zeros((len(c), 3))
+    for a, b in zip(st[:-1], st[1:]):
+        k = o[a:b]; q = t[k]
+        if len(k): N[k] = ((un[q] @ un[q].T) > cos).astype(float) @ fn[q]
+    N /= np.linalg.norm(N, axis=1, keepdims=True) + 1e-12; key = np.concatenate([c[:, None], np.round(N * 30)], 1).astype(np.int64)
+    _, first, inv = np.unique(key, axis=0, return_index=True, return_inverse=True); return P[c][first], N[first], inv.reshape(-1, 3)

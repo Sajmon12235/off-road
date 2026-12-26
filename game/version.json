@@ -1,10 +1,12 @@
 {
- "build": 4,
- "version": "1.4",
+ "build": 5,
+ "version": "1.5",
  "minShell": 1,
  "notes": [
-  "Dwa nowe auta: Defender i Wrangler",
-  "Każde auto jeździ inaczej i ma własny rekord"
+  "Garaż z tuningiem każdego auta",
+  "Opony terenowe 33, 35 i 37 cali w czterech kolorach felg",
+  "Niezależne zawieszenie 4x4 z podniesieniem do 10 cm",
+  "Mocniejszy silnik w dwóch stopniach"
  ],
  "files": [
   {
@@ -29,8 +31,8 @@
   },
   {
    "path": "defender.json",
-   "size": 2833307,
-   "sha256": "b8978a6cd09a05de7d13e56db75c22d2597b4c464c3c1d3a17565e89922ab39d"
+   "size": 2833658,
+   "sha256": "fc725d180e4018584ab6d8640a54365ceb420e0be49dfcb0e8e4538f2ff7e3db"
   },
   {
    "path": "defender_10_color.webp",
@@ -103,24 +105,34 @@
    "sha256": "1b63443fc054736519e91ac5e2417ea6e844a9e6ed01fc1aeb617f659d5a8d69"
   },
   {
+   "path": "garage.js",
+   "size": 8163,
+   "sha256": "f55165058f06d620ec0f289d4c5c8271cbc6e337488fcb34ebc96bb1ec0efb98"
+  },
+  {
    "path": "index.html",
-   "size": 10258,
-   "sha256": "d023fd97bf94f420a259f1cfeae88fc050dabdd3aa4ff0bed3184de6497c7a0f"
+   "size": 10630,
+   "sha256": "aca66e87e8b7dea9e47486ec41f7fe211f78e6a02d63a84e6c9a018e645035df"
   },
   {
    "path": "lobby.js",
-   "size": 11515,
-   "sha256": "7be2a5ae55642ce69bb1a00bf9d7da3e5cac5215a89f5c1f82704632254e627d"
+   "size": 14201,
+   "sha256": "64e6d3201e0ec73e1de00341b150c2180c75e4d8f80ef622aa14053dc3d8059b"
   },
   {
    "path": "main.js",
-   "size": 32464,
-   "sha256": "3fbc73d2b73e0247b4a619e0f87021b58d17bf67ca2fca596b472db66c510cf8"
+   "size": 36284,
+   "sha256": "47dd4e3492a51ea24ed7a03e4157b0f989c0562f38edf650709864064070a698"
+  },
+  {
+   "path": "parts.json",
+   "size": 503105,
+   "sha256": "7ed26f4c251c9084feefb27155790faea1d9a2e4534e2d2b513623ee69168a2e"
   },
   {
    "path": "physics.js",
-   "size": 12255,
-   "sha256": "ba3ddf6c6f73e473bab42d516dfa2db980bf846873a026a0863f2777aff54509"
+   "size": 14804,
+   "sha256": "e338fa08e5718a0b2b700496bcd717858c91ba12e2c67d8e776291d9bd97147b"
   },
   {
    "path": "terrain.js",

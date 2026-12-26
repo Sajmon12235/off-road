@@ -1,8 +1,9 @@
 import * as T from 'three';
 import { Terrain, SURFACES, SURF, HALF, WATER, clamp, lerp } from './terrain.js';
-import { Car, CARS, rot } from './physics.js';
+import { Car, CARS, PARTS, STOCK, fixTune, rating, rot, tuned } from './physics.js';
 import { TIMES, detailTexture, buildTerrain, buildPlants, buildGrass, buildWater, buildSky, see } from './world.js';
 import { dust, tracks, Sound } from './effects.js';
+import { buildRoom, loadParts } from './garage.js';
 import { Lobby, store } from './lobby.js';
 
 const $ = i => document.getElementById(i);
@@ -36,7 +37,7 @@ async function skin(n, light = 1) {
 }
 function muddy(mat) {
   mat.onBeforeCompile = s => { s.uniforms.uM = dirt; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vO;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvO=position;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vO;uniform float uM;float mudK;').replace('#include <map_fragment>', '#include <map_fragment>\n{vec3 p=vO*7.;float n=sin(p.x*1.7+sin(p.z*2.3))*sin(p.y*2.1+sin(p.x*1.9))*sin(p.z*1.3+p.y)+.5*sin(p.x*6.1+p.y*3.)*sin(p.z*5.3-p.y*4.);mudK=smoothstep(-.25,.35,uM*1.7-vO.y*.95+n*.3-.35)*.88;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.13,.088,.052),mudK);}').replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor*=1.-mudK;roughnessFactor=mix(roughnessFactor,.85,mudK);'); };
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vO;uniform float uM;float mudK;').replace('#include <map_fragment>', '#include <map_fragment>\n{vec3 p=vO*7.;float n=sin(p.x*1.7+sin(p.z*2.3))*sin(p.y*2.1+sin(p.x*1.9))*sin(p.z*1.3+p.y)+.5*sin(p.x*6.1+p.y*3.)*sin(p.z*5.3-p.y*4.);mudK=smoothstep(-.25,.35,uM*1.7-vO.y*.95+n*.3-.35)*.88*smoothstep(0.,.1,uM);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.13,.088,.052),mudK);}').replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor*=1.-mudK;roughnessFactor=mix(roughnessFactor,.85,mudK);'); };
   return mat;
 }
 // materiały opisane w pliku auta: tekstury, szyby i paleta jednolitych kolorów
@@ -59,7 +60,7 @@ async function loadCar(id, cb = () => {}) {
     const g = new T.BufferGeometry(), P = new Float32Array(h.verts * 3), U = new Float32Array(h.verts * 2), q = new Uint16Array(bin, h.pos, h.verts * 4), u = h.uvf ? null : new Uint16Array(bin, h.uv, h.verts * 2); if (h.uvf) U.set(new Float32Array(bin, h.uv, h.verts * 2));
     for (let i = 0; i < h.verts; i++) { for (let k = 0; k < 3; k++) P[i * 3 + k] = h.lo[k] + q[i * 4 + k] / 65535 * h.s; if (u) { U[i * 2] = h.ulo[0] + u[i * 2] / 65535 * h.us; U[i * 2 + 1] = h.ulo[1] + u[i * 2 + 1] / 65535 * h.us; } }
     g.setAttribute('position', new T.BufferAttribute(P, 3)); g.setAttribute('normal', new T.BufferAttribute(new Int8Array(bin, h.nor, h.verts * 4), 4, true)); g.setAttribute('uv', new T.BufferAttribute(U, 2)); g.setIndex(new T.BufferAttribute(h.big ? new Uint32Array(bin, h.idx, h.count) : new Uint16Array(bin, h.idx, h.count), 1));
-    const m = new T.Mesh(g, own ? own[h.mat] : h.name === 'glass' ? glass : two && /^(w|spare)/.test(h.name) ? wmat : mat); m.castShadow = !m.material.transparent; m.receiveShadow = true;
+    const m = new T.Mesh(g, own ? own[h.mat] : h.name === 'glass' ? glass : two && /^(w|spare)/.test(h.name) ? wmat : mat); m.castShadow = !m.material.transparent; m.receiveShadow = true; m.userData.axle = h.name === 'axle';
     if (h.name[0] === 'w') wheels[['wFL', 'wFR', 'wRL', 'wRR'].indexOf(h.name)].add(m); else { m.position.set(-COM.x, -COM.y, -COM.z); root.add(m); }
   }
   return { id, root, wheels, mats: own || [mat, wmat, glass].filter(Boolean) };
@@ -81,16 +82,29 @@ async function init(saved) {
   const blobC = document.createElement('canvas'); blobC.width = blobC.height = 64; { const g = blobC.getContext('2d'), q = g.createRadialGradient(32, 32, 6, 32, 32, 32); q.addColorStop(0, 'rgba(0,0,0,.62)'); q.addColorStop(.6, 'rgba(0,0,0,.4)'); q.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = q; g.fillRect(0, 0, 64, 64); }
   const blob = new T.Mesh(new T.PlaneGeometry(3, 6.2).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ map: new T.CanvasTexture(blobC), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 })), blobN = new T.Vector3(), blobF = new T.Vector3(), blobM = new T.Matrix4(); blob.renderOrder = 2; scene.add(blob);
   // zmiana auta: fizyka od razu, wygląd po wczytaniu
-  let envNow = null, ready = Promise.resolve();
-  const shine = () => { if (envNow) for (const x of model.mats) { x.envMap = envNow.env; x.envMapIntensity = envNow.k * 1.3; } };
-  function dress(m) { if (model.part) rig.remove(model.part); rig.add(m.root); Object.assign(model, { part: m.root, wheels: m.wheels, mats: m.mats, id: m.id }); const L = LOOK[m.id]; lamp.position.set(0, L.lamp[1] + .13, L.lamp[2] + .15); tail.position.set(0, ...L.tail); glow.forEach(g => g.position.set(L.lamp[0] * g.userData.side, L.lamp[1], L.lamp[2])); model.eye = L.eye; shine(); }
+  let envNow = null, ready = Promise.resolve(), kit = null, kitP = null, room = null;
+  const tunes = store.json('bezdroza-tuning'), tuneOf = id => fixTune(tunes[id]);
+  const inRoom = () => st.mode === 'menu' && lobby?.view === 'garage', view = () => inRoom() && room ? room.scene : scene;
+  // montaż części: seryjne koła albo terenowe, do tego wahacze i amortyzatory
+  const corners = [0, 1, 2, 3].map(() => { const c = { hub: new T.Group(), arm: new T.Group() }; rig.add(c.hub, c.arm); return c; });
+  function needKit() { return kitP ??= loadParts(muddy).then(k => { kit = k; room?.stack(k.tire); fit(); shine(); }, e => { kitP = null; throw e; }); }
+  function fit() {
+    const t = car.s.tune2; model.wheels.forEach((w, i) => { const own = !!(t.tire && kit); w.children.forEach(o => { if (!o.userData.kit) o.visible = !own; }); if (kit) { const k = kit.set[i]; k.tire.userData.kit = true; if (own) { w.add(k.tire); k.tire.scale.setScalar(car.s.R); } else k.tire.removeFromParent(); if (t.susp) { corners[i].hub.add(k.hub); corners[i].arm.add(k.arm); } else { k.hub.removeFromParent(); k.arm.removeFromParent(); } } });
+    model.part?.children.forEach(o => { if (o.userData.axle) o.visible = !(t.susp && kit); }); kit?.paint(t.rim);
+  }
+  const wantKit = id => { const t = tuneOf(id); return t.tire || t.susp ? needKit() : null; };
+  function tune(id, ch) {
+    tunes[id] = fixTune({ ...tuneOf(id), ...ch }); store.set('bezdroza-tuning', JSON.stringify(tunes)); if (id !== st.car) return; const y = yawOf(); car.use(id, tunes[id]); car.place(car.p.x, car.p.z, y); st.t = -1; settle(); fit();
+    const n = wantKit(id); if (n) ready = Promise.all([models[id], n]).then(() => {}, e => { console.error(e); if (!kit) { tunes[id] = { ...STOCK, eng: tunes[id].eng }; tune(id, {}); lobby.fail('Nie udało się wczytać części. Sprawdź połączenie i spróbuj ponownie.'); } });
+  }
+  const shine = () => { const g = inRoom() && room, e = g ? { env: room.env, k: .75 } : envNow; if (e) for (const x of [...model.mats, ...(kit ? kit.mats : [])]) { x.envMap = e.env; x.envMapIntensity = e.k * 1.3; } };
+  function dress(m) { if (model.part) rig.remove(model.part); rig.add(m.root); Object.assign(model, { part: m.root, wheels: m.wheels, mats: m.mats, id: m.id }); const L = LOOK[m.id]; lamp.position.set(0, L.lamp[1] + .13, L.lamp[2] + .15); tail.position.set(0, ...L.tail); glow.forEach(g => g.position.set(L.lamp[0] * g.userData.side, L.lamp[1], L.lamp[2])); model.eye = L.eye; fit(); shine(); }
   const bestKey = () => 'bezdroza-best' + (st.car === 'explorer' ? '' : '-' + st.car);
   function useCar(id) {
-    if (!CARS[id]) id = 'explorer'; if (st.car === id) return; const old = model.id; st.car = opt.car = id; car.use(id); st.best = +store.get(bestKey()) || 0; saveOpt(); models[id] ??= loadCar(id);
-    ready = models[id].then(m => { if (st.car === id) dress(m); }, e => { console.error(e); delete models[id]; if (st.car === id) { const y = yawOf(); useCar(old); car.place(car.p.x, car.p.z, y); lobby.fail(); } });
+    if (!CARS[id]) id = 'explorer'; if (st.car === id) return; const old = model.id; st.car = opt.car = id; car.use(id, tuneOf(id)); st.best = +store.get(bestKey()) || 0; saveOpt(); models[id] ??= loadCar(id);
+    ready = Promise.all([models[id], wantKit(id)]).then(([m]) => { if (st.car === id) dress(m); }, e => { console.error(e); delete models[id]; if (st.car === id) { const y = yawOf(); useCar(old); car.place(car.p.x, car.p.z, y); lobby.fail(); } });
   }
   function swapCar(id) { const y = yawOf(); useCar(id); car.place(car.p.x, car.p.z, y); st.t = -1; settle(); }
-  dress(firstModel);
 
   // bramki
   const GN = 12, gates = [], pole = new T.CylinderGeometry(.09, .09, 5, 8), red = new T.MeshStandardMaterial({ color: 0xc23a22, roughness: .7, side: T.DoubleSide }), dim = new T.MeshStandardMaterial({ color: 0xe9e0cc, roughness: .8, side: T.DoubleSide });
@@ -116,7 +130,7 @@ async function init(saved) {
   function settle() { const k = inp.hand; inp.gas = inp.brake = inp.steer = 0; inp.hand = true; for (let i = 0; i < 90; i++) car.update(1 / 60, inp); inp.hand = k; snapCam(); }
   const state = () => ({ car: st.car, time: st.time, p: [car.p.x, car.p.z, yawOf()], next: st.next, first: st.first, t: st.t, d: dirt.value, km: st.km, play: st.play, low: car.low, lights: st.lights });
   function restore(s) { useCar(s.car); car.place(s.p[0], s.p[1], s.p[2]); st.next = clamp(s.next | 0, 0, GN - 1); st.first = clamp(s.first | 0, 0, GN - 1); st.t = +s.t; dirt.value = +s.d || 0; st.km = +s.km || 0; st.play = +s.play || 0; car.low = !!s.low; $('bl').setAttribute('aria-pressed', car.low); setTime(s.time in TIMES ? s.time : 'sunset'); setLights(!!s.lights); mark(); settle(); opt.yaw = yawOf() + Math.PI; }
-  function shot() { try { cam.updateMatrixWorld(); R.render(scene, cam); const c = document.createElement('canvas'), s = canvas, w = Math.min(s.width, s.height * 1.6), h = w / 1.6; c.width = 192; c.height = 120; c.getContext('2d').drawImage(s, (s.width - w) / 2, (s.height - h) / 2, w, h, 0, 0, 192, 120); return c.toDataURL('image/jpeg', .72); } catch { return ''; } }
+  function shot() { try { cam.updateMatrixWorld(); R.render(view(), cam); const c = document.createElement('canvas'), s = canvas, w = Math.min(s.width, s.height * 1.6), h = w / 1.6; c.width = 192; c.height = 120; c.getContext('2d').drawImage(s, (s.width - w) / 2, (s.height - h) / 2, w, h, 0, 0, 192, 120); return c.toDataURL('image/jpeg', .72); } catch { return ''; } }
   function save(pic) { if (st.slot == null) return; lobby.put(st.slot, { ...state(), ts: Date.now(), ...(pic ? { pic: shot() } : {}) }); st.auto = 0; }
   function recover() {
     const p = car.p, n = ter.normal(p.x, p.z, {}); if (ter.height(p.x, p.z) > .1 && n.y > .8 && plants.clear(p.x, p.z)) car.place(p.x, p.z, yawOf());
@@ -152,7 +166,7 @@ async function init(saved) {
   $('bm').onclick = menu; $('bc').onclick = camNext; $('br').onclick = recover; $('bl').onclick = () => setLow(!car.low);
   snd.on = opt.sound;
   const lobby = new Lobby({
-    cars: CARS, swapCar, useCar, times: TIMES, places: PLACES.map(p => p[0]), touch, state: () => ({ car: st.car, time: st.time, lights: st.lights, sound: opt.sound, gfx: opt.gfx, slot: st.slot }),
+    cars: CARS, parts: PARTS, tuneOf, tune, stats: (id, stock) => rating(tuned(id, stock ? STOCK : tuneOf(id))), garage(on) { if (on) { dirt.value = 0; needKit().catch(e => { console.error(e); lobby.fail('Nie udało się wczytać części. Sprawdź połączenie i spróbuj ponownie.'); }); if (!room) { room = buildRoom(R); if (kit) room.stack(kit.tire); } } (on ? room.scene : scene).add(rig); st.ox = st.oy = 0; shine(); snapCam(); }, swapCar, useCar, times: TIMES, places: PLACES.map(p => p[0]), touch, state: () => ({ car: st.car, time: st.time, lights: st.lights, sound: opt.sound, gfx: opt.gfx, slot: st.slot }),
     setTime, setLights, setSound: v => { snd.on = opt.sound = v; saveOpt(); }, quals: QUAL, setGfx, spawn, restore, play,
     begin(slot) { ready.then(() => { if (st.mode === 'play') return; st.slot = slot; step(1 / 60); if (slot != null) save(true); play(); }); }, forget() { st.slot = null; },
   });
@@ -161,7 +175,10 @@ async function init(saved) {
   const cp = new T.Vector3(), ct = new T.Vector3(), tp = new T.Vector3(), tt = new T.Vector3(); let snap = true, cy = 0; function snapCam() { snap = true; }
   function camera(dt) {
     const p = model.root.position, q = model.root.quaternion, wide = cam.aspect < .8, lob = st.mode === 'menu', mode = lob ? 0 : opt.cam; st.oT += dt; if (st.oT > 1.6 && Math.abs(car.speed) > 2) { const k = Math.exp(-dt * 2.5); st.ox *= k; st.oy *= k; }
-    if (st.mode === 'menu') { const a = yawOf() + .75 + Math.sin(st.clock * .09) * .5 + st.ox, d = wide ? 14 : 11; tp.set(p.x + Math.sin(a) * d, p.y + 2 + st.oy * 6, p.z + Math.cos(a) * d); tt.set(p.x, p.y + (wide ? .3 : .75), p.z); }
+    if (inRoom() && room) {                    // garaż: zbliżenie na to, co jest zmieniane
+      const w = lobby.focus, a = (w === 2 ? .95 : w ? 1.12 : .72) + Math.sin(st.clock * .16) * (w ? .1 : .3) + st.ox, d = (w === 2 ? 2.2 : w ? 2.7 : 5.6) * (wide ? 1.35 : 1); if (w) tt.set(car.s.track * .8, car.s.R * (w === 2 ? 1.25 : 1), car.s.front); else tt.set(0, .85, 0);
+      tp.set(clamp(tt.x + Math.sin(a) * d, -7.4, 7.4), clamp(tt.y + (w ? .35 : .75) + st.oy * 3, .2, 4.4), clamp(tt.z + Math.cos(a) * d, -7.4, 7.4));
+    } else if (st.mode === 'menu') { const a = yawOf() + .75 + Math.sin(st.clock * .09) * .5 + st.ox, d = wide ? 14 : 11; tp.set(p.x + Math.sin(a) * d, p.y + 2 + st.oy * 6, p.z + Math.cos(a) * d); tt.set(p.x, p.y + (wide ? .3 : .75), p.z); }
     else if (mode === 0) {                      // niezależna: podąża za położeniem auta, nigdy za jego obrotem
       const d = opt.dist * (wide ? 1.27 : 1), h = Math.cos(opt.pitch) * d; tp.set(p.x + Math.sin(opt.yaw) * h, p.y + .6 + Math.sin(opt.pitch) * d, p.z + Math.cos(opt.yaw) * h); tt.set(p.x, p.y + .6, p.z);
     } else if (mode === 1) {
@@ -169,7 +186,7 @@ async function init(saved) {
       tp.set(p.x + Math.sin(a) * d, p.y + e, p.z + Math.cos(a) * d); tt.set(p.x - Math.sin(a) * 2.5, p.y + 1.0, p.z - Math.cos(a) * 2.5);
     } else { tp.set(...model.eye).applyQuaternion(q).add(p); tt.set(Math.sin(st.ox) * 9, -.6 - st.oy * 5, Math.cos(st.ox) * 9).applyQuaternion(q).add(tp); cp.copy(tp); ct.copy(tt); }
     if (snap) { cp.copy(tp); ct.copy(tt); snap = false; } else { cp.x = tp.x; cp.z = tp.z; cp.y = lerp(cp.y, tp.y, 1 - Math.exp(-dt * 7)); ct.x = tt.x; ct.z = tt.z; ct.y = lerp(ct.y, tt.y, 1 - Math.exp(-dt * 10)); if (mode === 2) { cp.copy(tp); ct.copy(tt); } }
-    if (mode < 2) { let g = -99; for (let k = 0; k < 9; k++) { const f = 1 - k * .1; g = Math.max(g, (ter.height(lerp(p.x, cp.x, f), lerp(p.z, cp.z, f)) + .55 - p.y) / f + p.y); } cp.y = Math.max(cp.y, g, WATER + .5); }
+    if (mode < 2 && !(inRoom() && room)) { let g = -99; for (let k = 0; k < 9; k++) { const f = 1 - k * .1; g = Math.max(g, (ter.height(lerp(p.x, cp.x, f), lerp(p.z, cp.z, f)) + .55 - p.y) / f + p.y); } cp.y = Math.max(cp.y, g, WATER + .5); }
     cam.up.set(0, 1, 0); if (mode === 2) cam.up.applyQuaternion(q); cam.position.copy(cp); cam.lookAt(ct); const F = (wide ? 70 : 56) + (mode ? Math.min(Math.abs(car.speed), 35) * .35 : 0); if (Math.abs(cam.fov - F) > .1) { cam.fov = F; cam.updateProjectionMatrix(); }
     const side = lob && lobby?.view !== 'main' && cam.aspect > 1.2;          // w podmenu auto stoi po prawej, obok przycisków
     if (side !== !!cam.view?.enabled) side ? cam.setViewOffset(100, 100, -20, 0, 100, 100) : cam.clearViewOffset(); if (cam.aspect !== innerWidth / innerHeight) { cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); }
@@ -210,19 +227,22 @@ async function init(saved) {
     st.clock += dt; const run = st.mode === 'play';
     if (run) { const o = i => keys[i] || pad[i] ? 1 : 0; inp.gas = o('G'); inp.brake = o('B'); inp.steer = o('L') - o('Rr'); inp.hand = !!o('H'); const gp = navigator.getGamepads?.()[0]; if (gp) { const x = gp.axes[0]; if (Math.abs(x) > .12) inp.steer = -x; inp.gas = Math.max(inp.gas, gp.buttons[7]?.value || 0); inp.brake = Math.max(inp.brake, gp.buttons[6]?.value || 0); inp.hand ||= !!gp.buttons[0]?.pressed; } } else { inp.gas = inp.brake = inp.steer = 0; inp.hand = true; }
     if (run) car.update(dt, inp); if (car.hit > 1.5 && run) snd.thump(car.hit); if (run) { rules(dt); spray(dt); }
-    const m = model.root; m.position.set(car.p.x, car.p.y, car.p.z); m.quaternion.set(car.q.x, car.q.y, car.q.z, car.q.w); if (model.id === st.car) car.wheels.forEach((w, i) => { const o = model.wheels[i]; o.position.set(w.x, lerp(o.position.y, w.y, .6), w.z); o.rotation.set(w.ang % 6.28318, i < 2 ? car.steer : 0, 0); });
+    const m = model.root; m.position.set(car.p.x, car.p.y, car.p.z); m.quaternion.set(car.q.x, car.q.y, car.q.z, car.q.w); const bay = inRoom() && room; if (bay) { m.position.set(0, car.s.H, 0); m.quaternion.identity(); }
+    car.wheels.forEach((w, i) => { const y = bay ? car.s.REST : w.y, c = corners[i], g = c.arm.children[0], t = car.s.tune2; if (!t.susp || !g) return; const sg = Math.sign(w.x), x = w.x - sg * .06; c.hub.position.set(x, y, w.z); c.hub.rotation.y = i < 2 && !bay ? car.steer : 0; c.arm.position.set(x, car.s.REST, w.z); g.morphTargetInfluences[0] = y - car.s.REST; });
+    if (model.id === st.car) car.wheels.forEach((w, i) => { const o = model.wheels[i]; o.visible = !(bay && !i && lobby.focus === 2 && car.s.tune2.susp); o.position.set(w.x, bay ? car.s.REST : lerp(o.position.y, w.y, .6), w.z); o.rotation.set(bay ? 0 : w.ang % 6.28318, i < 2 && !bay ? car.steer : 0, 0); });
     const f = rot(car.q, { x: 0, y: 0, z: 1 }); trk(car, f.x, f.z);
-    if (blob.visible) { ter.normal(car.p.x, car.p.z, blobN); const h = ter.height(car.p.x, car.p.z); blobF.set(f.x, f.y, f.z).cross(blobN).normalize(); blobM.makeBasis(blobF.clone().negate(), blobN, blobF.clone().negate().cross(blobN)); blob.quaternion.setFromRotationMatrix(blobM); blob.position.set(car.p.x, h + .05, car.p.z); blob.material.opacity = clamp(1.3 - (car.p.y - h) * .35); } parts.tick(dt); camera(dt); water.tick(st.clock); grass(tt.copy(m.position).lerp(cp, .3), st.clock); ground.userData.lod(m.position); plants.cull(cp); sky.follow(m.position, cam.position, st.clock); tail.color.setHex(0xff2a12); tail.intensity = inp.brake && run ? 3 : st.lights ? 1 : 0; snd.tick(car, Math.abs(car.speed), !run); if (run) hud(dt);
+    if (blob.visible && !bay) { ter.normal(car.p.x, car.p.z, blobN); const h = ter.height(car.p.x, car.p.z); blobF.set(f.x, f.y, f.z).cross(blobN).normalize(); blobM.makeBasis(blobF.clone().negate(), blobN, blobF.clone().negate().cross(blobN)); blob.quaternion.setFromRotationMatrix(blobM); blob.position.set(car.p.x, h + .05, car.p.z); blob.material.opacity = clamp(1.3 - (car.p.y - h) * .35); } parts.tick(dt); camera(dt); water.tick(st.clock); grass(tt.copy(m.position).lerp(cp, .3), st.clock); ground.userData.lod(m.position); plants.cull(cp); sky.follow(m.position, cam.position, st.clock); tail.color.setHex(0xff2a12); tail.intensity = inp.brake && run ? 3 : st.lights ? 1 : 0; snd.tick(car, Math.abs(car.speed), !run); if (run) hud(dt);
   }
   function size() { const w = innerWidth, h = innerHeight; R.setPixelRatio(dpr); R.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); parts.m.uniforms.uH.value = h * dpr; }
+  car.use(first, tuneOf(first)); dress(firstModel); if (wantKit(first)) ready = kitP.catch(e => { console.error(e); });
   addEventListener('resize', size); size(); setTime('sunset'); setGfx(opt.gfx);
   addEventListener('contextmenu', e => e.preventDefault());
   if (saved?.p) { restore(saved); st.slot = saved.slot ?? null; } else lobby.latest() ? restore(lobby.latest()) : spawn(0);
   const leave = () => { if (st.mode === 'play') { save(true); for (const k in keys) keys[k] = 0; for (const k in pad) pad[k] = 0; } };
   window.claude?.hot?.snapshot?.(() => ({ ...state(), slot: st.slot }));
   let last = 0, acc = 0, cnt = 0, slow = 0;
-  const frame = n => { requestAnimationFrame(frame); if (window.game.hold) { last = n; return; } const dt = Math.min((n - last) / 1000, .05); last = n; if (dt <= 0 || document.hidden) return; step(dt); R.render(scene, cam); acc += dt; if (++cnt === 45) { const a = acc / 45; slow = a > .027 ? slow + 1 : 0; if (slow > 1 && dpr > .8 && opt.gfx === 'mid') { dpr = Math.max(.8, dpr * .85); size(); slow = 0; } acc = cnt = 0; } };
-  window.game = { st, car, step, R, scene, cam, keys, setTime, play, road, ter, model, recover, gates, opt, lobby, back, leave, menu, save, spawn }; step(1 / 60); R.render(scene, cam); requestAnimationFrame(frame);
+  const frame = n => { requestAnimationFrame(frame); if (window.game.hold) { last = n; return; } const dt = Math.min((n - last) / 1000, .05); last = n; if (dt <= 0 || document.hidden) return; step(dt); R.render(view(), cam); acc += dt; if (++cnt === 45) { const a = acc / 45; slow = a > .027 ? slow + 1 : 0; if (slow > 1 && dpr > .8 && opt.gfx === 'mid') { dpr = Math.max(.8, dpr * .85); size(); slow = 0; } acc = cnt = 0; } };
+  window.game = { st, car, step, R, scene, cam, keys, setTime, play, road, ter, model, recover, gates, opt, lobby, back, leave, menu, save, spawn, draw: () => R.render(view(), cam) }; step(1 / 60); R.render(scene, cam); requestAnimationFrame(frame);
   document.addEventListener('visibilitychange', () => { if (document.hidden) { leave(); snd.c?.suspend(); } else snd.c?.resume(); });
   lobby.open(); window.BezdrozaApp?.ready();
 }

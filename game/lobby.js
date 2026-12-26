@@ -16,6 +16,8 @@ const CREDITS = [
   ['U469', 'https://sketchfab.com/3d-models/u469-b5a9f983a5a143f2a6994e083ef2b867', 'buh', 'https://sketchfab.com/buh-late', 'CC BY 4.0', 'https://creativecommons.org/licenses/by/4.0/'],
   ['Land Rover Defender', 'https://sketchfab.com/3d-models/land-rover-defender-7c482fc5dffa419888482d104e1621d2', 'zhe_kan', 'https://sketchfab.com/zhe_kan', 'CC BY 4.0', 'https://creativecommons.org/licenses/by/4.0/'],
   ['2007 Jeep Wrangler Rubicon', 'https://sketchfab.com/3d-models/2007-jeep-wrangler-rubicon-693abb51754b46e28edd06c2c9b6b861', 'Ddiaz Design', 'https://sketchfab.com/ddiaz-design', 'CC BY-NC-SA 4.0', 'https://creativecommons.org/licenses/by-nc-sa/4.0/'],
+  ['Off-road Tires', 'https://sketchfab.com/3d-models/off-road-tires-187ec95da53843cb83b0412bcd97e836', 'ROY', 'https://sketchfab.com/roy.gearloft.in', 'CC BY 4.0', 'https://creativecommons.org/licenses/by/4.0/'],
+  ['4x4 Independent RH Front Suspension', 'https://sketchfab.com/3d-models/4x4-independent-rh-front-suspension-9370e6646483425a9ce873e7cc66e23a', 'Unforgettable Name', 'https://sketchfab.com/UnforgettableName', 'CC BY-NC 4.0', 'https://creativecommons.org/licenses/by-nc/4.0/'],
 ];
 
 export class Lobby {
@@ -34,8 +36,8 @@ export class Lobby {
   resume(s) { if (this.g.state().slot !== s.id) this.g.restore(s); this.g.begin(s.id); }
 
   // ---------- widoki ----------
-  open() { this.view = 'main'; $('menu').hidden = false; this.draw(); }
-  go(v) { this.view = v; this.draw(); $('menu').scrollTop = 0; }
+  open() { if (this.view === 'garage') this.g.garage(false); this.view = 'main'; $('menu').hidden = false; this.draw(); }
+  go(v) { const g = this.view === 'garage'; this.view = v; if (v === 'garage') { this.tab = 'car'; this.g.garage(true); } else if (g) this.g.garage(false); this.draw(); $('menu').scrollTop = 0; }
   back() { if ($('menu').hidden || this.view === 'main') return false; this.leaveNew(); this.go('main'); return true; }
   leaveNew() { if (this.view !== 'new') return; const id = this.g.state().slot, s = this.saves.find(s => s.id === id) || this.latest(); s ? this.g.restore(s) : this.g.spawn(0); }
   marks() { if (!$('menu').hidden && this.view !== 'main') this.draw(); }
@@ -50,16 +52,26 @@ export class Lobby {
     return [
       row(last && el('button', { id: 'go', textContent: cur ? 'Jedź dalej' : 'Kontynuuj', onclick: () => this.resume(this.saves.find(s => s.id === cur) || last) }),
         el('button', { id: 'new', className: last ? 'big' : 'big red', textContent: 'Nowa gra', onclick: () => this.startNew() })),
-      row(this.saves.length ? el('button', { id: 'saves', textContent: `Zapisy (${this.saves.length})`, onclick: () => this.go('list') }) : null, el('button', { id: 'car', textContent: 'Auto', onclick: () => this.go('garage') }), el('button', { id: 'opts', textContent: 'Opcje gry', onclick: () => this.go('options') }),
+      row(this.saves.length ? el('button', { id: 'saves', textContent: `Zapisy (${this.saves.length})`, onclick: () => this.go('list') }) : null, el('button', { id: 'car', textContent: 'Garaż', onclick: () => this.go('garage') }), el('button', { id: 'opts', textContent: 'Opcje gry', onclick: () => this.go('options') }),
         app && el('button', { id: 'upd', className: this.newer() ? 'new' : '', textContent: 'Aktualizacja', onclick: () => { this.go('update'); if (this.up.s !== 'busy' && !this.newer()) this.check(); } })),
-      el('div', { id: 'cred' }, this.ver ? `Wersja ${this.ver.version}. ` : '', 'Modele aut: ', ...CREDITS.flatMap(([t, u, a, au, lic, lu], i) => [i ? '; ' : '', el('a', { href: u, textContent: t }), ', ', el('a', { href: au, textContent: a }), ', ', el('a', { href: lu, textContent: lic })]), '. Zoptymalizowane na potrzeby gry.'),
+      el('div', { id: 'cred' }, this.ver ? `Wersja ${this.ver.version}. ` : '', 'Modele: ', ...CREDITS.flatMap(([t, u, a, au, lic, lu], i) => [i ? '; ' : '', el('a', { href: u, textContent: t }), ', ', el('a', { href: au, textContent: a }), ', ', el('a', { href: lu, textContent: lic })]), '. Zoptymalizowane na potrzeby gry.'),
     ];
   }
   // ---------- auta ----------
-  fail() { this.err = 'Nie udało się wczytać tego auta. Sprawdź połączenie i spróbuj ponownie.'; this.draw(); }
+  fail(t = 'Nie udało się wczytać tego auta. Sprawdź połączenie i spróbuj ponownie.') { this.err = t; this.draw(); }
   cars(pick) { const c = this.g.state().car, e = this.err; this.err = ''; return [row(...Object.entries(this.g.cars).map(([id, k]) => this.tog(k.name, id === c, () => { pick(id); this.draw(); }))), el('div', { className: 'info', role: 'status', textContent: e || this.g.cars[c].info })]; }
+  get focus() { return this.view === 'garage' ? { tire: 1, susp: 2 }[this.tab] || 0 : 0; }
   garage() {
-    return [el('h2', { textContent: 'Auto' }), ...this.cars(id => { this.g.swapCar(id); const s = this.saves.find(s => s.id === this.g.state().slot) || this.latest(); if (s) this.put(s.id, { car: id, t: -1 }); }), row(this.backBtn())];
+    const id = this.g.state().car, t = this.g.tuneOf(id), P = this.g.parts, e = this.err; this.tab ??= 'car';
+    const set = ch => { this.g.tune(id, ch); this.draw(); }, pick = k => row(...P[k].map(([n], i) => this.tog(n, t[k] === i, () => set({ [k]: i })))), info = s => el('div', { className: 'info', role: 'status', textContent: e || s });
+    const tabs = el('div', { className: 'row tabs' }, this.backBtn(), ...[['car', 'Auto'], ['tire', 'Koła'], ['susp', 'Zawieszenie'], ['eng', 'Silnik']].map(([k, n]) => el('button', { textContent: n, 'aria-pressed': this.tab === k, onclick: () => { this.tab = k; this.draw(); } })));
+    let body; if (this.tab !== 'car') this.err = '';
+    if (this.tab === 'car') body = this.cars(c => { this.g.swapCar(c); const s = this.saves.find(s => s.id === this.g.state().slot) || this.latest(); if (s) this.put(s.id, { car: c, t: -1 }); });
+    else if (this.tab === 'tire') body = [pick('tire'), t.tire ? pick('size') : null, t.tire ? pick('rim') : null, info(t.tire && t.size ? `Rozmiar ${P.size[t.size][0]} wymaga podniesienia ${P.lift[t.size][0]}, więc zawieszenie zostało dobrane.` : P.tire[t.tire][1])];
+    else if (this.tab === 'susp') body = [el('div', { className: 'row' }, ...P.susp.map(([n], i) => this.tog(n, t.susp === i, () => set(i ? { susp: 1 } : { susp: 0, lift: 0, size: 0 })))), t.susp ? el('div', { className: 'row' }, ...P.lift.map(([n], i) => this.tog(n, t.lift === i, () => set({ lift: i, size: Math.min(t.size, i) })))) : null, info(P.susp[t.susp][1])];
+    else body = [pick('eng'), info(['Fabryczna moc.', 'Moc większa o 20%.', 'Moc większa o 45%. Łatwiej zerwać przyczepność.'][t.eng])];
+    const now = this.g.stats(id), was = this.g.stats(id, true), bars = el('div', { id: 'stats' }, ...Object.keys(now).map(k => { const a = Math.round(Math.min(now[k], 1) * 100), b = Math.round(Math.min(was[k], 1) * 100); return el('div', {}, el('span', { textContent: k }), el('div', { className: 'bar', role: 'img', 'aria-label': `${k}: ${a} na 100, seryjnie ${b}` }, el('i', { style: `width:${a}%` }), el('u', { style: `width:${Math.min(a, b)}%` }))); }));
+    return [tabs, ...body, bars];
   }
   startNew() { if (this.saves.length >= MAX) { this.full = true; return this.go('list'); } this.view = 'new'; this.g.spawn(this.place); this.draw(); }
   new() {

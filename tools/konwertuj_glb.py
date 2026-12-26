@@ -4,7 +4,9 @@ Użycie: python3 tools/konwertuj_glb.py defender|wrangler MODEL.glb game     (pi
 import base64, json, pathlib, sys
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
 import cv2, meshoptimizer as mo, numpy as np
-from glb import load
+from scipy.sparse import coo_matrix
+from scipy.sparse.csgraph import connected_components
+from glb import crease, load
 CONF = {
     # skala, środek kół (x, z), koła: połowa rozstawu, przód, tył, wysokość osi, promień z zapasem; błąd uproszczenia w metrach; rozmiary tekstur
     'defender': dict(scale=1., cx=0., cz=-.3733, wheel=(.705, 1.177, .368, .42), err=.0028, big={3: 2048, 2: 1024}, plate=20),
@@ -38,15 +40,6 @@ def material(i):
         if 'normalTexture' in m: d['normal'] = write(picture(m['normalTexture']['index'])[..., :3], n + '_normal.webp', S)
         r = ('mat', len(mats)); mats.append(d)
     mid[i] = r; return r
-def crease(P, F, cos=.62):
-    """normalne liczone od nowa: gładko przez łagodne krawędzie, ostro na kantach"""
-    v = P[F]; fn = np.cross(v[:, 1] - v[:, 0], v[:, 2] - v[:, 0]); ln = np.linalg.norm(fn, axis=1); ok = ln > 1e-12; F, fn = F[ok], fn[ok]; un = fn / ln[ok][:, None]
-    c = F.ravel(); t = np.repeat(np.arange(len(F)), 3); o = np.argsort(c, kind='stable'); st = np.searchsorted(c[o], np.arange(len(P) + 1)); N = np.zeros((len(c), 3))
-    for a, b in zip(st[:-1], st[1:]):
-        k = o[a:b]; q = t[k]
-        if len(k): N[k] = ((un[q] @ un[q].T) > cos).astype(float) @ fn[q]
-    N /= np.linalg.norm(N, axis=1, keepdims=True) + 1e-12; key = np.concatenate([c[:, None], np.round(N * 30)], 1).astype(np.int64)
-    _, first, inv = np.unique(key, axis=0, return_index=True, return_inverse=True); return P[c][first], N[first], inv.reshape(-1, 3)
 groups, before, after, stat = {}, 0, 0, []
 for p in prims:
     P = (p['P'] - [C['cx'], 0, C['cz']]) * C['scale']; N, U, F = p['N'], p['U'], p['F']; before += len(F); lo, hi = P.min(0), P.max(0); name = 'body'
@@ -65,7 +58,16 @@ for p in prims:
     if n: F = dst[:n].reshape(-1, 3).astype(np.int64)
     if solid and len(F): P, N, F = crease(P, F); U = np.tile([(k + .5) / 32, .5], (len(P), 1))
     if not len(F): continue
-    stat.append((len(F), p['name'], g['materials'][p['mat']].get('name'), name)); after += len(F); groups.setdefault((name, -1 if kind == 'pal' else k), []).append((P, N, U, F))
+    stat.append((len(F), p['name'], g['materials'][p['mat']].get('name'), name)); after += len(F); g_id = -1 if kind == 'pal' else k
+    if name == 'body' and solid and len(F):               # fabryczne piasty i amortyzatory osobno, bo znikają po wymianie zawieszenia
+        Q = np.unique(np.round(P / .0005).astype(np.int64), axis=0, return_inverse=True)[1].ravel(); f = Q[F]; n = Q.max() + 1
+        lab = connected_components(coo_matrix((np.ones(len(f) * 2), (np.r_[f[:, 0], f[:, 1]], np.r_[f[:, 1], f[:, 2]])), (n, n)))[1][f[:, 0]]; ax = np.zeros(len(F), bool)
+        for c in np.unique(lab):
+            t = lab == c; v = P[F[t].ravel()]; a, b = v.min(0), v.max(0); m = (a + b) / 2
+            if abs(abs(m[2]) - hz) < .22 and .4 < abs(m[0]) < .87 and m[1] < .8 and (b - a).max() < .75 and a[1] < .7: ax |= t
+        if ax.any(): print('  piasta', p['name'], int(ax.sum())); groups.setdefault(('axle', g_id), []).append((P, N, U, F[ax])); F = F[~ax]
+        if not len(F): continue
+    groups.setdefault((name, g_id), []).append((P, N, U, F))
 B, H = b'', []
 def put(x):
     global B

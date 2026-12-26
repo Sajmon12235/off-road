@@ -67,7 +67,7 @@ h1{font-size:clamp(56px,13vw,124px);line-height:.88;font-weight:800;margin:0;tex
 #keys{font-weight:500;color:var(--dim)}
 #cred{font-size:14px;font-weight:500;color:var(--dim)}#cred a{color:inherit}
 .touch #keys{display:none}
-@media(max-height:520px){#menu .big{min-height:48px;font-size:21px;padding:0 22px}#menu{padding-top:var(--t);padding-bottom:var(--b)}#low{gap:9px}#cred{font-size:13px}#bar{flex-direction:row;top:auto;bottom:calc(var(--b) + 104px)}#spd b{font-size:50px}#map{width:96px;height:96px}#tilt{top:var(--t);right:calc(var(--r) + 110px)}h1{font-size:60px}.touch #menu p{font-size:16px;margin-top:4px}#pad #G{height:100px}}
+@media(max-height:520px){#menu .big{min-height:48px;font-size:21px;padding:0 22px}#menu{padding-top:var(--t);padding-bottom:var(--b)}#low{gap:9px}#cred{font-size:13px}#bar{flex-direction:row;flex-wrap:wrap;max-width:240px;top:auto;bottom:calc(var(--b) + 104px)}#spd b{font-size:50px}#map{width:96px;height:96px}#tilt{top:var(--t);right:calc(var(--r) + 110px)}h1{font-size:60px}.touch #menu p{font-size:16px;margin-top:4px}#pad #G{height:100px}}
 @media(max-width:520px){#spd b{font-size:54px}#map{width:104px;height:104px}#tilt{top:calc(var(--t) + 116px);width:112px;right:calc(var(--r) - 4px)}#pad button{width:72px}#Rr{left:calc(var(--l) + 80px)}#pad #B,#pad #H{right:calc(var(--r) + 80px)}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style></head>
@@ -78,7 +78,7 @@ h1{font-size:clamp(56px,13vw,124px);line-height:.88;font-weight:800;margin:0;tex
   <div id="goal"><svg viewBox="-12 -12 24 24"><path id="arr" d="M0-10 8 8 0 4-8 8Z" fill="#fff"/></svg><b id="dist"></b><span id="lap"></span></div>
   <canvas id="map" width="256" height="256"></canvas>
   <div id="tilt"><div><svg viewBox="-27 -19 54 38"><path id="ts" d="M-24 6V-1l7-2 7-8H12l9 8v9h-5a5 5 0 0 0-10 0H-7a5 5 0 0 0-10 0Zm8 1a3.6 3.6 0 1 0 .1 0Zm27 0a3.6 3.6 0 1 0 .1 0Z"/></svg><span id="tp"></span></div><div><svg viewBox="-27 -19 54 38"><path id="tf" d="M-13 7V-2l4-10H9l4 10v9h-1v5H7V7H-7v5h-5V7Z"/></svg><span id="tr"></span></div></div>
-  <div id="bar"><button id="bm">Menu</button><button id="bc">Kamera</button><button id="bl" aria-pressed="false">Reduktor</button><button id="br">Na koła</button></div>
+  <div id="bar"><button id="bm">Menu</button><button id="bc">Kamera</button><button id="bg">Grafika</button><button id="bl" aria-pressed="false">Reduktor</button><button id="br">Na koła</button></div>
   <div id="msg" role="status"></div>
   <div id="pad"><button id="L" aria-label="W lewo"><svg viewBox="0 0 24 24"><path d="M17 3v18L4 12Z"/></svg></button><button id="Rr" aria-label="W prawo"><svg viewBox="0 0 24 24"><path d="M7 3v18l13-9Z"/></svg></button><button id="H">Ręczny</button><button id="B">Hamulec</button><button id="G">Gaz</button></div>
 </div>

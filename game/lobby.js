@@ -65,8 +65,9 @@ export class Lobby {
   }
   options() {
     const s = this.g.state(), t = (n, k, f) => this.tog(n, s[k], () => { f(!s[k]); this.draw(); });
-    return [el('h2', { textContent: 'Ustawienia' }), el('div', { className: 'lab', textContent: 'Pora dnia' }), this.times(s), row(t('Światła', 'lights', this.g.setLights), t('Dźwięk', 'sound', this.g.setSound), t('Oszczędna grafika', 'eco', this.g.setEco)),
-      el('div', { id: 'info', className: 'box', textContent: this.g.touch ? 'Kamera: przesuń palcem po ekranie, żeby ją obrócić, dwoma palcami przybliż lub oddal.' : 'WSAD lub strzałki: jazda. Spacja: ręczny. Mysz: obrót kamery. Kółko lub Q i E: oddalenie. C: kamera. R: na koła. F: reduktor. L: światła. Esc: lobby.' }), row(this.backBtn())];
+    return [el('h2', { textContent: 'Ustawienia' }), el('div', { className: 'lab', textContent: 'Pora dnia' }), this.times(s), row(t('Światła', 'lights', this.g.setLights), t('Dźwięk', 'sound', this.g.setSound)),
+      el('div', { className: 'lab', textContent: 'Grafika' }), row(...Object.entries(this.g.quals).map(([id, q]) => this.tog(q.name, id === s.gfx, () => { this.g.setGfx(id); this.draw(); }))),
+      el('div', { id: 'info', className: 'box', textContent: this.g.touch ? 'Kamera: przesuń palcem po ekranie, żeby ją obrócić, dwoma palcami przybliż lub oddal.' : 'WSAD lub strzałki: jazda. Spacja: ręczny. Mysz: obrót kamery. Kółko lub Q i E: oddalenie. C: kamera. R: na koła. F: reduktor. L: światła. G: grafika. Esc: lobby.' }), row(this.backBtn())];
   }
 
   // ---------- aktualizacja ----------

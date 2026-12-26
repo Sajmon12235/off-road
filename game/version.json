@@ -1,11 +1,10 @@
 {
- "build": 1,
- "version": "1.1",
+ "build": 2,
+ "version": "1.2",
  "minShell": 1,
  "notes": [
-  "Kamera niezależna od auta i dużo dalej",
-  "Lobby z nową grą i zapisami",
-  "Aplikacja na Androida z aktualizacją z GitHuba"
+  "Kamera bliżej: auto tak duże jak w lobby",
+  "Grafika niska, średnia i wysoka, także podczas jazdy"
  ],
  "files": [
   {
@@ -35,18 +34,18 @@
   },
   {
    "path": "index.html",
-   "size": 9993,
-   "sha256": "76a0a2544d158b967926cf1829cb179077558bde9c0cf84d67af1e43020f36e4"
+   "size": 10056,
+   "sha256": "09b39605b7bb78d227883cd986039613087ff80f1e16db2cd2c2236d93dc0a67"
   },
   {
    "path": "lobby.js",
-   "size": 9756,
-   "sha256": "34592c32ef3e36d15973d2789adef55d3fbadfbb591c5562349a07840047b6ee"
+   "size": 9914,
+   "sha256": "9fbf32798e4c40bf04d935d688b2aae3d761439e0712ec857b1a446312ce4e70"
   },
   {
    "path": "main.js",
-   "size": 26437,
-   "sha256": "2f43fffa3a80195182045b0f57c629d92d654d8fae5aa9f5afaa03118ec3e59e"
+   "size": 28303,
+   "sha256": "91147f1a11ac382e717e8f21d37a387a35baee97e2f7c869eb7009275a9ef68e"
   },
   {
    "path": "physics.js",
@@ -110,8 +109,8 @@
   },
   {
    "path": "world.js",
-   "size": 23970,
-   "sha256": "7d6d56dd42d5d94d93ff8c915c676da69df7a5751a207848af86cb81d478fd08"
+   "size": 24424,
+   "sha256": "3bf2245a9c88c76e4d12aeeee3188dcbdda44f43a34264689dd4d1e5d7497812"
   }
  ]
 }

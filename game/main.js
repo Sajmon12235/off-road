@@ -10,6 +10,11 @@ const touch = matchMedia('(pointer:coarse)').matches || 'ontouchstart' in window
 const canvas = $('c'), R = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
 R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap; R.toneMapping = T.ACESFilmicToneMapping;
 let dpr = Math.min(devicePixelRatio || 1, touch ? 1.5 : 2);
+const QUAL = {
+  low:  { name: 'Niska',   dpr: .7,  shadow: 0,    grass: .15, view: 330, dust: .4 },
+  mid:  { name: 'Średnia', dpr: 1.2, shadow: 1024, grass: .5,  view: 560, dust: .65 },
+  high: { name: 'Wysoka',  dpr: 2,   shadow: 2048, grass: 1,   view: 900, dust: 1 },
+};
 const scene = new T.Scene(), cam = new T.PerspectiveCamera(58, 1, .15, 1100), wait = () => new Promise(r => setTimeout(r));
 const load = (t) => { $('go').textContent = t; return wait(); };
 
@@ -37,13 +42,16 @@ async function loadCar() {
 // ---------- start ----------
 async function init(saved) {
   await load('Rzeźbienie terenu'); const ter = new Terrain().build(), det = detailTexture(); await load('Sadzenie lasu');
-  scene.add(buildTerrain(ter, det)); const ground = scene.children.at(-1), plants = buildPlants(ter, scene, touch ? 560 : 900), grass = buildGrass(ter, scene, touch ? 2600 : 5200), water = buildWater(scene), sky = buildSky(scene, R); sky.u.uD.value = det;
+  scene.add(buildTerrain(ter, det)); const ground = scene.children.at(-1), plants = buildPlants(ter, scene), grass = buildGrass(ter, scene, 5200), water = buildWater(scene), sky = buildSky(scene, R); sky.u.uD.value = det;
   const model = await loadCar(); scene.add(model.root); await load('Rozgrzewanie silnika');
   const car = new Car(ter), road = ter.road, M = road.length; car.obst = plants.obst;
-  const parts = dust(scene, touch ? 260 : 460), trk = tracks(scene, ter), snd = new Sound();
+  const parts = dust(scene, 460), trk = tracks(scene, ter), snd = new Sound();
   const lamp = new T.SpotLight(0xfff0d0, 0, 120, .62, .6, 1.3), tail = new T.PointLight(0xff2a12, 0, 7, 1.6); lamp.position.set(0, .35, 2.15); lamp.target.position.set(0, -1.2, 16); tail.position.set(0, .5, -2.5); model.root.add(lamp, lamp.target, tail);
   const glow = [.55, -.55].map(x => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), q = g.createRadialGradient(32, 32, 0, 32, 32, 32); q.addColorStop(0, 'rgba(255,248,225,1)'); q.addColorStop(.25, 'rgba(255,235,190,.55)'); q.addColorStop(1, 'rgba(255,220,160,0)'); g.fillStyle = q; g.fillRect(0, 0, 64, 64); const s = new T.Sprite(new T.SpriteMaterial({ map: new T.CanvasTexture(c), blending: T.AdditiveBlending, depthWrite: false, transparent: true })); s.position.set(x, .22, 2.0); s.scale.setScalar(.8); s.visible = false; model.root.add(s); return s; });
 
+  // plama cienia pod autem, gdy prawdziwe cienie są wyłączone
+  const blobC = document.createElement('canvas'); blobC.width = blobC.height = 64; { const g = blobC.getContext('2d'), q = g.createRadialGradient(32, 32, 6, 32, 32, 32); q.addColorStop(0, 'rgba(0,0,0,.62)'); q.addColorStop(.6, 'rgba(0,0,0,.4)'); q.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = q; g.fillRect(0, 0, 64, 64); }
+  const blob = new T.Mesh(new T.PlaneGeometry(3, 6.2).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ map: new T.CanvasTexture(blobC), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 })), blobN = new T.Vector3(), blobF = new T.Vector3(), blobM = new T.Matrix4(); blob.renderOrder = 2; scene.add(blob);
   // bramki
   const GN = 12, gates = [], pole = new T.CylinderGeometry(.09, .09, 5, 8), red = new T.MeshStandardMaterial({ color: 0xc23a22, roughness: .7, side: T.DoubleSide }), dim = new T.MeshStandardMaterial({ color: 0xe9e0cc, roughness: .8, side: T.DoubleSide });
   for (let i = 0; i < GN; i++) { const k = Math.round(i / GN * M) % M, a = road[k], b = road[(k + 3) % M], yaw = Math.atan2(b.x - a.x, b.z - a.z), g = new T.Group(), S = [];
@@ -51,7 +59,9 @@ async function init(saved) {
     scene.add(g); gates.push({ k, x: a.x, z: a.z, y: a.y, yaw, S }); }
   const beam = new T.Mesh(new T.CylinderGeometry(4.6, 4.6, 60, 28, 1, true), new T.ShaderMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, vertexShader: 'varying float h;void main(){h=uv.y;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying float h;void main(){gl_FragColor=vec4(1.,.42,.22,.34*pow(1.-h,2.2));}' })); scene.add(beam);
 
-  const opt = Object.assign({ yaw: 2.4, pitch: .42, dist: touch ? 25 : 23, cam: 0, sound: true, eco: false }, store.json('bezdroza-opcje'));
+  const opt = Object.assign({ yaw: 2.4, pitch: .22, dist: 11, cam: 0, sound: true }, store.json('bezdroza-opcje'));
+  if (opt.v !== 2) { opt.v = 2; opt.dist = 11; opt.pitch = .22; }          // wersja 1.2: auto tak duże jak w lobby
+  if (!QUAL[opt.gfx]) opt.gfx = opt.eco ? 'low' : touch ? 'mid' : 'high'; delete opt.eco;
   if (!(opt.cam in [0, 1, 2])) opt.cam = 0;
   const saveOpt = () => store.set('bezdroza-opcje', JSON.stringify(opt));
   const st = { mode: 'menu', time: 'sunset', lights: false, next: 0, first: 0, t: -1, best: +store.get('bezdroza-best') || 0, clock: 0, flip: 0, ox: 0, oy: 0, oT: 9, km: 0, play: 0, slot: null, auto: 0 };
@@ -78,12 +88,12 @@ async function init(saved) {
   // ---------- sterowanie ----------
   const keys = {}, inp = { gas: 0, brake: 0, steer: 0, hand: false }, pad = {};
   const map = { KeyW: 'G', ArrowUp: 'G', KeyS: 'B', ArrowDown: 'B', KeyA: 'L', ArrowLeft: 'L', KeyD: 'Rr', ArrowRight: 'Rr', Space: 'H' };
-  addEventListener('keydown', e => { if (st.mode !== 'play') { if (e.code === 'Escape') back(); return; } if (map[e.code]) { keys[map[e.code]] = 1; e.preventDefault(); } if (e.repeat) return; ({ KeyC: camNext, KeyR: recover, KeyF: () => setLow(!car.low), KeyL: () => setLights(!st.lights), Escape: menu, KeyQ: () => zoom(1.15), KeyE: () => zoom(1 / 1.15) })[e.code]?.(); });
+  addEventListener('keydown', e => { if (st.mode !== 'play') { if (e.code === 'Escape') back(); return; } if (map[e.code]) { keys[map[e.code]] = 1; e.preventDefault(); } if (e.repeat) return; ({ KeyC: camNext, KeyR: recover, KeyF: () => setLow(!car.low), KeyG: gfxNext, KeyL: () => setLights(!st.lights), Escape: menu, KeyQ: () => zoom(1.15), KeyE: () => zoom(1 / 1.15) })[e.code]?.(); });
   addEventListener('keyup', e => { if (map[e.code]) keys[map[e.code]] = 0; }); addEventListener('blur', () => { for (const k in keys) keys[k] = 0; for (const k in pad) pad[k] = 0; });
   for (const id of ['L', 'Rr', 'G', 'B', 'H']) { const b = $(id), set = v => e => { e.preventDefault(); pad[id] = v; b.classList.toggle('on', !!v); if (v) try { b.setPointerCapture(e.pointerId); } catch {} }; b.addEventListener('pointerdown', set(1)); for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(n, set(0)); b.addEventListener('contextmenu', e => e.preventDefault()); }
   // jeden palec obraca kamerę, dwa przybliżają
   const fing = new Map(); let pinch = 0;
-  const zoom = k => { opt.dist = clamp(opt.dist * k, 9, 80); };
+  const zoom = k => { opt.dist = clamp(opt.dist * k, 6, 80); };
   canvas.addEventListener('pointerdown', e => { fing.set(e.pointerId, [e.clientX, e.clientY]); pinch = 0; try { canvas.setPointerCapture(e.pointerId); } catch {} });
   canvas.addEventListener('pointermove', e => {
     const f = fing.get(e.pointerId); if (!f) return; const dx = e.clientX - f[0], dy = e.clientY - f[1]; f[0] = e.clientX; f[1] = e.clientY;
@@ -97,12 +107,13 @@ async function init(saved) {
   function menu() { if (st.mode !== 'play') return; save(true); saveOpt(); st.mode = 'menu'; $('hud').hidden = true; for (const k in keys) keys[k] = 0; lobby.open(); snapCam(); }
   function back() { if (st.mode === 'play') { menu(); return true; } return lobby.back(); }
   function play() { st.mode = 'play'; $('hud').hidden = false; $('menu').hidden = true; try { snd.start(); } catch {} st.ox = st.oy = 0; snapCam(); canvas.focus({ preventScroll: true }); if (st.t < 0) say('Czas ruszy na pierwszej bramce', 2600); }
-  function eco(on) { opt.eco = on; sky.sun.castShadow = !on; dpr = on ? .75 : Math.min(devicePixelRatio || 1, touch ? 1.5 : 2); size(); saveOpt(); }
-  $('bm').onclick = menu; $('bc').onclick = camNext; $('br').onclick = recover; $('bl').onclick = () => setLow(!car.low);
+  function setGfx(id) { const q = QUAL[opt.gfx = id]; sky.shadows(q.shadow); blob.visible = !q.shadow; plants.range(q.view); grass.amount(q.grass); dpr = id === 'low' ? q.dpr : Math.min(devicePixelRatio || 1, q.dpr); size(); saveOpt(); }
+  function gfxNext() { const k = Object.keys(QUAL); setGfx(k[(k.indexOf(opt.gfx) + 1) % 3]); say(`Grafika: ${QUAL[opt.gfx].name.toLowerCase()}`, 1300); }
+  $('bm').onclick = menu; $('bc').onclick = camNext; $('bg').onclick = gfxNext; $('br').onclick = recover; $('bl').onclick = () => setLow(!car.low);
   snd.on = opt.sound;
   const lobby = new Lobby({
-    times: TIMES, places: PLACES.map(p => p[0]), touch, state: () => ({ time: st.time, lights: st.lights, sound: opt.sound, eco: opt.eco, slot: st.slot }),
-    setTime, setLights, setSound: v => { snd.on = opt.sound = v; saveOpt(); }, setEco: eco, spawn, restore, play,
+    times: TIMES, places: PLACES.map(p => p[0]), touch, state: () => ({ time: st.time, lights: st.lights, sound: opt.sound, gfx: opt.gfx, slot: st.slot }),
+    setTime, setLights, setSound: v => { snd.on = opt.sound = v; saveOpt(); }, quals: QUAL, setGfx, spawn, restore, play,
     begin(slot) { st.slot = slot; if (slot != null) save(true); play(); }, forget() { st.slot = null; },
   });
 
@@ -112,9 +123,9 @@ async function init(saved) {
     const p = model.root.position, q = model.root.quaternion, wide = cam.aspect < .8, lob = st.mode === 'menu', mode = lob ? 0 : opt.cam; st.oT += dt; if (st.oT > 1.6 && Math.abs(car.speed) > 2) { const k = Math.exp(-dt * 2.5); st.ox *= k; st.oy *= k; }
     if (st.mode === 'menu') { const a = yawOf() + .75 + Math.sin(st.clock * .09) * .5 + st.ox, d = wide ? 14 : 11; tp.set(p.x + Math.sin(a) * d, p.y + 2 + st.oy * 6, p.z + Math.cos(a) * d); tt.set(p.x, p.y + (wide ? .3 : .75), p.z); }
     else if (mode === 0) {                      // niezależna: podąża za położeniem auta, nigdy za jego obrotem
-      const d = opt.dist * (wide ? 1.2 : 1), h = Math.cos(opt.pitch) * d; tp.set(p.x + Math.sin(opt.yaw) * h, p.y + .6 + Math.sin(opt.pitch) * d, p.z + Math.cos(opt.yaw) * h); tt.set(p.x, p.y + .6, p.z);
+      const d = opt.dist * (wide ? 1.27 : 1), h = Math.cos(opt.pitch) * d; tp.set(p.x + Math.sin(opt.yaw) * h, p.y + .6 + Math.sin(opt.pitch) * d, p.z + Math.cos(opt.yaw) * h); tt.set(p.x, p.y + .6, p.z);
     } else if (mode === 1) {
-      const vx = car.v.x, vz = car.v.z, sp = Math.hypot(vx, vz), yaw = car.speed > 4 ? Math.atan2(vx, vz) : yawOf(), dy = Math.atan2(Math.sin(yaw - cy), Math.cos(yaw - cy)); cy += snap ? dy : dy * (1 - Math.exp(-dt * 3.6)); const a = cy + st.ox + Math.PI, far = wide ? 19 : 16, d = (far + sp * .07) * Math.cos(clamp(st.oy, 0, 1)), e = 5.6 + st.oy * far;
+      const vx = car.v.x, vz = car.v.z, sp = Math.hypot(vx, vz), yaw = car.speed > 4 ? Math.atan2(vx, vz) : yawOf(), dy = Math.atan2(Math.sin(yaw - cy), Math.cos(yaw - cy)); cy += snap ? dy : dy * (1 - Math.exp(-dt * 3.6)); const a = cy + st.ox + Math.PI, far = wide ? 12.5 : 10, d = (far + sp * .07) * Math.cos(clamp(st.oy, 0, 1)), e = 3.4 + st.oy * far;
       tp.set(p.x + Math.sin(a) * d, p.y + e, p.z + Math.cos(a) * d); tt.set(p.x - Math.sin(a) * 2.5, p.y + 1.0, p.z - Math.cos(a) * 2.5);
     } else { tp.set(0, .98, .95).applyQuaternion(q).add(p); tt.set(Math.sin(st.ox) * 9, -.6 - st.oy * 5, Math.cos(st.ox) * 9).applyQuaternion(q).add(tp); cp.copy(tp); ct.copy(tt); }
     if (snap) { cp.copy(tp); ct.copy(tt); snap = false; } else { cp.x = tp.x; cp.z = tp.z; cp.y = lerp(cp.y, tp.y, 1 - Math.exp(-dt * 7)); ct.x = tt.x; ct.z = tt.z; ct.y = lerp(ct.y, tt.y, 1 - Math.exp(-dt * 10)); if (mode === 2) { cp.copy(tp); ct.copy(tt); } }
@@ -147,7 +158,7 @@ async function init(saved) {
     if (car.depth > .85) { st.wet = (st.wet || 0) + dt; if (st.wet > 1.6) { st.wet = 0; say('Silnik zalany'); recover(); } } else st.wet = 0;
   }
   function spray(dt) {
-    const sp = Math.abs(car.speed), n = touch ? .55 : 1;
+    const sp = Math.abs(car.speed), n = QUAL[opt.gfx].dust;
     for (const w of car.wheels) { if (!w.ground) continue; const wet = w.gy < -.05, S = SURFACES[wet ? 6 : w.surf], k = clamp(sp / 16) + clamp((w.slip - 1) / 2) * clamp(Math.abs(w.om) / 14), mud = w.surf === SURF.mud || wet; if (Math.random() > k * S.dustAmt * dt * 34 * n) continue; const r = () => Math.random() - .5;
       if (mud) for (let i = 0; i < 3; i++) parts.emit(w.c.x + r() * .4, (wet ? 0 : w.gy) + .15, w.c.z + r() * .4, car.v.x * .35 + r() * 3.5, 2 + Math.random() * 3.2, car.v.z * .35 + r() * 3.5, S.dust, wet ? .22 : .13, .9, wet ? .5 : .95, 9); else parts.emit(w.c.x + r() * .4, w.gy + .2, w.c.z + r() * .4, car.v.x * .2 + r() * 1.6, .5 + Math.random(), car.v.z * .2 + r() * 1.6, S.dust, .95 + Math.random() * .8, 1.5 + Math.random(), .5 * S.dustAmt * clamp(k + .2), -.1); }
     const mud = car.wheels.filter(w => w.ground && w.surf === SURF.mud).length / 4, dst = car.wheels.some(w => w.surf === SURF.sand || w.surf === SURF.road) ? .0012 : 0; dirt.value = clamp(dirt.value + dt * (mud * .05 + dst) * clamp(sp / 8) - (car.depth > .05 ? dt * .12 : 0), 0, 1);
@@ -158,16 +169,17 @@ async function init(saved) {
     if (run) { const o = i => keys[i] || pad[i] ? 1 : 0; inp.gas = o('G'); inp.brake = o('B'); inp.steer = o('L') - o('Rr'); inp.hand = !!o('H'); const gp = navigator.getGamepads?.()[0]; if (gp) { const x = gp.axes[0]; if (Math.abs(x) > .12) inp.steer = -x; inp.gas = Math.max(inp.gas, gp.buttons[7]?.value || 0); inp.brake = Math.max(inp.brake, gp.buttons[6]?.value || 0); inp.hand ||= !!gp.buttons[0]?.pressed; } } else { inp.gas = inp.brake = inp.steer = 0; inp.hand = true; }
     if (run) car.update(dt, inp); if (car.hit > 1.5 && run) snd.thump(car.hit); if (run) { rules(dt); spray(dt); }
     const m = model.root; m.position.set(car.p.x, car.p.y, car.p.z); m.quaternion.set(car.q.x, car.q.y, car.q.z, car.q.w); car.wheels.forEach((w, i) => { const o = model.wheels[i]; o.position.set(w.x, lerp(o.position.y, w.y, .6), w.z); o.rotation.set(w.ang % 6.28318, i < 2 ? car.steer : 0, 0); });
-    const f = rot(car.q, { x: 0, y: 0, z: 1 }); trk(car, f.x, f.z); parts.tick(dt); camera(dt); water.tick(st.clock); grass(tt.copy(m.position).lerp(cp, .3), st.clock); ground.userData.lod(m.position); plants.cull(cp); sky.follow(m.position, cam.position, st.clock); tail.color.setHex(0xff2a12); tail.intensity = inp.brake && run ? 3 : st.lights ? 1 : 0; snd.tick(car, Math.abs(car.speed), !run); if (run) hud(dt);
+    const f = rot(car.q, { x: 0, y: 0, z: 1 }); trk(car, f.x, f.z);
+    if (blob.visible) { ter.normal(car.p.x, car.p.z, blobN); const h = ter.height(car.p.x, car.p.z); blobF.set(f.x, f.y, f.z).cross(blobN).normalize(); blobM.makeBasis(blobF.clone().negate(), blobN, blobF.clone().negate().cross(blobN)); blob.quaternion.setFromRotationMatrix(blobM); blob.position.set(car.p.x, h + .05, car.p.z); blob.material.opacity = clamp(1.3 - (car.p.y - h) * .35); } parts.tick(dt); camera(dt); water.tick(st.clock); grass(tt.copy(m.position).lerp(cp, .3), st.clock); ground.userData.lod(m.position); plants.cull(cp); sky.follow(m.position, cam.position, st.clock); tail.color.setHex(0xff2a12); tail.intensity = inp.brake && run ? 3 : st.lights ? 1 : 0; snd.tick(car, Math.abs(car.speed), !run); if (run) hud(dt);
   }
   function size() { const w = innerWidth, h = innerHeight; R.setPixelRatio(dpr); R.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); parts.m.uniforms.uH.value = h * dpr; }
-  addEventListener('resize', size); size(); setTime('sunset'); eco(opt.eco);
+  addEventListener('resize', size); size(); setTime('sunset'); setGfx(opt.gfx);
   addEventListener('contextmenu', e => e.preventDefault());
   if (saved?.p) { restore(saved); st.slot = saved.slot ?? null; } else lobby.latest() ? restore(lobby.latest()) : spawn(0);
   const leave = () => { if (st.mode === 'play') { save(true); for (const k in keys) keys[k] = 0; for (const k in pad) pad[k] = 0; } };
   window.claude?.hot?.snapshot?.(() => ({ ...state(), slot: st.slot }));
   let last = 0, acc = 0, cnt = 0, slow = 0;
-  const frame = n => { requestAnimationFrame(frame); if (window.game.hold) { last = n; return; } const dt = Math.min((n - last) / 1000, .05); last = n; if (dt <= 0 || document.hidden) return; step(dt); R.render(scene, cam); acc += dt; if (++cnt === 45) { const a = acc / 45; slow = a > .027 ? slow + 1 : 0; if (slow > 1 && dpr > .7 && !opt.eco) { dpr = Math.max(.7, dpr * .82); size(); slow = 0; } acc = cnt = 0; } };
+  const frame = n => { requestAnimationFrame(frame); if (window.game.hold) { last = n; return; } const dt = Math.min((n - last) / 1000, .05); last = n; if (dt <= 0 || document.hidden) return; step(dt); R.render(scene, cam); acc += dt; if (++cnt === 45) { const a = acc / 45; slow = a > .027 ? slow + 1 : 0; if (slow > 1 && dpr > .8 && opt.gfx === 'mid') { dpr = Math.max(.8, dpr * .85); size(); slow = 0; } acc = cnt = 0; } };
   window.game = { st, car, step, R, scene, cam, keys, setTime, play, road, ter, model, recover, gates, opt, lobby, back, leave, menu, save, spawn }; step(1 / 60); R.render(scene, cam); requestAnimationFrame(frame);
   document.addEventListener('visibilitychange', () => { if (document.hidden) { leave(); snd.c?.suspend(); } else snd.c?.resume(); });
   lobby.open(); window.BezdrozaApp?.ready();

@@ -1,11 +1,10 @@
 {
- "build": 15,
- "version": "2.5",
+ "build": 16,
+ "version": "2.6",
  "minShell": 1,
  "notes": [
-  "Koła naprawdę buksują w błocie i bagnie, także na reduktorze, i wyrzucają grudy",
-  "Małe ikony zamiast napisów przy napędzie, reduktorze i blokadach",
-  "Nowy schemat napędu: żółte włączone, szare wyłączone, czerwone buksujące"
+  "Nowe auto: Ford F-150 Raptor R, V8 i 300 KM",
+  "Raptor działa z garażem, tuningiem i wszystkimi misjami"
  ],
  "files": [
   {
@@ -145,13 +144,13 @@
   },
   {
    "path": "lobby.js",
-   "size": 16562,
-   "sha256": "13566cfecb9c21d83aaeed4421412102ee2efdcfad32527ff47c12a2bcfdc8dc"
+   "size": 16800,
+   "sha256": "34891be643b67be148d560d40afa8edda3d730a49ebd2d3af0406f9f9b281a43"
   },
   {
    "path": "main.js",
-   "size": 51402,
-   "sha256": "9dd445083e55beeb0fe58995cc5ae8bbf8805579935dc0061ccc1718ee856a94"
+   "size": 51500,
+   "sha256": "0307552713f1a2e85fb2e5586f26331cfa4c3457518bb44ca3f0a5563aed1794"
   },
   {
    "path": "missions.js",
@@ -165,8 +164,178 @@
   },
   {
    "path": "physics.js",
-   "size": 20061,
-   "sha256": "d9c48309b45c53da78224087d76d5f13d773b38e6999b542ef812a60d2967177"
+   "size": 20634,
+   "sha256": "00af4adc1080839044e8586a8bb2bd28901e5055c4eb7b0ffb9a782cca48a7cb"
+  },
+  {
+   "path": "raptor.json",
+   "size": 2988064,
+   "sha256": "5d9e0e53841401ba1a041498979619ac79a26c681e7077eb6118a97118a9aeda"
+  },
+  {
+   "path": "raptor_0_color.webp",
+   "size": 101442,
+   "sha256": "ae6b6c4b4452bb2489aeb9af9eb29a1282fe183ac72a44fa94375af81770098d"
+  },
+  {
+   "path": "raptor_10_color.webp",
+   "size": 71612,
+   "sha256": "4070d7d647ce8bde41f710a2cf0c7b0b8d8c7c8b95a7ede3b17fec923deedf77"
+  },
+  {
+   "path": "raptor_11_color.webp",
+   "size": 24248,
+   "sha256": "93f1f75b8548eadb832d9604f842787a4c8a9ed1bfa2e34c6c0b1f18aa713521"
+  },
+  {
+   "path": "raptor_11_normal.webp",
+   "size": 3700,
+   "sha256": "99e455a57092896f53fcd2dfbc76cb7c29148fbe748970aedb3dd0420264e221"
+  },
+  {
+   "path": "raptor_12_color.webp",
+   "size": 2666,
+   "sha256": "f61b561a9298a5f2083677d22c3b1c421f85e1f77d63f44c6540e4ca76d2f1ab"
+  },
+  {
+   "path": "raptor_13_color.webp",
+   "size": 104036,
+   "sha256": "c70777946f9a470e9f71eebbe7ee90813709c7684c8b84e484da19e61a851986"
+  },
+  {
+   "path": "raptor_14_color.webp",
+   "size": 32386,
+   "sha256": "b12b410943951d50890ba648af64dc97c08a9e29145c506e48f779512dcf5e80"
+  },
+  {
+   "path": "raptor_14_normal.webp",
+   "size": 20424,
+   "sha256": "c0f37e4cc0a83e3c056e77c2879350f576d32c55057969e6e6a94830204603e4"
+  },
+  {
+   "path": "raptor_16_color.webp",
+   "size": 1506,
+   "sha256": "e08efb990559d28d7cb7c252f6cfc9caebcbe255fbf88c6adcfc964daf6fc390"
+  },
+  {
+   "path": "raptor_16_normal.webp",
+   "size": 2956,
+   "sha256": "5fd08096c766c783a365ce99083ec62e6eb039033da79ad3cee2fcab4e18315b"
+  },
+  {
+   "path": "raptor_19_color.webp",
+   "size": 8776,
+   "sha256": "024c6ef26c5e4fa9f537dbed7176240ca55c1b6d7cb1b1a889dc6fb65fbab9b9"
+  },
+  {
+   "path": "raptor_19_normal.webp",
+   "size": 8350,
+   "sha256": "8a686e7a1108b3cc8d8890db64f067ac3b870981b5e6fdeb05dc0c458e8df108"
+  },
+  {
+   "path": "raptor_1_color.webp",
+   "size": 59734,
+   "sha256": "b27f5369e90f6172e28d5e3848ba0d919ef8a8189b5832a6baa6c3e02ee185e6"
+  },
+  {
+   "path": "raptor_21_color.webp",
+   "size": 88,
+   "sha256": "3d77adc80b1bba6a294f28a1db0cc7e51a6e73104acaae7404736c8564a1dd6f"
+  },
+  {
+   "path": "raptor_21_normal.webp",
+   "size": 514,
+   "sha256": "eae86bc1f03c8fe43ce42d9da0e6fff24d3c358a22a5531b92ce98716ccb39a6"
+  },
+  {
+   "path": "raptor_22_color.webp",
+   "size": 34878,
+   "sha256": "5e65d88a659f51d10a447afc7210602f842959efbad4e4e6c55a0b9d2a3f7781"
+  },
+  {
+   "path": "raptor_24_color.webp",
+   "size": 49072,
+   "sha256": "fe2f1fafe4667dce63991d0d8398d4399d82ef589963e48f9edfd4c0017a7480"
+  },
+  {
+   "path": "raptor_24_normal.webp",
+   "size": 42154,
+   "sha256": "772d9ae29760576d3b17c38c1f591315fcea12abda5fcf1d91a9d7cd5745d3c4"
+  },
+  {
+   "path": "raptor_27_color.webp",
+   "size": 1840,
+   "sha256": "1a8c06e8633f5bb2ca1b7745583137d1c797b54fd542266feb143f6680cbcbe3"
+  },
+  {
+   "path": "raptor_27_normal.webp",
+   "size": 1054,
+   "sha256": "ab57d8140dc9553b0ab56da771e612caeac6270f3f69a49b9c4c4a791e1db4b1"
+  },
+  {
+   "path": "raptor_28_color.webp",
+   "size": 74570,
+   "sha256": "436a5c34925595d0da5925591e7d385719ed793858018e6c9575d99b7b19cc19"
+  },
+  {
+   "path": "raptor_28_normal.webp",
+   "size": 71798,
+   "sha256": "7d871bdafe5d49b2617ed1df3ad3cbc7ab8b4390325f0b48e5ee6c29f1cc2d3b"
+  },
+  {
+   "path": "raptor_29_color.webp",
+   "size": 682,
+   "sha256": "c9e423a06543a20fabbf236fe0f8c25809fd9e4af0101770af0ef2ec08483d97"
+  },
+  {
+   "path": "raptor_29_normal.webp",
+   "size": 4998,
+   "sha256": "7cfe061e45cb877076e560750560d428c403854e9983675234c793796b181dab"
+  },
+  {
+   "path": "raptor_2_color.webp",
+   "size": 5748,
+   "sha256": "be32539c2cc30852b9b95e8ea4c5521c58b1547e03328f08728673f9f26a0913"
+  },
+  {
+   "path": "raptor_30_color.webp",
+   "size": 5558,
+   "sha256": "bbfb7a18348f10289c9dd98cd98fd0e10fd4907b87f781e0afa2e0ff114380be"
+  },
+  {
+   "path": "raptor_30_normal.webp",
+   "size": 4998,
+   "sha256": "7cfe061e45cb877076e560750560d428c403854e9983675234c793796b181dab"
+  },
+  {
+   "path": "raptor_3_color.webp",
+   "size": 34386,
+   "sha256": "cd69fb1c83abf01bf6d8ada581193d71604585442286f092e9a39e97116af040"
+  },
+  {
+   "path": "raptor_5_color.webp",
+   "size": 59734,
+   "sha256": "b27f5369e90f6172e28d5e3848ba0d919ef8a8189b5832a6baa6c3e02ee185e6"
+  },
+  {
+   "path": "raptor_6_color.webp",
+   "size": 33366,
+   "sha256": "15814acecf59e4ba6807cecc530a779523146e04cf0175e2f6b1f8ea8a0b83c9"
+  },
+  {
+   "path": "raptor_7_color.webp",
+   "size": 24162,
+   "sha256": "3a4eb89e93831659152901a9cd048fa5ded076ea109a88eab7820d4cf38ca877"
+  },
+  {
+   "path": "raptor_8_color.webp",
+   "size": 1450,
+   "sha256": "89f411179f8d37f5592948a51441b2fb6c8de643ac7ce71753de47e1c76c8f0a"
+  },
+  {
+   "path": "raptor_9_color.webp",
+   "size": 71612,
+   "sha256": "4070d7d647ce8bde41f710a2cf0c7b0b8d8c7c8b95a7ede3b17fec923deedf77"
   },
   {
    "path": "roads.js",
@@ -175,8 +344,8 @@
   },
   {
    "path": "sound.js",
-   "size": 24277,
-   "sha256": "74fd40a4673650b8e56ad0b42df4a9cb287236062f113b685f652c42df2f3f23"
+   "size": 24556,
+   "sha256": "3c1f5def4281059b0740607ccef9baece642faf782097922ce2b74ccd8f4e340"
   },
   {
    "path": "terrain.js",

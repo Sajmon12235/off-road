@@ -6,6 +6,7 @@ export const ENGINES = {
   explorer: { cyl: 6, idle: 680, max: 3900, res: [68, 142, 265, 520], tail: .021, knock: .34, rough: .1, gap: 0, turbo: .8, whine: .12, vol: 1, lp: 2300 },      // rzędowa szóstka diesla z turbiną
   u469:     { cyl: 4, idle: 720, max: 4100, res: [94, 205, 410, 880], tail: .014, knock: .05, rough: .42, gap: .06, turbo: 0, whine: .55, vol: .95, lp: 3100, tin: 1 },   // stara benzynowa czwórka, dziurawy tłumik
   defender: { cyl: 4, idle: 790, max: 4000, res: [80, 168, 330, 690], tail: .017, knock: .75, rough: .2, gap: .02, turbo: .35, whine: .3, vol: 1, lp: 2700, tin: .5 },   // czterocylindrowy klekoczący diesel
+  raptor: { cyl: 8, idle: 620, max: 5600, res: [74, 158, 330, 760], tail: .02, knock: 0, rough: .16, gap: .3, turbo: 0, whine: .8, vol: 1, lp: 3600 },     // V8 ze sprężarką: niski, nierówny bulgot i gwizd
   wrangler: { cyl: 6, idle: 700, max: 5400, res: [112, 236, 505, 1040], tail: .012, knock: 0, rough: .07, gap: .16, turbo: 0, whine: .1, vol: .95, lp: 4200 },     // benzynowe V6: gładki pomruk i wycie na obrotach
 };
 
@@ -14,6 +15,7 @@ export const ENGINES = {
 const REC = {
   explorer: { set: 'diesel', pitch: [.6, 1.5], syn: .16, lp: 3600 },
   defender: { set: 'diesel', pitch: [.74, 1.72], syn: .3, lp: 3300 },
+  raptor: { set: 'benzyna', pitch: [.62, 2.2], syn: .24, lp: 5200 },
   wrangler: { set: 'benzyna', pitch: [.95, 3.05], syn: .1, lp: 6500 },
   u469: { set: 'benzyna', pitch: [.72, 2.05], syn: .32, lp: 2700 },
 };

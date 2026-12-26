@@ -142,7 +142,7 @@ async function init(saved) {
   function spawn(n) { ter.field.clear(); const a = nearRoad(PLACES[n][1], PLACES[n][2], n ? null : 'asphalt'); car.place(a.x, a.z, a.yaw); st.m = null; st.done = []; st.seen = []; st.km = st.play = 0; dirt.value = .08; mark(); settle(); opt.yaw = yawOf() + Math.PI; }
   function settle() { const k = inp.hand; inp.gas = inp.brake = inp.steer = 0; inp.hand = true; for (let i = 0; i < 90; i++) car.update(1 / 60, inp); inp.hand = k; snapCam(); }
   const state = () => ({ car: st.car, time: st.time, p: [car.p.x, car.p.z, yawOf()], m: st.m, done: st.done, seen: st.seen, d: dirt.value, km: st.km, play: st.play, low: car.low, lights: st.lights });
-  function restore(s) { ter.field.clear(); useCar(s.car); car.place(s.p[0], s.p[1], s.p[2]); st.m = cleanM(s.m); st.done = (Array.isArray(s.done) ? s.done : []).filter(mission); st.seen = (Array.isArray(s.seen) ? s.seen : []).filter(x => sites[x]); dirt.value = +s.d || 0; st.km = +s.km || 0; st.play = +s.play || 0; car.low = !!s.low; $('bl').setAttribute('aria-pressed', car.low); setTime(s.time in TIMES ? s.time : 'sunset'); setLights(!!s.lights); mark(); settle(); opt.yaw = yawOf() + Math.PI; }
+  function restore(s) { ter.field.clear(); st.shop = false; useCar(s.car); car.place(s.p[0], s.p[1], s.p[2]); st.m = cleanM(s.m); st.done = (Array.isArray(s.done) ? s.done : []).filter(mission); st.seen = (Array.isArray(s.seen) ? s.seen : []).filter(x => sites[x]); dirt.value = +s.d || 0; st.km = +s.km || 0; st.play = +s.play || 0; car.low = !!s.low; $('bl').setAttribute('aria-pressed', car.low); setTime(s.time in TIMES ? s.time : 'sunset'); setLights(!!s.lights); mark(); settle(); opt.yaw = yawOf() + Math.PI; }
   function shot() { try { cam.updateMatrixWorld(); R.render(view(), cam); const c = document.createElement('canvas'), s = canvas, w = Math.min(s.width, s.height * 1.6), h = w / 1.6; c.width = 192; c.height = 120; c.getContext('2d').drawImage(s, (s.width - w) / 2, (s.height - h) / 2, w, h, 0, 0, 192, 120); return c.toDataURL('image/jpeg', .72); } catch { return ''; } }
   function save(pic) { if (st.slot == null) return; lobby.put(st.slot, { ...state(), ts: Date.now(), ...(pic ? { pic: shot() } : {}) }); st.auto = 0; }
   function recover() {
@@ -190,13 +190,17 @@ async function init(saved) {
   canvas.addEventListener('wheel', e => { e.preventDefault(); if (st.mode === 'play') zoom(Math.exp(clamp(e.deltaY, -120, 120) * .0012)); }, { passive: false });
   function camNext() { opt.cam = (opt.cam + 1) % 3; st.ox = st.oy = 0; saveOpt(); snapCam(); say(['Kamera niezależna', 'Kamera za autem', 'Kamera na masce'][opt.cam], 1100); }
   function menu() { if (st.mode !== 'play') return; save(true); saveOpt(); st.mode = 'menu'; $('hud').hidden = true; for (const k in keys) keys[k] = 0; lobby.open(); snapCam(); }
+  // ---------- warsztat przy asfalcie ----------
+  const shop = sites.garaz, shopD = () => Math.hypot(shop.x - car.p.x, shop.z - car.p.z);
+  function enterShop() { menu(); lobby.door = true; lobby.go('garage'); }
+  function driveOut() { const f = 11; car.place(shop.x + Math.sin(shop.yaw) * f, shop.z + Math.cos(shop.yaw) * f, shop.yaw); settle(); opt.yaw = shop.yaw + 2.2; st.shop = false; st.hintShop = st.slot; ready.then(() => { if (st.mode !== 'play') { save(); play(); say('Szerokiej drogi!', 1400); } }); }
   function back() { if (st.mode === 'play') { menu(); return true; } return lobby.back(); }
   function play() { st.mode = 'play'; $('hud').hidden = false; $('menu').hidden = true; try { snd.start(); } catch {} st.ox = st.oy = 0; snapCam(); canvas.focus({ preventScroll: true }); if (!st.m && !st.done.length) say('Jedź, gdzie chcesz. Strzałka wskazuje najbliższą misję', 3600); }
   function setGfx(id) { const q = QUAL[opt.gfx = id]; sky.shadows(q.shadow); patch.detail(...q.dig); blob.visible = !q.shadow; plants.range(q.view); grass.amount(q.grass); dpr = id === 'low' ? q.dpr : Math.min(devicePixelRatio || 1, q.dpr); size(); saveOpt(); }
   $('bm').onclick = menu; $('bc').onclick = camNext; $('br').onclick = recover; $('bw').onclick = winch; $('bj').onclick = () => { menu(); lobby.go('missions'); }; $('take').onclick = () => { if (st.offer) { const id = st.offer; choose(id); advance(); } }; $('bl').onclick = () => setLow(!car.low);
   snd.on = opt.sound;
   const lobby = new Lobby({
-    missions: MISSIONS, sites, choose, progress: () => ({ done: st.done, m: st.m }), cars: CARS, parts: PARTS, tuneOf, tune, hp: id => tuned(id, tuneOf(id)).hp, stats: (id, stock) => rating(tuned(id, stock ? STOCK : tuneOf(id))), garage(on) { if (on) { dirt.value = 0; needKit().catch(e => { console.error(e); lobby.fail('Nie udało się wczytać części. Sprawdź połączenie i spróbuj ponownie.'); }); if (!room) { room = buildRoom(R); if (kit) room.stack(kit.tire); } } (on ? room.scene : scene).add(rig); st.ox = st.oy = 0; shine(); snapCam(); }, swapCar, useCar, times: TIMES, places: PLACES.map(p => p[0]), touch, state: () => ({ car: st.car, time: st.time, lights: st.lights, sound: opt.sound, gfx: opt.gfx, slot: st.slot }),
+    missions: MISSIONS, sites, choose, progress: () => ({ done: st.done, m: st.m }), cars: CARS, parts: PARTS, tuneOf, tune, hp: id => tuned(id, tuneOf(id)).hp, stats: (id, stock) => rating(tuned(id, stock ? STOCK : tuneOf(id))), garage(on) { if (on) { dirt.value = 0; needKit().catch(e => { console.error(e); lobby.fail('Nie udało się wczytać części. Sprawdź połączenie i spróbuj ponownie.'); }); if (!room) { room = buildRoom(R); if (kit) room.stack(kit.tire); } } (on ? room.scene : scene).add(rig); st.ox = st.oy = 0; shine(); snapCam(); }, driveOut, swapCar, useCar, times: TIMES, places: PLACES.map(p => p[0]), touch, state: () => ({ car: st.car, time: st.time, lights: st.lights, sound: opt.sound, gfx: opt.gfx, slot: st.slot }),
     setTime, setLights, setSound: v => { snd.on = opt.sound = v; saveOpt(); }, quals: QUAL, setGfx, spawn, restore, play,
     begin(slot) { ready.then(() => { if (st.mode === 'play') return; st.slot = slot; step(1 / 60); if (slot != null) save(true); play(); }); }, forget() { st.slot = null; },
   });
@@ -229,7 +233,7 @@ async function init(saved) {
   function minimap() {
     mg.fillStyle = '#6d6250'; mg.fillRect(0, 0, 256, 256); mg.save(); mg.translate(128, 128); mg.scale(Z, Z); mg.drawImage(base, -(car.p.x + HALF) * k, -(car.p.z + HALF) * k); mg.restore();
     const dot = (s, col, r, edge) => { let dx = (s.x - car.p.x) * k * Z, dz = (s.z - car.p.z) * k * Z; const l = Math.hypot(dx, dz); if (l > 110) { if (!edge) return; dx *= 110 / l; dz *= 110 / l; } mg.fillStyle = col; mg.strokeStyle = '#2a241a'; mg.lineWidth = 3; mg.beginPath(); mg.arc(128 + dx, 128 + dz, r, 0, 7); mg.fill(); mg.stroke(); };
-    for (const id of st.seen) dot(sites[id], '#f6efe0', 6); if (stepOf()?.collect && !stepOf().order) loot().forEach((p, i) => { if (!st.m.got.includes(i)) dot(p, '#e8875f', 6); }); if (!st.m) for (const m of MISSIONS) if (!st.done.includes(m.id)) dot(sites[m.from], '#f2b632', 9); const g = goal(); if (g) dot(g, st.m ? '#d8432b' : '#f2b632', 11, true);
+    for (const id of st.seen) if (id !== 'garaz') dot(sites[id], '#f6efe0', 6); dot(shop, '#4fa3d8', 8); if (stepOf()?.collect && !stepOf().order) loot().forEach((p, i) => { if (!st.m.got.includes(i)) dot(p, '#e8875f', 6); }); if (!st.m) for (const m of MISSIONS) if (!st.done.includes(m.id)) dot(sites[m.from], '#f2b632', 9); const g = goal(); if (g) dot(g, st.m ? '#d8432b' : '#f2b632', 11, true);
     mg.save(); mg.translate(128, 128); mg.rotate(Math.PI - yawOf()); mg.fillStyle = '#fff'; mg.strokeStyle = '#2a241a'; mg.beginPath(); mg.moveTo(0, -17); mg.lineTo(12, 13); mg.lineTo(0, 6); mg.lineTo(-12, 13); mg.closePath(); mg.stroke(); mg.fill(); mg.restore();
   }
   let hudT = 0;
@@ -249,8 +253,11 @@ async function init(saved) {
     else say(`Dalej: ${stepName(M1.steps[st.m.step])}`, 2600); mark();
   }
   function rules(dt) {
+    const sd = shopD(); if (sd > 9) st.shop = true; shop.top.visible = sd > 4.6;      // dach znika, gdy auto stoi w środku
+    if (st.shop && !car.winch && sd < 3 && (Math.abs(car.speed) < 5 || sd < 1.2) && rot(car.q, { x: 0, y: 1, z: 0 }).y > .6) { st.shop = false; enterShop(); return; }
+    if (st.shop && sd < 26 && st.hintShop !== st.slot) { st.hintShop = st.slot; say('Garaż: wjedź do środka, żeby zmienić części', 3200); }
     st.km += Math.abs(car.speed) * dt / 1000; st.play += dt; if ((st.auto += dt) > 8) save();
-    for (const id in sites) { const s = sites[id], d = Math.hypot(s.x - car.p.x, s.z - car.p.z); if (d < 28 && !st.seen.includes(id)) { st.seen.push(id); say(`Odkryto: ${s.name}`, 2200); } }
+    for (const id in sites) { const s = sites[id], d = Math.hypot(s.x - car.p.x, s.z - car.p.z); if (d < 28 && id !== 'garaz' && !st.seen.includes(id)) { st.seen.push(id); say(`Odkryto: ${s.name}`, 2200); } }
     if (st.m) { const M1 = mission(st.m.id), g = goal(); if (st.m.step >= 0) { st.m.t += dt; if (M1.limit && st.m.t > M1.limit) { say('Za późno. Wróć na start i spróbuj jeszcze raz', 3500); fail(M1); return; } } 
       const s = stepOf(), up1 = rot(car.q, { x: 0, y: 1, z: 0 }).y; if (M1.fragile && st.m.step >= 0 && (car.hit > M1.fragile || up1 < .45)) { say('Ładunek rozbity! Wróć na start po nowy', 3800); snd.thump(5); fail(M1); return; }
       if (s?.ground) { const q = car.wheels.find(w => w.ground)?.surf; if (s.ground.includes(q) && Math.abs(car.speed) > .3) { const o = st.m.run[q] || 0, n = o + Math.abs(car.speed) * dt; st.m.run[q] = n; if (o < s.m && n >= s.m) { snd.ding(); say(`${SURFACES[q].name}: gotowe`, 1600); } } if (s.ground.every(q => (st.m.run[q] || 0) >= s.m)) advance(); }

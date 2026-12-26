@@ -78,7 +78,7 @@ export class Field {
 // asfalt przez środek mapy, z zachodu na wschód
 const ASPHALT = [[-640, -20], [-520, -45], [-400, -10], [-300, -45], [-190, -85], [-70, -80], [30, -50], [110, -45], [190, -12], [290, -5], [390, 50], [500, 60], [640, 25]];
 // miejsca misji, wyznaczone skryptem tools/miejsca.mjs na równym terenie
-export const SPOTS = { oboz: [31, 16], wieza: [170, 150], przystan: [-87, 79], oaza: [430, 173], wrak: [322, -60], schronisko: [173, -512], maszt: [-19, -515], kamieniolom: [352, -438], lesniczowka: [-379, -275], chata: [-406, 351], ciezarowka: [-201, 330, 1], biwak: [327, 397], farma: [61, 296], stacja: [215, 25], lotnisko: [120, -130], cegielnia: [-230, -137], zwirownia: [-232, -307], mysliwi: [-446, 72] };
+export const SPOTS = { oboz: [31, 16], wieza: [170, 150], przystan: [-87, 79], oaza: [430, 173], wrak: [322, -60], schronisko: [173, -512], maszt: [-19, -515], kamieniolom: [352, -438], lesniczowka: [-379, -275], chata: [-406, 351], ciezarowka: [-201, 330, 1], biwak: [327, 397], farma: [61, 296], stacja: [215, 25], lotnisko: [120, -130], cegielnia: [-230, -137], zwirownia: [-232, -307], mysliwi: [-446, 72], garaz: [-22, -98] };
 export class Terrain {
   constructor() {
     this.field = new Field();
@@ -158,7 +158,7 @@ export class Terrain {
     this.asphalt = this.way(this.spline(ASPHALT, false), { flat: 5, R: 24, win: 22, grade: .09, kind: 'asphalt' });
     this.road = this.way(this.spline(LOOP, true), { closed: true, flat: 3.4, R: 17, win: 9, grade: .3, kind: 'loop' });
     // równe place pod miejsca misji
-    for (const id in SPOTS) { const [x, z, wet] = SPOTS[id]; if (wet) continue; const y = this.height(x, z); for (let j = Math.floor((z - 20 + HALF) / STEP); j <= (z + 20 + HALF) / STEP; j++) for (let i = Math.floor((x - 20 + HALF) / STEP); i <= (x + 20 + HALF) / STEP; i++) { const k = j * V + i, d = Math.hypot(i * STEP - HALF - x, j * STEP - HALF - z); this.h[k] = lerp(this.h[k], y, smooth(20, 11, d) * smooth(5, 12, this.ad[k]) * smooth(5, 13, this.rd[k]) * .85); } }
+    for (const id in SPOTS) { const [x, z, wet] = SPOTS[id]; if (wet) continue; const y = this.height(x, z); for (let j = Math.floor((z - 20 + HALF) / STEP); j <= (z + 20 + HALF) / STEP; j++) for (let i = Math.floor((x - 20 + HALF) / STEP); i <= (x + 20 + HALF) / STEP; i++) { const k = j * V + i, d = Math.hypot(i * STEP - HALF - x, j * STEP - HALF - z); this.h[k] = lerp(this.h[k], y, smooth(20, 11, d) * smooth(5, 12, this.ad[k]) * smooth(5, 13, this.rd[k]) * (id === 'garaz' ? 1 : .85)); } }
     this.spurs();
   }
   // zjazdy: najkrótsze wygodne trasy od asfaltu do każdego miejsca (jedno rozlanie Dijkstry po siatce 4,8 m)

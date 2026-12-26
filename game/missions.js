@@ -7,7 +7,7 @@ const SITES = [
   ['oboz', 'Obóz', 30, 20, 'camp'], ['wieza', 'Wieża widokowa', 170, 150, 'tower'], ['przystan', 'Przystań', -95, 70, 'pier'], ['oaza', 'Oaza', 440, 180, 'oasis'],
   ['wrak', 'Wrak w wydmach', 330, -60, 'wreck'], ['schronisko', 'Schronisko', 150, -470, 'hut'], ['maszt', 'Maszt', -30, -510, 'mast'], ['kamieniolom', 'Kamieniołom', 330, -400, 'quarry'],
   ['lesniczowka', 'Leśniczówka', -390, -270, 'hut'], ['chata', 'Chata na bagnach', -350, 350, 'hut'], ['ciezarowka', 'Zatopiona ciężarówka', -200, 270, 'truck', true], ['biwak', 'Biwak', 330, 400, 'camp'],
-  ['farma', 'Farma', 60, 300, 'farm'], ['stacja', 'Stacja paliw', 215, 25, 'fuel'], ['lotnisko', 'Stare lądowisko', 120, -130, 'strip'], ['cegielnia', 'Cegielnia', -240, -120, 'brick'], ['zwirownia', 'Żwirownia', -160, -330, 'quarry'], ['mysliwi', 'Obóz myśliwych', -430, 60, 'camp'],
+  ['farma', 'Farma', 60, 300, 'farm'], ['stacja', 'Stacja paliw', 215, 25, 'fuel'], ['lotnisko', 'Stare lądowisko', 120, -130, 'strip'], ['cegielnia', 'Cegielnia', -240, -120, 'brick'], ['zwirownia', 'Żwirownia', -160, -330, 'quarry'], ['mysliwi', 'Obóz myśliwych', -430, 60, 'camp'], ['garaz', 'Garaż', -22, -98, 'garage'],
 ];
 export const MISSIONS = [
   { id: 'start', name: 'Pierwsze kilometry', from: 'oboz', steps: ['wieza', 'oboz'], text: 'Zobacz okolicę z wieży i wróć do obozu.' },
@@ -63,6 +63,7 @@ export function buildSites(sites, t, scene, solid) {
   const M = (c, o) => new T.MeshStandardMaterial({ color: c, roughness: .9, side: T.DoubleSide, ...o }), wood = M(0x7a5433), dark = M(0x4a3524), roof = M(0x5c2f22), canvas = M(0xb39a63), green = M(0x4c5a3a), metal = M(0x8c9296, { metalness: .6, roughness: .45 }), rust = M(0x7c4526, { metalness: .3 }), glass = M(0x1c2a30, { roughness: .1 }), stone = M(0x8a8073), white = M(0xe6dfcf), red = M(0xc23a22), blue = M(0x2f5f7c), leaf = M(0x4f6a28);
   for (const id in sites) {
     const s = sites[id], g = new T.Group(), r = rng(id.length * 97 + id.charCodeAt(0)), ox = 6.5;
+    if (s.kind === 'garage') { buildGarage(s, t, scene, solid); continue; }
     g.position.set(s.x, 0, s.z); scene.add(g); const face = r() * 6.28, ca = Math.cos(face), sa = Math.sin(face);
     // budowla stoi obok punktu, żeby dało się w niego wjechać
     const at = (o, x, y, z, ry = 0, h0) => { const X = x * ca + z * sa, Z = -x * sa + z * ca, b = h0 ?? t.height(s.x + X, s.z + Z); o.position.set(X, b + y, Z); o.rotation.y += ry + face; o.traverse(m => { m.castShadow = m.receiveShadow = true; }); g.add(o); return o; };
@@ -113,4 +114,20 @@ export function buildLoot(kind) {
   else if (kind === 'ślady') { put(new T.CylinderGeometry(.03, .03, 1.7, 6), M(0x4a3524), 0, .85, 0); put(new T.BoxGeometry(.6, .4, .02), M(0xe2662c), .3, 1.45, 0); put(new T.BoxGeometry(.5, .35, .35), M(0x2f5f7c), .5, .18, .2); }
   else { put(new T.BoxGeometry(1, .9, 1), M(0x9a6f3f), 0, .45, 0); for (const y of [.12, .78]) put(new T.BoxGeometry(1.04, .1, 1.04), M(0x5d4027), 0, y, 0); put(new T.ConeGeometry(1.5, .8, 12, 1, true), M(0xe9e0cc, { side: T.DoubleSide }), .9, .4, .6, 1.2); }
   return g;
+}
+
+// warsztat przy asfalcie: otwarta brama od strony drogi, auto mieści się w środku
+function buildGarage(s, t, scene, solid) {
+  let a = null, d = 1e9; for (const p of t.asphalt) { const e = Math.hypot(p.x - s.x, p.z - s.z); if (e < d) { d = e; a = p; } }
+  s.yaw = Math.atan2(a.x - s.x, a.z - s.z);                  // kierunek wyjazdu
+  const g = new T.Group(), top = new T.Group(), M = (c, o) => new T.MeshStandardMaterial({ color: c, roughness: .85, side: T.DoubleSide, ...o }), put = (p, geo, m, x, y, z) => { const o = new T.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; p.add(o); return o; }, B = (w, h, l) => new T.BoxGeometry(w, h, l);
+  const wall = M(0xd9cfb8), red = M(0xb23a24), dark = M(0x3b4043, { metalness: .5, roughness: .5 }), floor = M(0x85827a), wood = M(0x8a5a30), blue = M(0x2f5f7c), rubber = M(0x1b1b1a), W = 3.5, L = 4.8, H = 3.9;   // połowa szerokości i długości
+  put(g, B(W * 2 + .6, .16, L * 2 + 3), floor, 0, -.045, 1.2); put(g, B(.2, H, L * 2), wall, -W, H / 2, 0); put(g, B(.2, H, L * 2), wall, W, H / 2, 0); put(g, B(W * 2, H, .2), wall, 0, H / 2, -L); for (const q of [-1, 1]) put(g, B(1, H, .2), wall, q * 3.05, H / 2, L); put(g, B(.22, .55, L * 2 + .1), red, -W, .3, 0); put(g, B(.22, .55, L * 2 + .1), red, W, .3, 0);
+  put(top, B(5.1, .75, .2), wall, 0, H - .37, L); put(top, B(W * 2 + .7, .22, L * 2 + 1), red, 0, H + .1, .2); put(top, B(4.9, .5, .5), dark, 0, H - .95, L - .3); for (const x of [-1.6, 1.6]) { const l = put(top, B(.18, .07, 3), new T.MeshBasicMaterial({ color: 0xfff3d8 }), x, H - .12, -.5); l.castShadow = false; }
+  const c = document.createElement('canvas'); c.width = 768; c.height = 160; const q = c.getContext('2d'); q.fillStyle = '#b23a24'; q.fillRect(0, 0, 768, 160); q.strokeStyle = '#f6efe0'; q.lineWidth = 8; q.strokeRect(10, 10, 748, 140); q.fillStyle = '#f6efe0'; q.font = '800 104px "Saira Condensed","Arial Narrow",sans-serif'; q.textAlign = 'center'; q.textBaseline = 'middle'; q.fillText('GARAŻ 4x4', 384, 86); const tx = new T.CanvasTexture(c); tx.colorSpace = T.SRGBColorSpace; tx.anisotropy = 4;
+  put(top, B(5.4, 1.12, .12), [red, red, red, red, M(0xffffff, { map: tx }), red], 0, H + .85, L + .45); for (const x of [-2.2, 2.2]) put(top, B(.1, .8, .1), dark, x, H + .5, L + .35);
+  put(g, B(.7, .95, 3.4), wood, -W + .5, .48, -1.6); put(g, B(.6, 1.2, .9), red, -W + .45, .6, 1.4); for (const y of [.5, 1.3, 2.1]) put(g, B(.5, .06, 3.2), dark, W - .4, y, -1.8); [[.5, blue, -2.9], [.5, red, -1.6], [1.3, wood, -2.3], [1.3, blue, -.9], [2.1, wood, -1.5]].forEach(([y, m, z]) => put(g, B(.4, .4, .6), m, W - .4, y + .23, z));
+  const tire = new T.TorusGeometry(.3, .13, 8, 18).rotateX(Math.PI / 2); for (const [x, z, n] of [[W + .8, L - .6, 4], [W + .85, L - 1.7, 2], [-W - .8, L - .5, 3]]) { for (let i = 0; i < n; i++) put(g, tire, rubber, x, .13 + i * .25, z); } put(g, new T.CylinderGeometry(.3, .3, .85, 14), blue, -W - .85, .42, L - 1.6);
+  g.add(top); g.position.set(s.x, t.height(s.x, s.z), s.z); g.rotation.y = s.yaw; scene.add(g); s.top = top;
+  const cs = Math.cos(s.yaw), sn = Math.sin(s.yaw), hit = (x, z, r, h = H) => solid(s.x + x * cs + z * sn, s.z - x * sn + z * cs, r, s.y + h); for (let z = -L; z <= L + .01; z += .8) { hit(-W, z, .22); hit(W, z, .22); } for (let x = -W; x <= W; x += .8) hit(x, -L - .1, .25); for (const x of [-3.05, 3.05]) hit(x, L, .45); hit(W + .8, L - .8, .6, 1); hit(-W - .8, L - .9, .6, 1);
 }

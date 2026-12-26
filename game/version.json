@@ -1,11 +1,10 @@
 {
- "build": 9,
- "version": "1.9",
+ "build": 10,
+ "version": "2.0",
  "minShell": 1,
  "notes": [
-  "Asfalt przez środek mapy, a od niego zjazdy z drogowskazami do każdego miejsca",
-  "Każde podłoże zapada się inaczej: na trawie, żwirze i suchej ziemi auto już się samo nie zakopuje",
-  "Naprawdę grząsko jest tylko w bagnie i mokrym błocie"
+  "Garaż przy asfalcie: wjedź do środka, wymień części i wyjedź",
+  "Garaż ma drogowskaz i niebieski punkt na mapce"
  ],
  "files": [
   {
@@ -115,18 +114,18 @@
   },
   {
    "path": "lobby.js",
-   "size": 15966,
-   "sha256": "b3d18fe2f6e737214ab0bd54cc439630005246402cfb03d716c99c5268ef6ee7"
+   "size": 16184,
+   "sha256": "39882604214289c06ee9b37b38c70c752a181567831140fcafad09c42b24d083"
   },
   {
    "path": "main.js",
-   "size": 45857,
-   "sha256": "4642f96c69483831b217d145dddc63e94d085b43fda062eb531ea505653f6571"
+   "size": 46901,
+   "sha256": "d7f689030f403650e0d2e1b7bb495be60253f17c751ce43d0b925deb6cb99a56"
   },
   {
    "path": "missions.js",
-   "size": 21960,
-   "sha256": "e8cfbe5bdb9f686628d6ca3f88f549d86fc45d789e57888d5200f4a5c0a27a5f"
+   "size": 25528,
+   "sha256": "be9e5af709f18a080795f2eaaa9db2fddc6d1439fb6b432e4f4dbd5e3608c928"
   },
   {
    "path": "parts.json",
@@ -145,8 +144,8 @@
   },
   {
    "path": "terrain.js",
-   "size": 22927,
-   "sha256": "195b934277d150b12279b5a8ded0a4048c6eb64350731227eac266650bcef175"
+   "size": 22969,
+   "sha256": "9bde4efcb840b3ad47795888c7d01452858767ddd2da45f5ad6d322c58350d50"
   },
   {
    "path": "u469.json",

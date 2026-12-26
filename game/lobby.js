@@ -36,9 +36,9 @@ export class Lobby {
   resume(s) { if (this.g.state().slot !== s.id) this.g.restore(s); this.g.begin(s.id); }
 
   // ---------- widoki ----------
-  open() { if (this.view === 'garage') this.g.garage(false); this.view = 'main'; $('menu').hidden = false; this.draw(); }
+  open() { this.door = false; if (this.view === 'garage') this.g.garage(false); this.view = 'main'; $('menu').hidden = false; this.draw(); }
   go(v) { const g = this.view === 'garage'; this.view = v; if (v === 'garage') { this.tab = 'car'; this.g.garage(true); } else if (g) this.g.garage(false); this.draw(); $('menu').scrollTop = 0; }
-  back() { if ($('menu').hidden || this.view === 'main') return false; this.leaveNew(); this.go('main'); return true; }
+  back() { if (this.door) { this.door = false; this.go('main'); this.g.driveOut(); return true; } if ($('menu').hidden || this.view === 'main') return false; this.leaveNew(); this.go('main'); return true; }
   leaveNew() { if (this.view !== 'new') return; const id = this.g.state().slot, s = this.saves.find(s => s.id === id) || this.latest(); s ? this.g.restore(s) : this.g.spawn(0); }
   marks() { if (!$('menu').hidden && this.view !== 'main') this.draw(); }
   draw() {
@@ -71,7 +71,7 @@ export class Lobby {
   garage() {
     const id = this.g.state().car, t = this.g.tuneOf(id), P = this.g.parts, e = this.err; this.tab ??= 'car';
     const set = ch => { this.g.tune(id, ch); this.draw(); }, pick = k => row(...P[k].map(([n], i) => this.tog(n, t[k] === i, () => set({ [k]: i })))), info = s => el('div', { className: 'info', role: 'status', textContent: e || s });
-    const tabs = el('div', { className: 'row tabs' }, this.backBtn(), ...[['car', 'Auto'], ['tire', 'Koła'], ['susp', 'Zawieszenie'], ['eng', 'Silnik']].map(([k, n]) => el('button', { textContent: n, 'aria-pressed': this.tab === k, onclick: () => { this.tab = k; this.draw(); } })));
+    const tabs = el('div', { className: 'row tabs' }, this.door ? el('button', { id: 'out', className: 'red', textContent: 'Wyjedź', onclick: () => this.back() }) : this.backBtn(), ...[['car', 'Auto'], ['tire', 'Koła'], ['susp', 'Zawieszenie'], ['eng', 'Silnik']].map(([k, n]) => el('button', { textContent: n, 'aria-pressed': this.tab === k, onclick: () => { this.tab = k; this.draw(); } })));
     let body; if (this.tab !== 'car') this.err = '';
     if (this.tab === 'car') body = this.cars(c => { this.g.swapCar(c); const s = this.saves.find(s => s.id === this.g.state().slot) || this.latest(); if (s) this.put(s.id, { car: c }); });
     else if (this.tab === 'tire') body = [pick('tire'), t.tire ? pick('size') : null, t.tire ? pick('rim') : null, info(t.tire && t.size ? `Rozmiar ${P.size[t.size][0]} wymaga podniesienia ${P.lift[t.size][0]}, więc zawieszenie zostało dobrane.` : P.tire[t.tire][1])];

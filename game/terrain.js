@@ -3,10 +3,10 @@ export const N = 768, STEP = 1.6, HALF = N * STEP / 2, V = N + 1, WATER = 0;
 export const SURF = { grass: 0, sand: 1, rock: 2, mud: 3, snow: 4, road: 5, water: 6, bog: 7 };
 export const SURFACES = [
   { name: 'Trawa',  mu: .92, roll: .035, bump: .035, dust: [.42, .38, .24], dustAmt: .25 },
-  { name: 'Piasek', mu: .68, roll: .085, bump: .03,  dust: [.86, .68, .44], dustAmt: 1 },
+  { name: 'Piasek', mu: .68, roll: .04, bump: .03,  dust: [.86, .68, .44], dustAmt: 1 },
   { name: 'Skała',  mu: 1.05, roll: .02, bump: .06,  dust: [.55, .52, .48], dustAmt: .25 },
   { name: 'Błoto',  mu: .55, roll: .12,  bump: .05,  dust: [.2, .14, .09],  dustAmt: .8 },
-  { name: 'Śnieg',  mu: .42, roll: .06,  bump: .02,  dust: [.95, .97, 1],   dustAmt: .9 },
+  { name: 'Śnieg',  mu: .42, roll: .035, bump: .02,  dust: [.95, .97, 1],   dustAmt: .9 },
   { name: 'Szuter', mu: .95, roll: .018, bump: .012, dust: [.68, .56, .42], dustAmt: .42 },
   { name: 'Woda',   mu: .55, roll: .08,  bump: .03,  dust: [.75, .85, .9],  dustAmt: 1 },
   { name: 'Bagno',  mu: .5,  roll: .1,   bump: .03,  dust: [.13, .1, .055], dustAmt: 1 },
@@ -31,8 +31,44 @@ function ridged(x, y, o) { let s = 0, a = .5, w = 1; while (o--) { let n = 1 - M
 const LOOP = [[0, 60], [120, 95], [230, 40], [350, 95], [455, 10], [400, -120], [440, -235], [320, -300], [235, -395], [90, -355], [20, -440], [-120, -395],
   [-215, -290], [-330, -330], [-435, -215], [-370, -80], [-440, 45], [-360, 170], [-420, 300], [-300, 405], [-170, 340], [-80, 425], [60, 380], [130, 270], [20, 200], [-90, 130]];
 
+// Rozkopana ziemia: siatka co 12,5 cm w kaflach 4 x 4 m, tworzona tylko tam, gdzie coś przejechało.
+// Dodatnia głębokość to koleina, ujemna to wał ziemi wypchniętej na boki. `tex` to okno 32 x 32 m dla karty graficznej.
+export const CELL = .125, TN = 32, WIN = 8, ZERO = 73, SCALE = 300;
+export class Field {
+  constructor() { this.tiles = new Map(); this.tex = new Uint8Array(256 * 256 * 2); for (let i = 0; i < this.tex.length; i += 2) this.tex[i] = ZERO; this.slot = new Array(64).fill(null); this.dirty = true; this.cx = this.cz = 1e9; }
+  clear() { this.tiles.clear(); this.slot.fill(null); this.cx = 1e9; }
+  key(i, j) { return (i + 4096) * 8192 + j + 4096; }
+  tile(i, j, make) { const k = this.key(i, j); let t = this.tiles.get(k); if (!t && make) { t = { d: new Float32Array(TN * TN), c: new Uint8Array(TN * TN) }; this.tiles.set(k, t); if (this.tiles.size > 1600) this.tiles.delete(this.tiles.keys().next().value); } return t; }
+  cell(i, j) { const t = this.tiles.get(this.key(i >> 5, j >> 5)); return t ? t.d[(j & 31) * TN + (i & 31)] : 0; }
+  depth(x, z) { const u = x / CELL, v = z / CELL, i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j; return (this.cell(i, j) * (1 - a) + this.cell(i + 1, j) * a) * (1 - b) + (this.cell(i, j + 1) * (1 - a) + this.cell(i + 1, j + 1) * a) * b; }
+  put(i, j, t, k) {
+    const I = i >> 5, J = j >> 5; if (this.cx > 1e8 || I < this.cx - 4 || I > this.cx + 3 || J < this.cz - 4 || J > this.cz + 3) return;
+    const o = ((j & 255) * 256 + (i & 255)) * 2; this.tex[o] = clamp(ZERO + t.d[k] * SCALE, 0, 255); this.tex[o + 1] = t.c[k]; this.dirty = true;
+  }
+  // odcisk opony: rowek pod kołem, wały po bokach, a przy buksowaniu ziemia wyrzucona za koło
+  stamp(x, z, fx, fz, d, half, mark, thrown) {
+    const r = thrown ? 1.25 : .8, i0 = Math.floor((x - r) / CELL), i1 = Math.ceil((x + r) / CELL), j0 = Math.floor((z - r) / CELL), j1 = Math.ceil((z + r) / CELL);
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+      const dx = i * CELL - x, dz = j * CELL - z, f = dx * fx + dz * fz, s = Math.abs(dx * fz - dz * fx), af = Math.abs(f);
+      const core = smooth(half + .13, half - .03, s) * smooth(.46, .2, af); let h = 0;
+      if (core < .03) { if (d < .012) continue; h = Math.min(d * .55, .16) * smooth(half + .06, half + .2, s) * smooth(half + .52, half + .24, s) * smooth(.6, .25, af); if (thrown) { const b = -f * Math.sign(thrown); h = Math.max(h, Math.abs(thrown) * d * smooth(.4, .62, b) * smooth(1.2, .7, b) * smooth(half + .4, half, s)); } if (h < .004) continue; }
+      const t = this.tile(i >> 5, j >> 5, true), k = (j & 31) * TN + (i & 31), o = t.d[k];
+      if (core >= .03) { const n = d * core; if (n > o) t.d[k] = o < 0 ? o + (n - o) * .5 : n; t.c[k] = Math.max(t.c[k], 255 * mark * core); } else { if (o > .012 || -h > o) continue; t.d[k] = -h; t.c[k] = Math.max(t.c[k], 150 * mark); }
+      this.put(i, j, t, k);
+    }
+  }
+  center(x, z) {                              // okno przesuwa się z autem, dogrywane są tylko nowe kafle
+    const I = Math.floor(x / 4), J = Math.floor(z / 4); if (I === this.cx && J === this.cz) return; this.cx = I; this.cz = J;
+    for (let j = J - 4; j < J + 4; j++) for (let i = I - 4; i < I + 4; i++) {
+      const s = (j & 7) * 8 + (i & 7), k = this.key(i, j); if (this.slot[s] === k) continue; this.slot[s] = k; const t = this.tiles.get(k), bx = (i & 7) * 32, bz = (j & 7) * 32;
+      for (let b = 0; b < 32; b++) for (let a = 0; a < 32; a++) { const o = ((bz + b) * 256 + bx + a) * 2, q = b * 32 + a; this.tex[o] = t ? clamp(ZERO + t.d[q] * SCALE, 0, 255) : ZERO; this.tex[o + 1] = t ? t.c[q] : 0; } this.dirty = true;
+    }
+  }
+}
+
 export class Terrain {
   constructor() {
+    this.field = new Field();
     this.h = new Float32Array(V * V);
     this.w = new Uint8Array(V * V * 4);      // trawa, piasek, skała, błoto
     this.soft = new Uint8Array(V * V);       // 0 twardo, 255 grząskie bagno: jak głęboko zapadają się koła
@@ -117,7 +153,7 @@ export class Terrain {
       X[k * 4] = 255 * snow; X[k * 4 + 1] = 255 * smooth(4.3, 2.6, rd[k] + n * 1.5);
       // grząskość: kałuże błota na łąkach i w lesie do 60%, bagna do 100%; droga jest twarda
       const bog = b.marsh * smooth(-.12, .2, fbm(x * .02 + 31, z * .02 + 7, 3)) * smooth(3.4, 1.7, y + n) * (1 - rock) * (1 - sand), firm = smooth(5.5, 8.5, rd[k] + n * 1.5);
-      const so = clamp(Math.max(mud * smooth(.3, .8, mud) * .58, bog)) * firm; this.soft[k] = 255 * so;
+      const so = clamp(Math.max(mud * smooth(.3, .8, mud) * .58, bog)) * firm; this.soft[k] = 255 * Math.max(so, (sand * .22 + (1 - rock - mud - sand) * .065 + snow * .3) * smooth(3, 5, rd[k] + n));   // piasek i śnieg też się kopią, trawa tylko trochę
       if (bog > .25) { const m = Math.max(w[k * 4 + 3], 255 * smooth(.2, .5, bog) * firm); const q = (255 - m) / Math.max(1, 255 - w[k * 4 + 3]); w[k * 4] *= q; w[k * 4 + 1] *= q; w[k * 4 + 2] *= q; w[k * 4 + 3] = m; }
       X[k * 4 + 2] = 255 * clamp(.5 + ((l + r + u + d) / 4 - y) * .55); X[k * 4 + 3] = 255 * smooth(.5, .8, bog) * firm;
     }

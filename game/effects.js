@@ -20,11 +20,13 @@ export function dust(scene, max) {
   };
 }
 
-export function tracks(scene, t) {
+export function tracks(scene, t, dig) {
   const M = 340, W = 4, p = new Float32Array(M * W * 6), c = new Float32Array(M * W * 8), ix = [], S = [0, 1, 2, 3].map(() => ({ k: 0, x: 1e9, z: 0, on: false }));
   for (let w = 0; w < W; w++) for (let i = 0; i < M; i++) { const a = (w * M + i) * 2, b = (w * M + (i + 1) % M) * 2; ix.push(a, a + 1, b, a + 1, b + 1, b); }
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(p, 3)); g.setAttribute('color', new T.BufferAttribute(c, 4)); g.setIndex(ix);
   const m = new T.Mesh(g, new T.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3, side: T.DoubleSide })); m.frustumCulled = false; m.renderOrder = 1; scene.add(m);
+  // blisko auta ślady są wyżłobione w ziemi, płaskie wstążki widać dopiero dalej
+  m.material.onBeforeCompile = s => { s.uniforms.uPc = dig.uPc; s.uniforms.uPr = dig.uPr; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vQ;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvQ=position.xz;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vQ;uniform vec2 uPc;uniform float uPr;').replace('#include <color_fragment>', '#include <color_fragment>\nfloat md=max(abs(vQ.x-uPc.x),abs(vQ.y-uPc.y));diffuseColor.a*=smoothstep(uPr-1.4,uPr,md);'); };
   const A = [.2, .42, 0, .55, .4, .24, 0, .75];
   return (car, fx, fz) => {
     let ch = false;

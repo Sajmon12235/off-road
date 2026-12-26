@@ -1,7 +1,7 @@
 import * as T from 'three';
 import { Terrain, SURFACES, SURF, HALF, WATER, clamp, lerp } from './terrain.js';
 import { Car, CARS, PARTS, STOCK, fixTune, rating, rot, tuned } from './physics.js';
-import { TIMES, detailTexture, buildTerrain, buildPlants, buildGrass, buildWater, buildSky, see } from './world.js';
+import { TIMES, detailTexture, buildPatch, buildTerrain, buildPlants, buildGrass, buildWater, buildSky, see } from './world.js';
 import { dust, tracks, Sound } from './effects.js';
 import { buildRoom, loadParts } from './garage.js';
 import { MISSIONS, buildSites, placeSites } from './missions.js';
@@ -13,9 +13,9 @@ const canvas = $('c'), R = new T.WebGLRenderer({ canvas, antialias: true, powerP
 R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap; R.toneMapping = T.ACESFilmicToneMapping;
 let dpr = Math.min(devicePixelRatio || 1, touch ? 1.5 : 2);
 const QUAL = {
-  low:  { name: 'Niska',   dpr: .7,  shadow: 0,    grass: .15, view: 330, dust: .4 },
-  mid:  { name: 'Średnia', dpr: 1.2, shadow: 1024, grass: .5,  view: 560, dust: .65 },
-  high: { name: 'Wysoka',  dpr: 2,   shadow: 2048, grass: 1,   view: 900, dust: 1 },
+  low:  { name: 'Niska',   dpr: .7,  shadow: 0,    grass: .15, view: 330, dust: .4, dig: [96, .1875] },
+  mid:  { name: 'Średnia', dpr: 1.2, shadow: 1024, grass: .5,  view: 560, dust: .65, dig: [136, .125] },
+  high: { name: 'Wysoka',  dpr: 2,   shadow: 2048, grass: 1,   view: 900, dust: 1, dig: [184, .125] },
 };
 const scene = new T.Scene(), cam = new T.PerspectiveCamera(58, 1, .15, 1100), wait = () => new Promise(r => setTimeout(r));
 const load = (t) => { $('go').textContent = t; return wait(); };
@@ -70,12 +70,12 @@ async function loadCar(id, cb = () => {}) {
 // ---------- start ----------
 async function init(saved) {
   await load('Rzeźbienie terenu'); const ter = new Terrain().build(), det = detailTexture(); await load('Sadzenie lasu');
-  scene.add(buildTerrain(ter, det)); const ground = scene.children.at(-1), sites = placeSites(ter), plants = buildPlants(ter, scene, sites), grass = buildGrass(ter, scene, 5200), water = buildWater(scene), sky = buildSky(scene, R); sky.u.uD.value = det; await document.fonts?.load('800 54px "Saira Condensed"', 'Żółw').catch(() => {}); buildSites(sites, ter, scene, plants.solid);
+  scene.add(buildTerrain(ter, det)); const ground = scene.children.at(-1), patch = buildPatch(ter, det); scene.add(patch.mesh); const sites = placeSites(ter), plants = buildPlants(ter, scene, sites), grass = buildGrass(ter, scene, 5200), water = buildWater(scene), sky = buildSky(scene, R); sky.u.uD.value = det; await document.fonts?.load('800 54px "Saira Condensed"', 'Żółw').catch(() => {}); buildSites(sites, ter, scene, plants.solid);
   const wish = store.json('bezdroza-opcje').car, first = CARS[wish] ? wish : 'explorer';
   const rig = new T.Group(), models = {}, model = { root: rig, wheels: [], mats: [], id: null }; scene.add(rig);
   models[first] = loadCar(first, n => { $('go').textContent = `Auto ${(n / 1e6).toFixed(1)} MB`.replace('.', ','); }); const firstModel = await models[first]; await load('Rozgrzewanie silnika');
   const car = new Car(ter, first), road = ter.road, M = road.length; car.obst = plants.obst;
-  const parts = dust(scene, 460), trk = tracks(scene, ter), snd = new Sound();
+  const parts = dust(scene, 460), trk = tracks(scene, ter, patch.uniforms), snd = new Sound();
   const lamp = new T.SpotLight(0xfff0d0, 0, 120, .62, .6, 1.3), tail = new T.PointLight(0xff2a12, 0, 7, 1.6); lamp.target.position.set(0, -1.2, 16); model.root.add(lamp, lamp.target, tail);
   const glow = [.55, -.55].map(x => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), q = g.createRadialGradient(32, 32, 0, 32, 32, 32); q.addColorStop(0, 'rgba(255,248,225,1)'); q.addColorStop(.25, 'rgba(255,235,190,.55)'); q.addColorStop(1, 'rgba(255,220,160,0)'); g.fillStyle = q; g.fillRect(0, 0, 64, 64); const s = new T.Sprite(new T.SpriteMaterial({ map: new T.CanvasTexture(c), blending: T.AdditiveBlending, depthWrite: false, transparent: true })); s.scale.setScalar(.8); s.userData.side = Math.sign(x); s.visible = false; model.root.add(s); return s; });
 
@@ -128,10 +128,10 @@ async function init(saved) {
   const yawOf = () => { const f = rot(car.q, { x: 0, y: 0, z: 1 }); return Math.atan2(f.x, f.z); };
   const PLACES = [['Łąki', 0, 60], ['Pustynia', 350, 95], ['Góry', 235, -395], ['Las', -330, -330], ['Bagna', -300, 405]];
   const nearRoad = (x, z) => { let b = 0, d = 1e9; road.forEach((r, i) => { const e = Math.hypot(r.x - x, r.z - z); if (e < d) { d = e; b = i; } }); return b; };
-  function spawn(n) { const i = (nearRoad(PLACES[n][1], PLACES[n][2]) + M - 14) % M, a = road[i], b = road[(i + 3) % M]; car.place(a.x, a.z, Math.atan2(b.x - a.x, b.z - a.z)); st.m = null; st.done = []; st.seen = []; st.km = st.play = 0; dirt.value = .08; mark(); settle(); opt.yaw = yawOf() + Math.PI; }
+  function spawn(n) { ter.field.clear(); const i = (nearRoad(PLACES[n][1], PLACES[n][2]) + M - 14) % M, a = road[i], b = road[(i + 3) % M]; car.place(a.x, a.z, Math.atan2(b.x - a.x, b.z - a.z)); st.m = null; st.done = []; st.seen = []; st.km = st.play = 0; dirt.value = .08; mark(); settle(); opt.yaw = yawOf() + Math.PI; }
   function settle() { const k = inp.hand; inp.gas = inp.brake = inp.steer = 0; inp.hand = true; for (let i = 0; i < 90; i++) car.update(1 / 60, inp); inp.hand = k; snapCam(); }
   const state = () => ({ car: st.car, time: st.time, p: [car.p.x, car.p.z, yawOf()], m: st.m, done: st.done, seen: st.seen, d: dirt.value, km: st.km, play: st.play, low: car.low, lights: st.lights });
-  function restore(s) { useCar(s.car); car.place(s.p[0], s.p[1], s.p[2]); st.m = cleanM(s.m); st.done = (Array.isArray(s.done) ? s.done : []).filter(mission); st.seen = (Array.isArray(s.seen) ? s.seen : []).filter(x => sites[x]); dirt.value = +s.d || 0; st.km = +s.km || 0; st.play = +s.play || 0; car.low = !!s.low; $('bl').setAttribute('aria-pressed', car.low); setTime(s.time in TIMES ? s.time : 'sunset'); setLights(!!s.lights); mark(); settle(); opt.yaw = yawOf() + Math.PI; }
+  function restore(s) { ter.field.clear(); useCar(s.car); car.place(s.p[0], s.p[1], s.p[2]); st.m = cleanM(s.m); st.done = (Array.isArray(s.done) ? s.done : []).filter(mission); st.seen = (Array.isArray(s.seen) ? s.seen : []).filter(x => sites[x]); dirt.value = +s.d || 0; st.km = +s.km || 0; st.play = +s.play || 0; car.low = !!s.low; $('bl').setAttribute('aria-pressed', car.low); setTime(s.time in TIMES ? s.time : 'sunset'); setLights(!!s.lights); mark(); settle(); opt.yaw = yawOf() + Math.PI; }
   function shot() { try { cam.updateMatrixWorld(); R.render(view(), cam); const c = document.createElement('canvas'), s = canvas, w = Math.min(s.width, s.height * 1.6), h = w / 1.6; c.width = 192; c.height = 120; c.getContext('2d').drawImage(s, (s.width - w) / 2, (s.height - h) / 2, w, h, 0, 0, 192, 120); return c.toDataURL('image/jpeg', .72); } catch { return ''; } }
   function save(pic) { if (st.slot == null) return; lobby.put(st.slot, { ...state(), ts: Date.now(), ...(pic ? { pic: shot() } : {}) }); st.auto = 0; }
   function recover() {
@@ -181,11 +181,11 @@ async function init(saved) {
   function menu() { if (st.mode !== 'play') return; save(true); saveOpt(); st.mode = 'menu'; $('hud').hidden = true; for (const k in keys) keys[k] = 0; lobby.open(); snapCam(); }
   function back() { if (st.mode === 'play') { menu(); return true; } return lobby.back(); }
   function play() { st.mode = 'play'; $('hud').hidden = false; $('menu').hidden = true; try { snd.start(); } catch {} st.ox = st.oy = 0; snapCam(); canvas.focus({ preventScroll: true }); if (!st.m && !st.done.length) say('Jedź, gdzie chcesz. Strzałka wskazuje najbliższą misję', 3600); }
-  function setGfx(id) { const q = QUAL[opt.gfx = id]; sky.shadows(q.shadow); blob.visible = !q.shadow; plants.range(q.view); grass.amount(q.grass); dpr = id === 'low' ? q.dpr : Math.min(devicePixelRatio || 1, q.dpr); size(); saveOpt(); }
+  function setGfx(id) { const q = QUAL[opt.gfx = id]; sky.shadows(q.shadow); patch.detail(...q.dig); blob.visible = !q.shadow; plants.range(q.view); grass.amount(q.grass); dpr = id === 'low' ? q.dpr : Math.min(devicePixelRatio || 1, q.dpr); size(); saveOpt(); }
   $('bm').onclick = menu; $('bc').onclick = camNext; $('br').onclick = recover; $('bw').onclick = winch; $('bj').onclick = () => { menu(); lobby.go('missions'); }; $('take').onclick = () => { if (st.offer) { const id = st.offer; choose(id); advance(); } }; $('bl').onclick = () => setLow(!car.low);
   snd.on = opt.sound;
   const lobby = new Lobby({
-    missions: MISSIONS, sites, choose, progress: () => ({ done: st.done, m: st.m }), cars: CARS, parts: PARTS, tuneOf, tune, stats: (id, stock) => rating(tuned(id, stock ? STOCK : tuneOf(id))), garage(on) { if (on) { dirt.value = 0; needKit().catch(e => { console.error(e); lobby.fail('Nie udało się wczytać części. Sprawdź połączenie i spróbuj ponownie.'); }); if (!room) { room = buildRoom(R); if (kit) room.stack(kit.tire); } } (on ? room.scene : scene).add(rig); st.ox = st.oy = 0; shine(); snapCam(); }, swapCar, useCar, times: TIMES, places: PLACES.map(p => p[0]), touch, state: () => ({ car: st.car, time: st.time, lights: st.lights, sound: opt.sound, gfx: opt.gfx, slot: st.slot }),
+    missions: MISSIONS, sites, choose, progress: () => ({ done: st.done, m: st.m }), cars: CARS, parts: PARTS, tuneOf, tune, hp: id => tuned(id, tuneOf(id)).hp, stats: (id, stock) => rating(tuned(id, stock ? STOCK : tuneOf(id))), garage(on) { if (on) { dirt.value = 0; needKit().catch(e => { console.error(e); lobby.fail('Nie udało się wczytać części. Sprawdź połączenie i spróbuj ponownie.'); }); if (!room) { room = buildRoom(R); if (kit) room.stack(kit.tire); } } (on ? room.scene : scene).add(rig); st.ox = st.oy = 0; shine(); snapCam(); }, swapCar, useCar, times: TIMES, places: PLACES.map(p => p[0]), touch, state: () => ({ car: st.car, time: st.time, lights: st.lights, sound: opt.sound, gfx: opt.gfx, slot: st.slot }),
     setTime, setLights, setSound: v => { snd.on = opt.sound = v; saveOpt(); }, quals: QUAL, setGfx, spawn, restore, play,
     begin(slot) { ready.then(() => { if (st.mode === 'play') return; st.slot = slot; step(1 / 60); if (slot != null) save(true); play(); }); }, forget() { st.slot = null; },
   });
@@ -224,7 +224,7 @@ async function init(saved) {
   let hudT = 0;
   function hud(dt) {
     const g = goal(), M0 = st.m && mission(st.m.id); $('goal').hidden = !g; if (g) { const a = Math.atan2(g.x - cam.position.x, g.z - cam.position.z), cd = cam.getWorldDirection(tt), rel = Math.atan2(cd.x, cd.z) - a; $('arr').setAttribute('transform', `rotate(${rel * 57.2958})`); } if ((hudT += dt) < .08) return; hudT = 0;
-    $('v').textContent = Math.round(Math.abs(car.speed) * 3.6); const s = car.wheels.find(w => w.ground); $('inf').textContent = `${car.depth > .1 ? 'Woda' : s ? SURFACES[s.gy < -.05 ? 6 : s.surf].name : 'W powietrzu'}${car.sunk > .04 ? `, koła ${Math.round(car.sunk * 100)} cm w błocie` : `, bieg ${car.gear < 0 ? 'R' : car.gear}`}`; $('inf').classList.toggle('bad', car.sunk > .12);
+    $('v').textContent = Math.round(Math.abs(car.speed) * 3.6); const s = car.wheels.find(w => w.ground); $('inf').textContent = `${car.depth > .1 ? 'Woda' : s ? SURFACES[s.gy < -.05 ? 6 : s.surf].name : 'W powietrzu'}${car.sunk > .04 ? `, koła ${Math.round(car.sunk * 100)} cm w ziemi` : `, bieg ${car.gear < 0 ? 'R' : car.gear}`}`; $('inf').classList.toggle('bad', car.sunk > .12);
     if (g) { $('dist').textContent = `${Math.round(Math.hypot(g.x - car.p.x, g.z - car.p.z))} m`; $('lap').textContent = M0 ? `${g.name}\n${st.m.step < 0 ? 'start misji' : M0.limit ? fmt(Math.max(0, M0.limit - st.m.t)) : M0.steps.length > 1 ? `punkt ${st.m.step + 1} z ${M0.steps.length}` : M0.name}` : `Misja:\n${near().name}`; }
     const f = rot(car.q, { x: 0, y: 0, z: 1 }), l = rot(car.q, { x: 1, y: 0, z: 0 }), u = rot(car.q, { x: 0, y: 1, z: 0 }), P = Math.asin(clamp(f.y, -1, 1)) * 57.3, Q = Math.atan2(l.y, u.y) * 57.3; $('ts').setAttribute('transform', `rotate(${-P})`); $('tf').setAttribute('transform', `rotate(${Q})`); $('tp').textContent = Math.round(P) + '°'; $('tr').textContent = Math.round(Math.abs(Q)) + '°'; minimap();
   }
@@ -242,6 +242,8 @@ async function init(saved) {
     // zakopany: gaz wciśnięty, a auto stoi
     st.stuck = car.sunk > .06 && Math.abs(car.speed) < .45 && (inp.gas || inp.brake) && !car.winch ? st.stuck + dt : Math.max(0, st.stuck - dt * 2); if (st.stuck > 1.8) { st.stuck = -9; say(car.low ? 'Zakopany! Bujaj autem w przód i w tył albo użyj wyciągarki' : 'Zakopany! Włącz reduktor, bujaj autem albo użyj wyciągarki', 4200); }
     beam.material.uniforms.a.value = clamp((Math.hypot(beam.position.x - cam.position.x, beam.position.z - cam.position.z) - 24) / 30);   // z bliska zostaje tylko krąg przy ziemi
+    // za słaby na szosowym biegu
+    st.weak = !car.low && car.sunk < .12 && inp.gas && Math.abs(car.speed) < 1.1 && !car.winch ? (st.weak || 0) + dt : Math.min(0, (st.weak || 0) + dt); if (st.weak > 2.2) { st.weak = -25; say('Za słaby na ten podjazd. Włącz reduktor', 2600); }
     drawWinch(dt); const up = rot(car.q, { x: 0, y: 1, z: 0 }).y; st.flip = up < .35 && Math.abs(car.speed) < 2 ? st.flip + dt : 0; if (st.flip > 1.2) { say(touch ? 'Auto leży. Dotknij „Na koła”' : 'Auto leży. Naciśnij R'); st.flip = -2; }
     if (car.depth > .85) { st.wet = (st.wet || 0) + dt; if (st.wet > 1.6) { st.wet = 0; say('Silnik zalany'); recover(); } } else st.wet = 0;
   }
@@ -260,7 +262,7 @@ async function init(saved) {
     car.wheels.forEach((w, i) => { const y = bay ? car.s.REST : w.y, c = corners[i], g = c.arm.children[0], t = car.s.tune2; if (!t.susp || !g) return; const sg = Math.sign(w.x), x = w.x - sg * .06; c.hub.position.set(x, y, w.z); c.hub.rotation.y = i < 2 && !bay ? car.steer : 0; c.arm.position.set(x, car.s.REST, w.z); g.morphTargetInfluences[0] = y - car.s.REST; });
     if (model.id === st.car) car.wheels.forEach((w, i) => { const o = model.wheels[i]; o.visible = !(bay && !i && lobby.focus === 2 && car.s.tune2.susp); o.position.set(w.x, bay ? car.s.REST : lerp(o.position.y, w.y, .6), w.z); o.rotation.set(bay ? 0 : w.ang % 6.28318, i < 2 && !bay ? car.steer : 0, 0); });
     const f = rot(car.q, { x: 0, y: 0, z: 1 }); trk(car, f.x, f.z);
-    if (blob.visible && !bay) { ter.normal(car.p.x, car.p.z, blobN); const h = ter.height(car.p.x, car.p.z); blobF.set(f.x, f.y, f.z).cross(blobN).normalize(); blobM.makeBasis(blobF.clone().negate(), blobN, blobF.clone().negate().cross(blobN)); blob.quaternion.setFromRotationMatrix(blobM); blob.position.set(car.p.x, h + .05, car.p.z); blob.material.opacity = clamp(1.3 - (car.p.y - h) * .35); } parts.tick(dt); camera(dt); water.tick(st.clock); grass(tt.copy(m.position).lerp(cp, .3), st.clock); ground.userData.lod(m.position); plants.cull(cp); sky.follow(m.position, cam.position, st.clock); tail.color.setHex(0xff2a12); tail.intensity = inp.brake && run ? 3 : st.lights ? 1 : 0; snd.tick(car, Math.abs(car.speed), !run); if (run) hud(dt);
+    if (blob.visible && !bay) { ter.normal(car.p.x, car.p.z, blobN); const h = ter.height(car.p.x, car.p.z); blobF.set(f.x, f.y, f.z).cross(blobN).normalize(); blobM.makeBasis(blobF.clone().negate(), blobN, blobF.clone().negate().cross(blobN)); blob.quaternion.setFromRotationMatrix(blobM); blob.position.set(car.p.x, h + .05, car.p.z); blob.material.opacity = clamp(1.3 - (car.p.y - h) * .35); } parts.tick(dt); camera(dt); water.tick(st.clock); grass(tt.copy(m.position).lerp(cp, .3), st.clock); ground.userData.lod(car.p); patch.follow(car.p); plants.cull(cp); sky.follow(m.position, cam.position, st.clock); tail.color.setHex(0xff2a12); tail.intensity = inp.brake && run ? 3 : st.lights ? 1 : 0; snd.tick(car, Math.abs(car.speed), !run); if (run) hud(dt);
   }
   function size() { const w = innerWidth, h = innerHeight; R.setPixelRatio(dpr); R.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); parts.m.uniforms.uH.value = h * dpr; }
   car.use(first, tuneOf(first)); dress(firstModel); if (wantKit(first)) ready = kitP.catch(e => { console.error(e); });

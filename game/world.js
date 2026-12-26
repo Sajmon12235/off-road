@@ -1,7 +1,7 @@
 // Świat na ekranie: siatka terenu, roślinność, woda, niebo, światło.
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { N, STEP, HALF, V, WATER, SURF, clamp, smooth, lerp, rng, noise, fbm } from './terrain.js';
+import { CELL, N, STEP, HALF, V, WATER, SURF, clamp, smooth, lerp, rng, noise, fbm } from './terrain.js';
 
 const C = (r, g, b) => new T.Color(r, g, b);
 export const TIMES = {
@@ -25,16 +25,30 @@ function detailTexture() {                    // R trawa, G piasek, B skała, A 
   const t = new T.DataTexture(d, S, S, T.RGBAFormat); t.wrapS = t.wrapT = T.RepeatWrapping; t.magFilter = T.LinearFilter; t.minFilter = T.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.needsUpdate = true; return t;
 }
 
-function terrainMaterial(det) {
+// rozkopany grunt: dokładna łata siatki jedzie razem z autem, a zwykły teren ma w tym miejscu dziurę
+const DIG = { uF: { value: null }, uPc: { value: new T.Vector2(1e6, 1e6) }, uPr: { value: 1 }, uH: { value: null }, uWt: { value: null }, uXt: { value: null }, uNt: { value: null } };
+const PATCH_V = `
+uniform highp sampler2D uH;uniform sampler2D uWt,uXt,uNt,uF;uniform vec2 uPc;uniform float uPr;
+float hg(ivec2 i){return texelFetch(uH,clamp(i,ivec2(0),ivec2(${N})),0).r;}
+float baseH(vec2 p){vec2 g=(p+${HALF.toFixed(1)})/${STEP.toFixed(1)};ivec2 i=ivec2(floor(g));vec2 f=g-vec2(i);float a=hg(i),b=hg(i+ivec2(1,0)),c=hg(i+ivec2(0,1)),d=hg(i+ivec2(1,1));return f.x+f.y<=1.?a+(b-a)*f.x+(c-a)*f.y:d+(c-d)*(1.-f.x)+(b-d)*(1.-f.y);}
+`;
+function terrainMaterial(det, patch) {
   const m = new T.MeshStandardMaterial({ roughness: 1, metalness: 0 });
+  m.customProgramCacheKey = () => patch ? 'grunt-lata' : 'grunt';
   m.onBeforeCompile = s => {
-    s.uniforms.uD = { value: det };
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aW,aX;varying vec4 vW,vX;varying vec3 vP,vN3;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvW=aW;vX=aX;vP=(modelMatrix*vec4(position,1.)).xyz;vN3=normal;');
+    s.uniforms.uD = { value: det }; Object.assign(s.uniforms, DIG);
+    s.vertexShader = patch
+      ? s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec4 vW,vX;varying vec3 vP,vN3;' + PATCH_V)
+        .replace('#include <beginnormal_vertex>', 'vec2 pw=position.xz+uPc;vec2 uv0=((pw+' + HALF.toFixed(1) + ')/' + STEP.toFixed(1) + '+.5)/' + V.toFixed(1) + ';vec2 nn=texture2D(uNt,uv0).rg*2.-1.;vec3 objectNormal=normalize(vec3(nn.x,sqrt(max(.01,1.-dot(nn,nn))),nn.y));')
+        .replace('#include <begin_vertex>', `vec2 ed=abs(position.xz);float fade=smoothstep(uPr,uPr-1.4,max(ed.x,ed.y));
+float dp=(texture2D(uF,(pw/${CELL}+.5)/256.).r*255.-73.)/300.;vec3 transformed=vec3(pw.x,baseH(pw)-dp*fade,pw.y);vW=texture2D(uWt,uv0);vX=texture2D(uXt,uv0);vP=transformed;vN3=objectNormal;`)
+      : s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aW,aX;varying vec4 vW,vX;varying vec3 vP,vN3;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvW=aW;vX=aX;vP=(modelMatrix*vec4(position,1.)).xyz;vN3=normal;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-uniform sampler2D uD;varying vec4 vW,vX;varying vec3 vP,vN3;vec4 gW;float gS,gR,gWet;vec2 gUv;
+uniform sampler2D uD;varying vec4 vW,vX;varying vec3 vP,vN3;vec4 gW;float gS,gR,gWet;vec2 gUv;uniform vec2 uPc;uniform float uPr;${patch ? 'uniform sampler2D uF;vec2 fld(vec2 p){vec2 t=texture2D(uF,(p/' + CELL + '+.5)/256.).rg*255.;return vec2((t.x-73.)/300.,t.y/255.);}' : ''}
 float hgt(vec2 u){vec4 d=texture2D(uD,u);return dot(d*vec4(.55,.3,1.15,.7),gW)*(1.-gR*.65)*(1.-gS*.8);}`)
       .replace('#include <color_fragment>', `
+${patch ? '' : 'if(max(abs(vP.x-uPc.x),abs(vP.z-uPc.y))<uPr-.015)discard;'}
 vec3 an=abs(vN3);gUv=(an.y>.62?vP.xz:(an.x>an.z?vP.zy:vP.xy))/6.5;
 vec4 d1=texture2D(uD,gUv),d2=texture2D(uD,vP.zx/37.),d3=texture2D(uD,vP.xz/171.);
 vec4 w=max(vW,0.)*(.35+d1*1.1+(d2-.5)*.5);w=pow(w,vec4(2.2));w/=dot(w,vec4(1.))+1e-5;gW=w;
@@ -48,19 +62,36 @@ vec3 c=cg*w.x+cs*w.y+cr*w.z+cm*w.w;
 vec3 rd=mix(vec3(.27,.20,.13),vec3(.40,.315,.215),d1.b*.6+d2.a*.4);rd=mix(rd,rd*vec3(1.35,1.2,1.),vW.g);
 c=mix(c,rd,gR);c=mix(c,vec3(.80,.84,.90)*(.88+d1.g*.12),gS);
 float wet=smoothstep(.9,-.1,vP.y);gWet=max(wet,w.w*smoothstep(mix(.52,.7,vX.a),mix(.3,.45,vX.a),d1.a)*(1.-gR));c*=mix(1.,.45,wet);c*=ao;
+${patch ? `vec2 ed=abs(vP.xz-uPc);float fd=smoothstep(uPr,uPr-1.4,max(ed.x,ed.y));vec2 q=fld(vP.xz)*fd;float raw=max(w.y,gS);
+vec3 soil=mix(mix(vec3(.19,.128,.072),vec3(.155,.098,.052),w.w),c*mix(.8,.9,gS),raw);float turned=smoothstep(.1,.5,q.y)*(.75+.4*d1.a)*(1.-gR*.55)*(1.-w.z*.7);c=mix(c,soil*(.55+.8*d1.a),clamp(turned,0.,1.));
+float hole=clamp(q.x/.36,0.,1.);c*=1.-.62*smoothstep(0.,1.,hole)*(1.-raw*.4);c*=1.+clamp(-q.x*4.,0.,.4);gWet=max(gWet*(1.-turned*.4),w.w*smoothstep(.35,.85,hole+(1.-d1.a)*.25));` : ''}
 diffuseColor.rgb=c;`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(mix(.97,.6,gS),.16,gWet);')
       .replace('#include <normal_fragment_maps>', `
 {float e=1./256.;float dist=length(vViewPosition);float k=2.1*smoothstep(130.,12.,dist)*(1.-gWet*.8);
 if(k>.01){float h0=hgt(gUv);vec2 g=vec2(hgt(gUv+vec2(e,0.))-h0,hgt(gUv+vec2(0.,e))-h0)*k;
 vec3 a=abs(vN3);vec3 o=a.y>.62?vec3(g.x,0.,g.y):(a.x>a.z?vec3(0.,g.y,g.x):vec3(g.x,g.y,0.));
-normal=normalize(normal-(viewMatrix*vec4(o,0.)).xyz);}}`);
+normal=normalize(normal-(viewMatrix*vec4(o,0.)).xyz);}
+${patch ? `float e2=.1;vec2 ed=abs(vP.xz-uPc);float fd=smoothstep(uPr,uPr-1.4,max(ed.x,ed.y));vec2 gd=vec2(fld(vP.xz+vec2(e2,0.)).x-fld(vP.xz-vec2(e2,0.)).x,fld(vP.xz+vec2(0.,e2)).x-fld(vP.xz-vec2(0.,e2)).x)/(2.*e2)*fd;normal=normalize(normal+(viewMatrix*vec4(gd.x,0.,gd.y,0.)).xyz);` : ''}}`);
   };
   return m;
 }
 
+export function buildPatch(t, det) {
+  const tex = (d, f, ty, lin) => { const x = new T.DataTexture(d, V, V, f, ty); x.magFilter = x.minFilter = lin ? T.LinearFilter : T.NearestFilter; x.needsUpdate = true; return x; }, nm = new Uint8Array(V * V * 2), h = t.h;
+  for (let j = 0, k = 0; j < V; j++) for (let i = 0; i < V; i++, k++) { const nx = h[k - (i > 0)] - h[k + (i < N)], nz = h[k - (j > 0 ? V : 0)] - h[k + (j < N ? V : 0)], l = 1 / Math.hypot(nx, 2 * STEP, nz); nm[k * 2] = 127.5 + 127.5 * nx * l; nm[k * 2 + 1] = 127.5 + 127.5 * nz * l; }
+  DIG.uH.value = tex(h, T.RedFormat, T.FloatType); DIG.uWt.value = tex(t.w, T.RGBAFormat, T.UnsignedByteType, true); DIG.uXt.value = tex(t.x, T.RGBAFormat, T.UnsignedByteType, true); DIG.uNt.value = tex(nm, T.RGFormat, T.UnsignedByteType, true);
+  const F = new T.DataTexture(t.field.tex, 256, 256, T.RGFormat); F.magFilter = F.minFilter = T.LinearFilter; F.wrapS = F.wrapT = T.RepeatWrapping; DIG.uF.value = F;
+  const m = new T.Mesh(new T.BufferGeometry(), terrainMaterial(det, true)); m.frustumCulled = false; m.receiveShadow = true;
+  return {
+    mesh: m, uniforms: DIG,
+    detail(n, step) { const v = n + 1, p = new Float32Array(v * v * 3), ix = new Uint32Array(n * n * 6), r = n * step / 2; for (let j = 0, k = 0; j < v; j++) for (let i = 0; i < v; i++, k += 3) { p[k] = i * step - r; p[k + 2] = j * step - r; } for (let j = 0, k = 0; j < n; j++) for (let i = 0; i < n; i++) { const a = j * v + i, c = a + v; ix.set([a, c, a + 1, a + 1, c, c + 1], k); k += 6; } m.geometry.dispose(); m.geometry = new T.BufferGeometry(); m.geometry.setAttribute('position', new T.BufferAttribute(p, 3)); m.geometry.setIndex(new T.BufferAttribute(ix, 1)); DIG.uPr.value = r; },
+    follow(p) { t.field.center(p.x, p.z); const s = .5; DIG.uPc.value.set(Math.round(p.x / s) * s, Math.round(p.z / s) * s); if (t.field.dirty) { F.needsUpdate = true; t.field.dirty = false; } },
+  };
+}
+
 export function buildTerrain(t, det) {
-  const Q = 48, K = N / Q, g = new T.Group(), mat = terrainMaterial(det), q1 = Q + 1, ring = [];
+  const Q = 48, K = N / Q, g = new T.Group(), mat = terrainMaterial(det), shade = new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking }), q1 = Q + 1, ring = [];
   for (let i = 0; i < Q; i++) ring.push(i); for (let i = 0; i < Q; i++) ring.push(i * q1 + Q); for (let i = Q; i > 0; i--) ring.push(Q * q1 + i); for (let i = Q; i > 0; i--) ring.push(i * q1);
   const B = q1 * q1, nv = B + ring.length, idx = [1, 2, 4].map(s => {
     const a = []; for (let j = 0; j < Q; j += s) for (let i = 0; i < Q; i += s) { const p = j * q1 + i, b = p + s, c = p + s * q1, d = c + s; a.push(p, c, b, b, c, d); }
@@ -78,8 +109,9 @@ export function buildTerrain(t, det) {
     const A = { position: new T.BufferAttribute(P, 3), normal: new T.BufferAttribute(No, 4, true), aW: new T.BufferAttribute(W, 4, true), aX: new T.BufferAttribute(X, 4, true) };
     const L = idx.map(ix => { const b = new T.BufferGeometry(); for (const n in A) b.setAttribute(n, A[n]); b.setIndex(ix); return b; });
     L[0].computeBoundingSphere(); L[1].boundingSphere = L[2].boundingSphere = L[0].boundingSphere;
-    const m = new T.Mesh(L[0], mat); m.position.set(ox, 0, oz); m.receiveShadow = true; m.userData.L = L; m.updateMatrix(); m.matrixAutoUpdate = false; g.add(m);
+    const m = new T.Mesh(L[0], mat); m.customDepthMaterial = shade; m.position.set(ox, 0, oz); m.receiveShadow = true; m.userData.L = L; m.updateMatrix(); m.matrixAutoUpdate = false; g.add(m);
   }
+  shade.onBeforeCompile = s => { s.uniforms.uPc = DIG.uPc; s.uniforms.uPr = DIG.uPr; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vQ;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvQ=(modelMatrix*vec4(position,1.)).xz;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vQ;uniform vec2 uPc;uniform float uPr;').replace('#include <clipping_planes_fragment>', 'if(max(abs(vQ.x-uPc.x),abs(vQ.y-uPc.y))<uPr)discard;'); };
   g.userData.lod = p => { for (const m of g.children) { const d = Math.max(Math.abs(m.position.x - p.x), Math.abs(m.position.z - p.z)); m.geometry = m.userData.L[d < 95 ? 0 : d < 230 ? 1 : 2]; m.castShadow = d < 95; } };
   return g;
 }

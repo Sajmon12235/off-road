@@ -1,11 +1,11 @@
 {
- "build": 6,
- "version": "1.6",
+ "build": 7,
+ "version": "1.7",
  "minShell": 1,
  "notes": [
-  "Otwarty świat: 12 miejsc do odkrycia i 12 misji zamiast rajdu",
-  "Błoto i bagna, w których auto grzęźnie i się zakopuje",
-  "Wyciągarka, a reduktor i opony terenowe pomagają wyjechać"
+  "Koła naprawdę rozkopują teren: koleiny, dziury i wały ziemi zostają na mapie",
+  "Auto zapada się w wykopane dziury, także w piasku i śniegu",
+  "Słabsze i zróżnicowane silniki: od 75 do 199 KM"
  ],
  "files": [
   {
@@ -100,8 +100,8 @@
   },
   {
    "path": "effects.js",
-   "size": 6538,
-   "sha256": "eda6ca083e82b60280961343a276c4077ba766bd8038169e589187f20e9660a1"
+   "size": 7203,
+   "sha256": "f4e2bfb9e97742a94da03abcf9f4096b17ac6e478dfd384142b1626c0aaa8db8"
   },
   {
    "path": "garage.js",
@@ -115,13 +115,13 @@
   },
   {
    "path": "lobby.js",
-   "size": 15774,
-   "sha256": "176b35a0ac0617181938ca908208ff7c37a3eb1a34fc602d3537b45ce1e1fb41"
+   "size": 15818,
+   "sha256": "851d37ab609c95e9239e197e97987e1b2d591c21dce51218e04de3e00a700073"
   },
   {
    "path": "main.js",
-   "size": 41112,
-   "sha256": "359305c8efb0b3ac8a51779d2a2e119511d84bd9bb30f88071e780d79a19e30a"
+   "size": 41648,
+   "sha256": "1fde42c575207ce6e671ee3b42a9180d2edfefa797f062561a90805654e0a0b3"
   },
   {
    "path": "missions.js",
@@ -135,13 +135,13 @@
   },
   {
    "path": "physics.js",
-   "size": 17263,
-   "sha256": "2b7bdf1b27e55c9beb81718dfdfa1a34db31e3aec0f6bb259bbc3d65516e24e0"
+   "size": 18351,
+   "sha256": "ed474ef302332c2fc52ec8fe50cf185618c56317bea85c17280da0027ecbcf2f"
   },
   {
    "path": "terrain.js",
-   "size": 10299,
-   "sha256": "ca0aec33528ec2bc26da415f8d9a8ad1627db437bd825c00bf7cc268350ee13b"
+   "size": 14159,
+   "sha256": "54ad2800da14e2b9fb6c619f6665d5f1f6f61dbf8497db0935a7c1f799b035e1"
   },
   {
    "path": "u469.json",
@@ -230,8 +230,8 @@
   },
   {
    "path": "world.js",
-   "size": 24657,
-   "sha256": "6fb984a1b67abe623975041e975113fb45e075f73d3344c79433706622d55a18"
+   "size": 29859,
+   "sha256": "248fa7adcdc6edd2cbebfb00a1f8df9c109e257ddb5a780dbdd1125299e8e21b"
   },
   {
    "path": "wrangler.json",

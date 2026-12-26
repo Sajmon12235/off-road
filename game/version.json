@@ -1,11 +1,11 @@
 {
- "build": 14,
- "version": "2.4",
+ "build": 15,
+ "version": "2.5",
  "minShell": 1,
  "notes": [
-  "Odgłosy podłoża i opon wyłączone, można je przywrócić w Opcjach gry",
-  "Dźwięk silnika bez słyszalnego zapętlania",
-  "Przycisk świateł podczas jazdy"
+  "Koła naprawdę buksują w błocie i bagnie, także na reduktorze, i wyrzucają grudy",
+  "Małe ikony zamiast napisów przy napędzie, reduktorze i blokadach",
+  "Nowy schemat napędu: żółte włączone, szare wyłączone, czerwone buksujące"
  ],
  "files": [
   {
@@ -140,8 +140,8 @@
   },
   {
    "path": "index.html",
-   "size": 13221,
-   "sha256": "3167d3b143a736cd0705d4a89f71c1ca78bccd29ecf6bf73322fd731954de39f"
+   "size": 16408,
+   "sha256": "8d9bb7d9d9519d321cc1dace576925d3a4717734764441ce3de90e3c4ad61439"
   },
   {
    "path": "lobby.js",
@@ -150,8 +150,8 @@
   },
   {
    "path": "main.js",
-   "size": 49671,
-   "sha256": "a1be51a5c5abc769c96b9b8ebcd35f2f4de726b0c6620af3bc257f59d4d5336c"
+   "size": 51402,
+   "sha256": "9dd445083e55beeb0fe58995cc5ae8bbf8805579935dc0061ccc1718ee856a94"
   },
   {
    "path": "missions.js",
@@ -165,8 +165,8 @@
   },
   {
    "path": "physics.js",
-   "size": 19569,
-   "sha256": "7a7436100511fdf528eb8e4028841d97024d4f17275958c2eac4be1abdb45686"
+   "size": 20061,
+   "sha256": "d9c48309b45c53da78224087d76d5f13d773b38e6999b542ef812a60d2967177"
   },
   {
    "path": "roads.js",
@@ -270,8 +270,8 @@
   },
   {
    "path": "world.js",
-   "size": 30881,
-   "sha256": "3ceabec03088bd7906901a82683abb67fc204e1d2602fa70e7136fad345c9876"
+   "size": 30922,
+   "sha256": "e4733a1c5fa8f6a6c584848ab375b9fadf9d48a7b484a12d2889f411cb76ffbf"
   },
   {
    "path": "wrangler.json",

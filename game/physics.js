@@ -95,7 +95,7 @@ export class Car {
     // koleina: tam, gdzie auto już przejechało, błoto stawia mniejszy opór, więc bujanie w przód i w tył pomaga
     this.odo += sp * dt; if (this.sunk < .03) this.lo = this.hi = this.odo; const inRut = this.odo > this.lo && this.odo < this.hi;
     this.hi = Math.max(this.hi, this.odo); this.lo = Math.min(this.lo, this.odo); if (this.hi - this.lo > 2.2) { if (this.odo >= this.hi) this.lo = this.hi - 2.2; else if (this.odo <= this.lo) this.hi = this.lo + 2.2; }
-    const crawl = this.low && this.softAvg > .3 ? clamp((as + 1.15 - ws) / .5) : 1;          // reduktor w błocie nie pozwala kołom kopać
+    const crawl = this.low && this.softAvg > .3 ? clamp((as + 5.6 - ws) / 1.5) : 1;          // reduktor w błocie: koła mielą równo i powoli, bez wyrywania dziury
     let drive = crawl * thr * Math.min(this.low ? this.s.low : this.s.force, this.s.power / Math.max(ws, 1)) * clamp((lim - ws) / 2.5);
     // zawieszenie
     const W = this.wheels;
@@ -119,13 +119,13 @@ export class Car {
     // zapadanie kół
     let sum = 0, sof = 0, i4 = 0;
     for (const w of W) {
-      w.soft = w.ground ? t.softness(w.c.x, w.c.z) : 0; const Q = SURFACES[w.surf], deep = DEEP * w.soft, rest = deep * Q.rest * this.s.float, spin = Math.abs(w.om * R - sp);
+      w.soft = w.ground ? t.softness(w.c.x, w.c.z) : 0; const Q = SURFACES[w.surf], deep = DEEP * w.soft, rest = deep * Q.rest * this.s.float, spin = Math.abs(w.om * R - sp); w.shear = Q.mu < .65 && this.throttle > .05 ? clamp(w.soft * 2.4) : 0;   // błoto, bagno, śnieg i glina ścinają się pod oponą, więc koło buksuje już podczas jazdy
       if (w.ground) {
         const hole = t.field.depth(w.c.x, w.c.z);                       // koło wpada w to, co już jest wykopane
         if (w.sink < rest) w.sink = Math.min(rest, w.sink + (.22 + as * .12) * dt); else w.sink += (rest - w.sink) * Math.min(1, as * dt / 2.6);
         if (hole > w.sink && !this.winch) w.sink = Math.min(hole, w.sink + (.5 + as * .5) * dt);
         // buksowanie wyrzuca ziemię spod koła, a mocne pchanie bez ruchu ją ścina i też pogłębia dziurę
-        const push = w.surf === 7 && !this.low && as < .8 ? this.throttle * .5 : 0, dig = Math.max(clamp((spin - Q.slip) / 4) * Q.dig, push);
+        const push = w.surf === 7 && !this.low && as < .8 ? this.throttle * .5 : 0, dig = Math.max(clamp((spin - Q.slip - 3.5 * w.shear) / 4) * Q.dig * (this.low ? .06 : 1), push);
         if (dig > 0 && w.sink < deep) w.sink = Math.min(deep, w.sink + (.03 + deep) * .38 * dig * dt * (1.15 - w.sink / deep));
       } else w.sink *= 1 - Math.min(1, 2 * dt);
       if (this.winch && w.sink > rest) w.sink = Math.max(rest, w.sink - .055 * dt);      // lina powoli wyrywa koła z błota
@@ -150,7 +150,7 @@ export class Car {
         N = clamp(N, 0, 42000 * KM); w.load = N; this.force(w.r, v3(w.n.x * N, w.n.y * N, w.n.z * N), F, T);
         const a = dot(H, w.n); f = v3(H.x - w.n.x * a, H.y - w.n.y * a, H.z - w.n.z * a); const l = 1 / (Math.hypot(f.x, f.y, f.z) || 1); f.x *= l; f.y *= l; f.z *= l; s = cross(w.n, f);
         vf = dot(vel, f); vs = dot(vel, s); let mu = S.mu * (TM ? TM[w.surf] : 1); if (w.gy < WATER - .1) mu *= .75; if (inp.hand && i > 1) mu *= .8;
-        mu *= 1 - .3 * clamp(w.sink / R); grip = mu * N; dx = .12 + .09 * Math.abs(vf) + .23 * clamp(as); dy = .1 + .11 * Math.abs(vf) + .06 * clamp(as);
+        mu *= 1 - .3 * clamp(w.sink / R); grip = mu * N; dx = .12 + .09 * Math.abs(vf) + .23 * clamp(as); if (w.shear) { const e = Math.abs(w.om * R - vf), m = w.surf === 3 ? 2.8 : .8, d2 = dx * (1 + 45 * w.shear); dx = 1 / (1 / d2 + Math.max(0, 1 - m * w.shear / Math.max(e, .01)) / (dx * 2)); }   // najpierw ścina się błoto, dopiero potem bieżnik łapie dy = .1 + .11 * Math.abs(vf) + .06 * clamp(as);
         sx = (w.om * R - vf) / dx; sy = -vs / dy; const rho = Math.hypot(sx, sy) || 1e-6; w.slip = rho; k = grip * Math.tanh(rho) / rho * (1 - .14 * clamp((rho - 1.5) / 3));
       } else { w.slip = 0; }
       const cap = grip;

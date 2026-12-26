@@ -8,6 +8,7 @@ import { Sound, warm } from './sound.js';
 import { buildRoom, loadParts } from './garage.js';
 import { MISSIONS, buildLoot, buildSites, placeSites, scatter } from './missions.js';
 import { buildRoads } from './roads.js';
+import { buildProps, loadProps } from './props.js';
 import { Lobby, store } from './lobby.js';
 
 const $ = i => document.getElementById(i);
@@ -35,6 +36,7 @@ const LOOK = {
   j33p: { file: 'j33p.json', lamp: [.62, .32, 2.05], tail: [.5, -2.4], eye: [0, .95, .75] },
 };
 const tx = (u, srgb) => new T.TextureLoader().loadAsync(u).then(t => { t.flipY = false; t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 4; if (srgb) t.colorSpace = T.SRGBColorSpace; return t; });
+const propsReady = loadProps(tx); propsReady.catch(() => {});
 async function skin(n, light = 1) {
   const [map, mr, nm] = await Promise.all([tx(n + '_color.webp', true), tx(n + '_mr.webp'), tx(n + '_normal.webp')]);
   const mat = muddy(new T.MeshStandardMaterial({ map, roughnessMap: mr, metalnessMap: mr, metalness: 1, roughness: 1, normalMap: nm, normalScale: new T.Vector2(1, -1), alphaTest: .4, side: T.DoubleSide }));
@@ -74,7 +76,7 @@ async function loadCar(id, cb = () => {}) {
 // ---------- start ----------
 async function init(saved) {
   await load('Rzeźbienie terenu'); const ter = new Terrain().build(), det = detailTexture(); await load('Sadzenie lasu');
-  scene.add(buildTerrain(ter, det)); const ground = scene.children.at(-1), patch = buildPatch(ter, det); scene.add(patch.mesh); const sites = placeSites(ter), plants = buildPlants(ter, scene, sites), grass = buildGrass(ter, scene, 5200), water = buildWater(scene), sky = buildSky(scene, R); sky.u.uD.value = det; await document.fonts?.load('800 54px "Saira Condensed"', 'Żółw').catch(() => {}); buildSites(sites, ter, scene, plants.solid); buildRoads(ter, sites, scene, plants.solid);
+  scene.add(buildTerrain(ter, det)); const ground = scene.children.at(-1), patch = buildPatch(ter, det); scene.add(patch.mesh); const sites = placeSites(ter), plants = buildPlants(ter, scene, sites), grass = buildGrass(ter, scene, 5200), water = buildWater(scene), sky = buildSky(scene, R); sky.u.uD.value = det; await document.fonts?.load('800 54px "Saira Condensed"', 'Żółw').catch(() => {}); buildSites(sites, ter, scene, plants.solid); buildRoads(ter, sites, scene, plants.solid); const props = buildProps(ter, sites, scene, plants, await propsReady);
   const wish = store.json('bezdroza-opcje').car, first = CARS[wish] ? wish : 'explorer';
   const rig = new T.Group(), models = {}, model = { root: rig, wheels: [], mats: [], id: null }; scene.add(rig);
   models[first] = loadCar(first, n => { $('go').textContent = `Auto ${(n / 1e6).toFixed(1)} MB`.replace('.', ','); }); const [firstModel, under] = await Promise.all([models[first], loadAxles(muddy, tx)]); rig.add(under.group); await load('Rozgrzewanie silnika');
@@ -317,7 +319,7 @@ async function init(saved) {
   window.claude?.hot?.snapshot?.(() => ({ ...state(), slot: st.slot }));
   let last = 0, acc = 0, cnt = 0, slow = 0;
   const frame = n => { requestAnimationFrame(frame); if (window.game.hold) { last = n; return; } const dt = Math.min((n - last) / 1000, .05); last = n; if (dt <= 0 || document.hidden) return; step(dt); R.render(view(), cam); acc += dt; if (++cnt === 45) { const a = acc / 45; slow = a > .027 ? slow + 1 : 0; if (slow > 1 && dpr > .8 && opt.gfx === 'mid') { dpr = Math.max(.8, dpr * .85); size(); slow = 0; } acc = cnt = 0; } };
-  window.game = { st, car, step, R, scene, cam, keys, setTime, play, road, ter, model, recover, sites, choose, advance, winch, goal, snd, opt, lobby, back, leave, menu, save, spawn, drive, draw: () => R.render(view(), cam) }; step(1 / 60); R.render(scene, cam); requestAnimationFrame(frame);
+  window.game = { st, car, step, R, scene, cam, keys, setTime, play, road, ter, model, recover, props, sites, choose, advance, winch, goal, snd, opt, lobby, back, leave, menu, save, spawn, drive, draw: () => R.render(view(), cam) }; step(1 / 60); R.render(scene, cam); requestAnimationFrame(frame);
   document.addEventListener('visibilitychange', () => { if (document.hidden) { leave(); snd.c?.suspend(); } else snd.c?.resume(); });
   lobby.open(); window.BezdrozaApp?.ready(); warm(st.car, opt.ground);
 }

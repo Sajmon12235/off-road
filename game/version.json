@@ -1,11 +1,10 @@
 {
- "build": 20,
- "version": "3.0",
+ "build": 21,
+ "version": "3.1",
  "minShell": 1,
  "notes": [
-  "Zawieszenie w całości połączone: wahacze, amortyzatory, drążek kierowniczy i mocowania do ramy",
-  "Opony nie wchodzą już w asfalt",
-  "Twardsze zawieszenie, mniej przechyłów i nurkowania, pewniejsze prowadzenie"
+  "Stosy bali i desek w lasach i przy budynkach",
+  "Porzucone koła przy garażu, stacji, wrakach i drogach"
  ],
  "files": [
   {
@@ -124,6 +123,36 @@
    "sha256": "424c766548b5e904c12ce20f4f27b69606208b48fe58e3f0695d763adddffd95"
   },
   {
+   "path": "dek_bale.webp",
+   "size": 166408,
+   "sha256": "66846547e5a03318e473b7fa6f4dd1a99bb98782ab166bb266c93a2c9c745595"
+  },
+  {
+   "path": "dek_deski.webp",
+   "size": 203696,
+   "sha256": "059ce93e2aaa30d47d41fb48278c5071d95188a46f8ca0e14ad1e376e6d3896d"
+  },
+  {
+   "path": "dek_kolo.webp",
+   "size": 38334,
+   "sha256": "2092b02a3981d62fdbc44d7958d9120e4c8dd2270c1a202d0639da29747ca6c8"
+  },
+  {
+   "path": "dek_kolo_mr.webp",
+   "size": 6432,
+   "sha256": "4e6d8058e9ef552afea5a330bd7867dc2e93d8e11b4d335ff241b54a2a411712"
+  },
+  {
+   "path": "dek_kolo_n.webp",
+   "size": 29344,
+   "sha256": "c56167bc60192595151b9e343eaeee2f9114c3c7584dbcdd4825f77a7ac85255"
+  },
+  {
+   "path": "dekoracje.json",
+   "size": 1130889,
+   "sha256": "fae441233a8380e071dcb139ec0a2b6057abdf5560195ab512b27c447c74116f"
+  },
+  {
    "path": "diesel_off.mp3",
    "size": 109197,
    "sha256": "e77778fb9477b4814b17d267beb552db8806881553eff3e3d330862122880bf4"
@@ -160,13 +189,13 @@
   },
   {
    "path": "lobby.js",
-   "size": 16885,
-   "sha256": "031e784926d91781ef80b3215236602a51edafe4ee975989bc5d38e503253bb7"
+   "size": 17369,
+   "sha256": "2256e55c3482c50583396dc026fef7f96cb395125b5f1763914fc896d50527e4"
   },
   {
    "path": "main.js",
-   "size": 51132,
-   "sha256": "5bfc0af18ce5516e68a11addd7f8760a8452e0a9a0bdac5f6716c106826741ff"
+   "size": 51324,
+   "sha256": "00947108afd2319f96b4dae5d9d704df82e9fc0c63901d90da888bdc497c2550"
   },
   {
    "path": "missions.js",
@@ -329,6 +358,11 @@
    "sha256": "a4312d37cd761bf565f43f102f3798b368178c7aa1c5ab777aa3fb756516a442"
   },
   {
+   "path": "props.js",
+   "size": 5952,
+   "sha256": "2825899cf95cdbb1ba1ea1994533e9c74105924c60e707fb6dd7738557e22170"
+  },
+  {
    "path": "roads.js",
    "size": 7043,
    "sha256": "6874b8730304cfd6861b3346c50dbd75802beaa3f1d92087e27db4f43c8795bb"
@@ -445,8 +479,8 @@
   },
   {
    "path": "world.js",
-   "size": 30922,
-   "sha256": "e4733a1c5fa8f6a6c584848ab375b9fadf9d48a7b484a12d2889f411cb76ffbf"
+   "size": 30964,
+   "sha256": "58e740f016cf2a472e92c93d4229b6d5c7b3607467f5e521a1e7d22d31f47e35"
   }
  ]
 }

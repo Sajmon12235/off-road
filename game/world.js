@@ -201,9 +201,9 @@ export function buildPlants(t, scene, sites) {
     }
   }
   return {
-    solid,
+    solid, add: m => sec.push(m),
     range(v) { for (const m of sec) { const u = m.userData; u.far0 ??= u.far; u.far = Math.min(u.far0 === 900 ? v : u.far0 * Math.min(1, v / 560), u.far0); } },
-    cull(p) { for (const m of sec) { const s = m.boundingSphere; m.visible = Math.hypot(s.center.x - p.x, s.center.z - p.z) - s.radius < m.userData.far; } },
+    cull(p) { for (const m of sec) { const s = m.userData.ball || m.boundingSphere; m.visible = Math.hypot(s.center.x - p.x, s.center.z - p.z) - s.radius < m.userData.far; } },
     obst(x, z, fn) { const i = Math.floor((x + HALF) / 8), j = Math.floor((z + HALF) / 8); for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) { const l = grid.get(key(i + a, j + b)); if (l) for (const o of l) fn(o); } },
     clear(x, z) { let ok = true; this.obst(x, z, o => { if (Math.hypot(o.x - x, o.z - z) < o.r + 3) ok = false; }); return ok; },
   };

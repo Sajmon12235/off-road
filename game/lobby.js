@@ -18,6 +18,8 @@ const CREDITS = [
   ['Lada NIVA (1600)', 'https://sketchfab.com/3d-models/lada-niva-1600-2c50095886bd4b679f06b3d85225b999', 'zhe_kan', 'https://sketchfab.com/zhe_kan', 'CC BY 4.0', 'https://creativecommons.org/licenses/by/4.0/'],
   ['Military-J33P-III', 'https://sketchfab.com/3d-models/military-j33p-iii-8b0600622fa44ae28da0f8c03c7576a9', '-X-ScornGames', 'https://sketchfab.com/XX-XX', 'CC BY 4.0', 'https://creativecommons.org/licenses/by/4.0/'],
   ['My Suspension', 'https://sketchfab.com/3d-models/my-suspension-1869f20769984799b007e16e7416aa5c', 'DRIVER-FIRE', 'https://sketchfab.com/DRIVER-FIRE', 'CC BY 4.0', 'https://creativecommons.org/licenses/by/4.0/'],
+  ['Wood Pile Prop Shooting Game Lowpoly', 'https://sketchfab.com/3d-models/wood-pile-prop-shooting-game-lowpoly-04d22ab1931345b58768a365c568cb29', '00amza', 'https://sketchfab.com/00amza', 'CC BY 4.0', 'https://creativecommons.org/licenses/by/4.0/'],
+  ['Wheels YA-101 for GAZ-69', 'https://sketchfab.com/3d-models/wheels-ya-101-for-gaz-69-6ca384946eb14582bfb88c8dc935e4b3', 'dimal965', 'https://sketchfab.com/dimal965', 'CC BY 4.0', 'https://creativecommons.org/licenses/by/4.0/'],
   ['Driveshaft', 'https://sketchfab.com/3d-models/driveshaft-09b38796c78e49d6bbaf6b7fa63b856f', 'PolyPhantom', 'https://sketchfab.com/PolyPhantom', 'CC BY 4.0', 'https://creativecommons.org/licenses/by/4.0/'],
   ['Off-road Tires', 'https://sketchfab.com/3d-models/off-road-tires-187ec95da53843cb83b0412bcd97e836', 'ROY', 'https://sketchfab.com/roy.gearloft.in', 'CC BY 4.0', 'https://creativecommons.org/licenses/by/4.0/'],
   ['Dźwięki silników', 'https://elevenlabs.io', 'ElevenLabs', 'https://elevenlabs.io', 'warunki ElevenLabs', 'https://elevenlabs.io/terms-of-use'],

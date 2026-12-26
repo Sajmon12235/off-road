@@ -24,5 +24,7 @@ Zmiana samej aplikacji (`android/`) wymaga nowego APK: podnieś `SHELL` w `MainA
 
 - Model auta: "A Land Explorer (Free)" (https://sketchfab.com/3d-models/a-land-explorer-free-343551d39d87444997962ed73a924917), autor Danila Davydov (https://sketchfab.com/daniladavydov), licencja CC BY 4.0 (http://creativecommons.org/licenses/by/4.0/). Zmiany: oddzielone koła, zmniejszone tekstury i siatka.
 - Drugie auto: "U469" (https://sketchfab.com/3d-models/u469-b5a9f983a5a143f2a6994e083ef2b867), autor buh (https://sketchfab.com/buh-late), licencja CC BY 4.0. Zmiany: zmniejszone tekstury, inny format siatki (`tools/konwertuj_u469.py`).
+- "Land Rover Defender" (https://sketchfab.com/3d-models/land-rover-defender-7c482fc5dffa419888482d104e1621d2), autor zhe_kan (https://sketchfab.com/zhe_kan), licencja CC BY 4.0. Zmiany: mniej trójkątów, mniejsze tekstury, inna tablica rejestracyjna.
+- "2007 Jeep Wrangler Rubicon" (https://sketchfab.com/3d-models/2007-jeep-wrangler-rubicon-693abb51754b46e28edd06c2c9b6b861), autor Ddiaz Design (https://sketchfab.com/ddiaz-design), licencja **CC BY-NC-SA 4.0** (http://creativecommons.org/licenses/by-nc-sa/4.0/). Zmiany: mniej trójkątów, mniejsze tekstury. Pliki `game/wrangler*` są na tej samej licencji i **nie wolno ich używać komercyjnie**: przed zarabianiem na grze trzeba usunąć to auto.
 - three.js: MIT, `game/vendor/three-LICENSE.txt`.
 - Saira Condensed: OFL, `game/vendor/saira-LICENSE.txt`.

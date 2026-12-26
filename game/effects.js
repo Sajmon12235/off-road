@@ -29,7 +29,7 @@ export function tracks(scene, t) {
   return (car, fx, fz) => {
     let ch = false;
     car.wheels.forEach((w, i) => {
-      const s = S[i], x = w.c.x - w.n.x * .37, z = w.c.z - w.n.z * .37; if (Math.hypot(x - s.x, z - s.z) < .45) return; const jump = Math.hypot(x - s.x, z - s.z) > 3; s.x = x; s.z = z; ch = true;
+      const s = S[i], x = w.c.x - w.n.x * car.s.R, z = w.c.z - w.n.z * car.s.R; if (Math.hypot(x - s.x, z - s.z) < .45) return; const jump = Math.hypot(x - s.x, z - s.z) > 3; s.x = x; s.z = z; ch = true;
       const k = i * M + s.k, y = t.height(x, z) + .025, al = w.ground && !jump && y > .05 ? A[w.surf] : 0, H = .13;
       for (let e = 0; e < 2; e++) { const q = k * 2 + e, sg = e ? -H : H, X = x + fz * sg, Z = z - fx * sg; p.set([X, t.height(X, Z) + .03, Z], q * 3); c.set([.03, .02, .012, al], q * 4); c[(i * M + (s.k + 1) % M) * 8 + e * 4 + 3] = 0; }
       const n = (i * M + (s.k + 1) % M) * 6; p.set(p.subarray(k * 6, k * 6 + 6), n); s.k = (s.k + 1) % M; const f = (i * M + (s.k + 1) % M) * 8; c[f + 3] = c[f + 7] = 0;

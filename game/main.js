@@ -25,28 +25,44 @@ const dirt = { value: 0 };
 const LOOK = {
   explorer: { file: 'car.json', body: 'car', wheel: 'car', lamp: [.55, .22, 2.0], tail: [.5, -2.5], eye: [0, .98, .95] },
   u469: { file: 'u469.json', body: 'u469', wheel: 'u469w', light: 1.7, lamp: [.55, .3, 1.8], tail: [.35, -2.1], eye: [0, .95, .75] },
+  defender: { file: 'defender.json', lamp: [.58, .27, 1.8], tail: [.35, -2.3], eye: [0, .95, .65] },
+  wrangler: { file: 'wrangler.json', lamp: [.5, .33, 1.72], tail: [.35, -2.2], eye: [0, .95, .6] },
 };
 const tx = (u, srgb) => new T.TextureLoader().loadAsync(u).then(t => { t.flipY = false; t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 4; if (srgb) t.colorSpace = T.SRGBColorSpace; return t; });
 async function skin(n, light = 1) {
   const [map, mr, nm] = await Promise.all([tx(n + '_color.webp', true), tx(n + '_mr.webp'), tx(n + '_normal.webp')]);
-  const mat = new T.MeshStandardMaterial({ map, roughnessMap: mr, metalnessMap: mr, metalness: 1, roughness: 1, normalMap: nm, normalScale: new T.Vector2(1, -1), alphaTest: .4, side: T.DoubleSide });
+  const mat = muddy(new T.MeshStandardMaterial({ map, roughnessMap: mr, metalnessMap: mr, metalness: 1, roughness: 1, normalMap: nm, normalScale: new T.Vector2(1, -1), alphaTest: .4, side: T.DoubleSide }));
+  mat.color.setScalar(light); return mat;
+}
+function muddy(mat) {
   mat.onBeforeCompile = s => { s.uniforms.uM = dirt; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vO;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvO=position;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vO;uniform float uM;float mudK;').replace('#include <map_fragment>', '#include <map_fragment>\n{vec3 p=vO*7.;float n=sin(p.x*1.7+sin(p.z*2.3))*sin(p.y*2.1+sin(p.x*1.9))*sin(p.z*1.3+p.y)+.5*sin(p.x*6.1+p.y*3.)*sin(p.z*5.3-p.y*4.);mudK=smoothstep(-.25,.35,uM*1.7-vO.y*.95+n*.3-.35)*.88;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.13,.088,.052),mudK);}').replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor*=1.-mudK;roughnessFactor=mix(roughnessFactor,.85,mudK);'); };
-  mat.color.setScalar(light); return mat;
+  return mat;
+}
+// materiały opisane w pliku auta: tekstury, szyby i paleta jednolitych kolorów
+async function fromFile(d) {
+  if (d.glass) return new T.MeshPhysicalMaterial({ color: new T.Color(...d.rgb), roughness: .05, metalness: 0, transparent: true, opacity: d.opacity, side: T.DoubleSide });
+  if (d.palette) {
+    const strip = (f, srgb) => { const a = new Uint8Array(128).fill(255); d.palette.forEach((p, i) => a.set(f(p), i * 4)); const t = new T.DataTexture(a, 32, 1); if (srgb) t.colorSpace = T.SRGBColorSpace; t.needsUpdate = true; return t; }, c = new T.Color(), mr = strip(p => [0, p[4] * 255, p[3] * 255]);
+    return muddy(new T.MeshStandardMaterial({ map: strip(p => { c.setRGB(p[0], p[1], p[2]).convertLinearToSRGB(); return [c.r * 255, c.g * 255, c.b * 255]; }, true), roughnessMap: mr, metalnessMap: mr, roughness: 1, metalness: 1, side: T.DoubleSide }));
+  }
+  const [map, mr, nm] = await Promise.all([tx(d.color, true), d.mr ? tx(d.mr) : null, d.normal ? tx(d.normal) : null]);
+  return muddy(new T.MeshStandardMaterial({ map, roughnessMap: mr, metalnessMap: mr, metalness: d.metal, roughness: d.rough, normalMap: nm, normalScale: new T.Vector2(1, -1), alphaTest: .4, side: T.DoubleSide }));
 }
 async function loadCar(id, cb = () => {}) {
   const L = LOOK[id], COM = CARS[id].COM, two = L.wheel !== L.body;
-  const [file, mat, wmat] = await Promise.all([bytes(L.file, cb), skin(L.body, L.light), two ? skin(L.wheel, L.light) : null]);
+  const [file, mat, wmat] = await Promise.all([bytes(L.file, cb), L.body ? skin(L.body, L.light) : null, two ? skin(L.wheel, L.light) : null]);
   const J = JSON.parse(new TextDecoder().decode(file)), meta = J.parts, bin = Uint8Array.from(atob(J.bin), c => c.charCodeAt(0)).buffer;
-  const glass = new T.MeshPhysicalMaterial({ color: 0x10181a, roughness: .05, metalness: 0, transparent: true, opacity: .55, side: T.DoubleSide }), root = new T.Group(), wheels = [];
+  const own = J.mats ? await Promise.all(J.mats.map(fromFile)) : null;
+  const glass = new T.MeshPhysicalMaterial({ color: 0x10181a, roughness: .05, metalness: 0, transparent: true, opacity: .55, side: T.DoubleSide }), root = new T.Group(), wheels = [0, 1, 2, 3].map(() => { const g = new T.Group(); g.rotation.order = 'YXZ'; root.add(g); return g; });
   for (const h of meta) {
-    const g = new T.BufferGeometry(), P = new Float32Array(h.verts * 3), U = new Float32Array(h.verts * 2), q = new Uint16Array(bin, h.pos, h.verts * 4), u = new Uint16Array(bin, h.uv, h.verts * 2);
-    for (let i = 0; i < h.verts; i++) { for (let k = 0; k < 3; k++) P[i * 3 + k] = h.lo[k] + q[i * 4 + k] / 65535 * h.s; U[i * 2] = h.ulo[0] + u[i * 2] / 65535 * h.us; U[i * 2 + 1] = h.ulo[1] + u[i * 2 + 1] / 65535 * h.us; }
+    const g = new T.BufferGeometry(), P = new Float32Array(h.verts * 3), U = new Float32Array(h.verts * 2), q = new Uint16Array(bin, h.pos, h.verts * 4), u = h.uvf ? null : new Uint16Array(bin, h.uv, h.verts * 2); if (h.uvf) U.set(new Float32Array(bin, h.uv, h.verts * 2));
+    for (let i = 0; i < h.verts; i++) { for (let k = 0; k < 3; k++) P[i * 3 + k] = h.lo[k] + q[i * 4 + k] / 65535 * h.s; if (u) { U[i * 2] = h.ulo[0] + u[i * 2] / 65535 * h.us; U[i * 2 + 1] = h.ulo[1] + u[i * 2 + 1] / 65535 * h.us; } }
     g.setAttribute('position', new T.BufferAttribute(P, 3)); g.setAttribute('normal', new T.BufferAttribute(new Int8Array(bin, h.nor, h.verts * 4), 4, true)); g.setAttribute('uv', new T.BufferAttribute(U, 2)); g.setIndex(new T.BufferAttribute(h.big ? new Uint32Array(bin, h.idx, h.count) : new Uint16Array(bin, h.idx, h.count), 1));
-    const m = new T.Mesh(g, h.name === 'glass' ? glass : two && /^(w|spare)/.test(h.name) ? wmat : mat); m.castShadow = h.name !== 'glass'; m.receiveShadow = true; root.add(m);
-    if (h.name[0] === 'w') { m.rotation.order = 'YXZ'; wheels[['wFL', 'wFR', 'wRL', 'wRR'].indexOf(h.name)] = m; } else m.position.set(-COM.x, -COM.y, -COM.z);
+    const m = new T.Mesh(g, own ? own[h.mat] : h.name === 'glass' ? glass : two && /^(w|spare)/.test(h.name) ? wmat : mat); m.castShadow = !m.material.transparent; m.receiveShadow = true;
+    if (h.name[0] === 'w') wheels[['wFL', 'wFR', 'wRL', 'wRR'].indexOf(h.name)].add(m); else { m.position.set(-COM.x, -COM.y, -COM.z); root.add(m); }
   }
-  return { id, root, wheels, mats: [mat, wmat, glass].filter(Boolean) };
+  return { id, root, wheels, mats: own || [mat, wmat, glass].filter(Boolean) };
 }
 
 // ---------- start ----------

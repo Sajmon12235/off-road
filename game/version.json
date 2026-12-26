@@ -1,12 +1,10 @@
 {
- "build": 3,
- "version": "1.3",
+ "build": 4,
+ "version": "1.4",
  "minShell": 1,
  "notes": [
-  "Drugie auto: U469, lekkie i zwrotne",
-  "Wybór auta w nowej grze i w lobby",
-  "Grafika przeniesiona do Opcji gry",
-  "Mniejsze przyciski sterowania"
+  "Dwa nowe auta: Defender i Wrangler",
+  "Każde auto jeździ inaczej i ma własny rekord"
  ],
  "files": [
   {
@@ -30,9 +28,79 @@
    "sha256": "9d40eb5aa8bccba7c91dfafb696d2d4432565b28edca72d1fe24f199825ec468"
   },
   {
+   "path": "defender.json",
+   "size": 2833307,
+   "sha256": "b8978a6cd09a05de7d13e56db75c22d2597b4c464c3c1d3a17565e89922ab39d"
+  },
+  {
+   "path": "defender_10_color.webp",
+   "size": 90596,
+   "sha256": "5b034ff6d0be22251f14c0f16bd11312e33cb197ea6508e01f078fa615057e6f"
+  },
+  {
+   "path": "defender_14_color.webp",
+   "size": 13392,
+   "sha256": "32d9ace542a9150e51cfcdff8e7e48bd5f80c4d1d735c63a1c9c01a0e6a489ab"
+  },
+  {
+   "path": "defender_16_color.webp",
+   "size": 4848,
+   "sha256": "e9b64fe9686967010207248ed1a1e2e325570a1542bb5d96192c978ff3ba6221"
+  },
+  {
+   "path": "defender_16_mr.webp",
+   "size": 344,
+   "sha256": "7c55ab271eec5a1bdda7a53da215b4bdc718f78845e87c93fb19173207dda86c"
+  },
+  {
+   "path": "defender_16_normal.webp",
+   "size": 578,
+   "sha256": "9b5e04d40f553f0c5509a6c9b0cae9025641701c0ef4e2f3953cbf9112f7cc58"
+  },
+  {
+   "path": "defender_17_color.webp",
+   "size": 57626,
+   "sha256": "ad28e2d5eff6c548d5c0ce31792b798a2e303c1f46f518c5a7b5c9871f2ee704"
+  },
+  {
+   "path": "defender_20_color.webp",
+   "size": 2632,
+   "sha256": "63d966a153e16f85eae7322366e319fe618e3e2b19861a16a23a52f47f485abd"
+  },
+  {
+   "path": "defender_2_color.webp",
+   "size": 15062,
+   "sha256": "e44dfcad5c06f83cc31aa7cb1ec6d3df763a1e48865c88f9b73bed9cb6dc222c"
+  },
+  {
+   "path": "defender_3_color.webp",
+   "size": 102590,
+   "sha256": "7cfa4a0889f945badc1fb19ee534bd86e92f23d5aab26e1e53b553ceaaaa2fcd"
+  },
+  {
+   "path": "defender_3_normal.webp",
+   "size": 25784,
+   "sha256": "7f140c7a66ecb6743f7c1ef75c3bac10d6ac77acf4fd006b1792df07670ce038"
+  },
+  {
+   "path": "defender_4_color.webp",
+   "size": 4338,
+   "sha256": "b3f8f0c1ded39e85090699adf216785c74bef15cb2889960cb0632ae737dddec"
+  },
+  {
+   "path": "defender_4_mr.webp",
+   "size": 1204,
+   "sha256": "192c7638ea4d09d30366015c8ba64f2c7745758a6985e5825455bbad4556e89c"
+  },
+  {
+   "path": "defender_4_normal.webp",
+   "size": 16096,
+   "sha256": "424c766548b5e904c12ce20f4f27b69606208b48fe58e3f0695d763adddffd95"
+  },
+  {
    "path": "effects.js",
-   "size": 6520,
-   "sha256": "3510a41b48c62e15f96961efab0d323181913f3827cd4a2bfb19ce9fd5abcb55"
+   "size": 6528,
+   "sha256": "1b63443fc054736519e91ac5e2417ea6e844a9e6ed01fc1aeb617f659d5a8d69"
   },
   {
    "path": "index.html",
@@ -41,18 +109,18 @@
   },
   {
    "path": "lobby.js",
-   "size": 10977,
-   "sha256": "86bee5c480eec0094f59b9c4b058a5f766091da7f85ab588270ecfd85f93b69c"
+   "size": 11515,
+   "sha256": "7be2a5ae55642ce69bb1a00bf9d7da3e5cac5215a89f5c1f82704632254e627d"
   },
   {
    "path": "main.js",
-   "size": 30736,
-   "sha256": "974353bcc2c0396cf096695c3875dc1dbd8dbf9b0a7c84357a3911bcd04bb847"
+   "size": 32464,
+   "sha256": "3fbc73d2b73e0247b4a619e0f87021b58d17bf67ca2fca596b472db66c510cf8"
   },
   {
    "path": "physics.js",
-   "size": 11243,
-   "sha256": "8c3e0950043a2d7b0d03df76f826dad5d0f71c7a628193fd9b53e65b483a4826"
+   "size": 12255,
+   "sha256": "ba3ddf6c6f73e473bab42d516dfa2db980bf846873a026a0863f2777aff54509"
   },
   {
    "path": "terrain.js",
@@ -148,6 +216,51 @@
    "path": "world.js",
    "size": 24424,
    "sha256": "3bf2245a9c88c76e4d12aeeee3188dcbdda44f43a34264689dd4d1e5d7497812"
+  },
+  {
+   "path": "wrangler.json",
+   "size": 1008594,
+   "sha256": "04cb058417ca9574f7c195f3829b4dee361540fba8007eea639f68c005bbb11b"
+  },
+  {
+   "path": "wrangler_11_color.webp",
+   "size": 3414,
+   "sha256": "b29235bb5e1c369d7e173219954c1824ceaa3c7d2b936921f1173611f58c0744"
+  },
+  {
+   "path": "wrangler_12_color.webp",
+   "size": 2850,
+   "sha256": "18cf8851b04d33bd37d7bc65c8cb4e7845f4e42342a68d0c9c7e0f2dd103e30a"
+  },
+  {
+   "path": "wrangler_2_color.webp",
+   "size": 12060,
+   "sha256": "d009fb7808e511a4ee2dede4995f59dce753af3a965ca5908f0f96f10b42e5c5"
+  },
+  {
+   "path": "wrangler_3_color.webp",
+   "size": 13414,
+   "sha256": "c944042cae56074c63cc18e4633ef180cd6967210a101794a27bb08258666242"
+  },
+  {
+   "path": "wrangler_5_color.webp",
+   "size": 80,
+   "sha256": "592f40e443531aa16a45c0b90c47a614febe10fe968dea9fca99229ea4041c19"
+  },
+  {
+   "path": "wrangler_6_color.webp",
+   "size": 46990,
+   "sha256": "811519a0ddd018090b2549170d46e8c55cb36938b770cb2c856f86d1ad7855dd"
+  },
+  {
+   "path": "wrangler_8_color.webp",
+   "size": 15456,
+   "sha256": "ec673c48d42deec281001a5160e5460ba0f604d174fccdc55f5e7f3758c84d2f"
+  },
+  {
+   "path": "wrangler_9_color.webp",
+   "size": 46990,
+   "sha256": "811519a0ddd018090b2549170d46e8c55cb36938b770cb2c856f86d1ad7855dd"
   }
  ]
 }

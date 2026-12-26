@@ -10,6 +10,14 @@ const el = (tag, props = {}, ...kids) => { const e = document.createElement(tag)
 const row = (...k) => el('div', { className: 'row' }, ...k);
 const num = (v, d) => v.toFixed(d).replace('.', ',');
 
+// autorzy modeli: wymagane przez licencje, nie usuwać
+const CREDITS = [
+  ['A Land Explorer (Free)', 'https://sketchfab.com/3d-models/a-land-explorer-free-343551d39d87444997962ed73a924917', 'Danila Davydov', 'https://sketchfab.com/daniladavydov', 'CC BY 4.0', 'https://creativecommons.org/licenses/by/4.0/'],
+  ['U469', 'https://sketchfab.com/3d-models/u469-b5a9f983a5a143f2a6994e083ef2b867', 'buh', 'https://sketchfab.com/buh-late', 'CC BY 4.0', 'https://creativecommons.org/licenses/by/4.0/'],
+  ['Land Rover Defender', 'https://sketchfab.com/3d-models/land-rover-defender-7c482fc5dffa419888482d104e1621d2', 'zhe_kan', 'https://sketchfab.com/zhe_kan', 'CC BY 4.0', 'https://creativecommons.org/licenses/by/4.0/'],
+  ['2007 Jeep Wrangler Rubicon', 'https://sketchfab.com/3d-models/2007-jeep-wrangler-rubicon-693abb51754b46e28edd06c2c9b6b861', 'Ddiaz Design', 'https://sketchfab.com/ddiaz-design', 'CC BY-NC-SA 4.0', 'https://creativecommons.org/licenses/by-nc-sa/4.0/'],
+];
+
 export class Lobby {
   constructor(g) {
     this.g = g; this.view = 'main'; this.place = 0; this.ver = null; this.up = { s: 'idle' };
@@ -44,7 +52,7 @@ export class Lobby {
         el('button', { id: 'new', className: last ? 'big' : 'big red', textContent: 'Nowa gra', onclick: () => this.startNew() })),
       row(this.saves.length ? el('button', { id: 'saves', textContent: `Zapisy (${this.saves.length})`, onclick: () => this.go('list') }) : null, el('button', { id: 'car', textContent: 'Auto', onclick: () => this.go('garage') }), el('button', { id: 'opts', textContent: 'Opcje gry', onclick: () => this.go('options') }),
         app && el('button', { id: 'upd', className: this.newer() ? 'new' : '', textContent: 'Aktualizacja', onclick: () => { this.go('update'); if (this.up.s !== 'busy' && !this.newer()) this.check(); } })),
-      el('div', { id: 'cred' }, this.ver ? `Wersja ${this.ver.version}. ` : '', 'Modele aut: ', el('a', { href: 'https://sketchfab.com/3d-models/a-land-explorer-free-343551d39d87444997962ed73a924917', textContent: 'A Land Explorer (Free)' }), ', ', el('a', { href: 'https://sketchfab.com/daniladavydov', textContent: 'Danila Davydov' }), ', ', el('a', { href: 'https://creativecommons.org/licenses/by/4.0/', textContent: 'CC BY 4.0' }), '; ', el('a', { href: 'https://sketchfab.com/3d-models/u469-b5a9f983a5a143f2a6994e083ef2b867', textContent: 'U469' }), ', ', el('a', { href: 'https://sketchfab.com/buh-late', textContent: 'buh' }), ', ', el('a', { href: 'https://creativecommons.org/licenses/by/4.0/', textContent: 'CC BY 4.0' }), '. Zoptymalizowane na potrzeby gry.'),
+      el('div', { id: 'cred' }, this.ver ? `Wersja ${this.ver.version}. ` : '', 'Modele aut: ', ...CREDITS.flatMap(([t, u, a, au, lic, lu], i) => [i ? '; ' : '', el('a', { href: u, textContent: t }), ', ', el('a', { href: au, textContent: a }), ', ', el('a', { href: lu, textContent: lic })]), '. Zoptymalizowane na potrzeby gry.'),
     ];
   }
   // ---------- auta ----------

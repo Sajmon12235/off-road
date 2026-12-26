@@ -1,6 +1,6 @@
 // Otwarty świat: miejsca na mapie, ich budowle i misje.
 import * as T from 'three';
-import { HALF, rng } from './terrain.js';
+import { HALF, SPOTS, rng } from './terrain.js';
 
 // miejsce: [id, nazwa, x, z, budowla, czy ma stać w bagnie]
 const SITES = [
@@ -16,13 +16,13 @@ export const MISSIONS = [
   { id: 'wrak', name: 'Ślady w wydmach', from: 'oaza', steps: ['wrak', 'oaza'], text: 'Odszukaj stary wrak i wróć po własnych śladach.' },
   { id: 'bagno', name: 'Droga przez bagno', from: 'przystan', steps: ['chata'], text: 'Dotrzyj do chaty na bagnach. Grząsko!' },
   { id: 'ciezarowka', name: 'Zatopiona ciężarówka', from: 'chata', steps: ['ciezarowka', 'chata'], text: 'Dojedź do ciężarówki w samym środku bagna i wróć z ładunkiem.' },
-  { id: 'lekarstwa', name: 'Lekarstwa na czas', from: 'oboz', steps: ['schronisko'], limit: 200, text: 'Zawieź lekarstwa do schroniska, zanim minie czas.' },
+  { id: 'lekarstwa', name: 'Lekarstwa na czas', from: 'oboz', steps: ['schronisko'], limit: 150, text: 'Zawieź lekarstwa do schroniska, zanim minie czas.' },
   { id: 'maszt', name: 'Awaria masztu', from: 'schronisko', steps: ['maszt', 'schronisko'], text: 'Dojedź pod maszt między skałami i wróć do schroniska.' },
   { id: 'kamien', name: 'Dostawa kamienia', from: 'kamieniolom', steps: ['oaza', 'biwak'], text: 'Rozwieź ładunek z gór na pustynię i na biwak.' },
-  { id: 'biwak', name: 'Kolacja na biwaku', from: 'lesniczowka', steps: ['oboz', 'biwak'], limit: 300, text: 'Ciepła kolacja nie poczeka. Jedź przez całą mapę.' },
+  { id: 'biwak', name: 'Kolacja na biwaku', from: 'lesniczowka', steps: ['oboz', 'biwak'], limit: 220, text: 'Ciepła kolacja nie poczeka. Jedź przez całą mapę.' },
   { id: 'blotny', name: 'Błotny kurier', from: 'biwak', steps: ['ciezarowka', 'chata', 'lesniczowka'], text: 'Trzy przystanki, dwa razy przez bagno.' },
   { id: 'wielka', name: 'Wielka wyprawa', from: 'oboz', steps: ['oaza', 'kamieniolom', 'schronisko', 'lesniczowka', 'chata', 'oboz'], text: 'Objedź cały świat i wróć do obozu.' },
-  { id: 'paliwo', name: 'Paliwo dla lądowiska', from: 'stacja', steps: ['lotnisko'], limit: 120, text: 'Samolot czeka z pustym bakiem. Dowieź kanistry na czas.' },
+  { id: 'paliwo', name: 'Paliwo dla lądowiska', from: 'stacja', steps: ['lotnisko'], limit: 60, text: 'Samolot czeka z pustym bakiem. Dowieź kanistry na czas.' },
   { id: 'jajka', name: 'Skrzynka jajek', from: 'farma', steps: ['oboz'], fragile: 2.6, text: 'Kruchy ładunek: bez uderzeń, wywrotek i twardych lądowań.' },
   { id: 'szyby', name: 'Szyby do schroniska', from: 'cegielnia', steps: ['schronisko'], fragile: 2.2, text: 'Długa droga w góry z szybami na pace. Jedź delikatnie.' },
   { id: 'zrzut', name: 'Zrzut na pustyni', from: 'lotnisko', steps: [{ collect: 'skrzynki', n: 5, at: 'wrak', r: 110 }, 'oaza'], text: 'Samolot zgubił ładunek nad wydmami. Zbierz skrzynki i zawieź je do oazy.' },
@@ -31,7 +31,7 @@ export const MISSIONS = [
   { id: 'opony', name: 'Test opon', from: 'stacja', steps: [{ ground: [1, 3, 7], m: 60 }, 'stacja'], text: 'Sprawdź opony: po 60 metrów piasku, błota i bagna. Weź wyciągarkę.' },
   { id: 'cegly', name: 'Transport cegieł', from: 'cegielnia', steps: ['farma', 'mysliwi'], text: 'Śliska glina i ciężki ładunek. Dwa przystanki.' },
   { id: 'krowy', name: 'Zgubione stado', from: 'farma', steps: [{ collect: 'krowy', n: 4, at: 'przystan', r: 130 }, 'farma'], text: 'Krowy rozeszły się po łąkach nad jeziorem. Podjedź do każdej, a wróci do domu.' },
-  { id: 'zwir', name: 'Żwir na drogę', from: 'zwirownia', steps: ['lotnisko', 'stacja', 'farma'], limit: 240, text: 'Trzy dostawy, jeden zegar.' },
+  { id: 'zwir', name: 'Żwir na drogę', from: 'zwirownia', steps: ['lotnisko', 'stacja', 'farma'], limit: 170, text: 'Trzy dostawy, jeden zegar.' },
   { id: 'poszukiwania', name: 'Zaginiony turysta', from: 'mysliwi', steps: [{ collect: 'ślady', n: 4, at: 'chata', r: 120, order: true }, 'ciezarowka', 'schronisko'], text: 'Idź po śladach przez bagna, znajdź turystę i zawieź go w góry.' },
   { id: 'nocna', name: 'Nocny patrol', from: 'mysliwi', steps: ['cegielnia', 'zwirownia', 'lesniczowka', 'mysliwi'], night: true, text: 'Objazd zachodniej części po ciemku. Gra zapali światła.' },
 ];
@@ -44,9 +44,10 @@ export function scatter(t, clear, s, st, seed) {   // stałe, losowo rozrzucone 
 export function placeSites(t) {               // równe, suche i dostępne miejsce najbliżej zaplanowanego
   const n = {}, out = {}, C = 4.8, K = Math.floor(HALF * 2 / C), ok = new Uint8Array(K * K), q = []; reach = { ok, C, K }; const P = i => i * C - HALF;
   // zalewanie od drogi: dokąd da się dojechać podjazdami do 24 stopni
-  for (const r of t.road) { const k = Math.round((r.z + HALF) / C) * K + Math.round((r.x + HALF) / C); if (!ok[k]) { ok[k] = 1; q.push(k); } }
+  for (const w of t.ways) for (const r of w.pts) { if (Math.abs(r.x) > HALF - 20 || Math.abs(r.z) > HALF - 20) continue; const k = Math.round((r.z + HALF) / C) * K + Math.round((r.x + HALF) / C); if (!ok[k]) { ok[k] = 1; q.push(k); } }
   while (q.length) { const k = q.pop(), i = k % K, j = k / K | 0, h = t.height(P(i), P(j)); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const I = i + a, J = j + b, m = J * K + I; if (I < 0 || J < 0 || I >= K || J >= K || ok[m]) continue; const y = t.height(P(I), P(J)); if (Math.abs(y - h) < C * .44 && y > -.35) { ok[m] = 1; q.push(m); } } }
   for (const [id, name, x0, z0, kind, wet] of SITES) {
+    if (SPOTS[id]) { const [x, z] = SPOTS[id]; out[id] = { id, name, kind, x, z, y: t.height(x, z) }; continue; }
     let best = null, bs = 1e9;
     for (let r = 0; r < 95; r += 4) for (let a = 0; a < 6.28; a += r ? Math.min(1, 5 / r) : 7) {
       const x = x0 + Math.cos(a) * r, z = z0 + Math.sin(a) * r; if (Math.abs(x) > HALF - 95 || Math.abs(z) > HALF - 95) continue;

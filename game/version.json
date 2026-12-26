@@ -1,11 +1,11 @@
 {
- "build": 8,
- "version": "1.8",
+ "build": 9,
+ "version": "1.9",
  "minShell": 1,
  "notes": [
-  "Bardziej płaski teren, łatwiejszy do jazdy",
-  "Cztery nowe podłoża: glina, żwir, sucha ziemia i ściółka leśna",
-  "Sześć nowych miejsc i dwanaście nowych misji: zbieranie, kruchy ładunek, próby podłoża i nocny patrol"
+  "Asfalt przez środek mapy, a od niego zjazdy z drogowskazami do każdego miejsca",
+  "Każde podłoże zapada się inaczej: na trawie, żwirze i suchej ziemi auto już się samo nie zakopuje",
+  "Naprawdę grząsko jest tylko w bagnie i mokrym błocie"
  ],
  "files": [
   {
@@ -100,8 +100,8 @@
   },
   {
    "path": "effects.js",
-   "size": 7242,
-   "sha256": "5e950aacf137f6b6e5fe9d22e1fb68c20d3e9e64cf63c8dc369e7697ed1981f4"
+   "size": 7252,
+   "sha256": "77ef88308b824e0b9b8e3ef3a3b5cb48b1a0110925cd53e7aa1c76f9276c5178"
   },
   {
    "path": "garage.js",
@@ -120,13 +120,13 @@
   },
   {
    "path": "main.js",
-   "size": 45308,
-   "sha256": "21480200d862a18fe9ecb5e5ed698ffdeabde553636518f8e812a46bd2d3b272"
+   "size": 45857,
+   "sha256": "4642f96c69483831b217d145dddc63e94d085b43fda062eb531ea505653f6571"
   },
   {
    "path": "missions.js",
-   "size": 21747,
-   "sha256": "9d90a569b1f1206e5a4be3357ccdf0be57b3946b62089dcad6fd4a07c10c2df8"
+   "size": 21960,
+   "sha256": "e8cfbe5bdb9f686628d6ca3f88f549d86fc45d789e57888d5200f4a5c0a27a5f"
   },
   {
    "path": "parts.json",
@@ -135,13 +135,18 @@
   },
   {
    "path": "physics.js",
-   "size": 18500,
-   "sha256": "7c3394293f930636f2b7c226c7b9dcf2ffbab22ee22c47f839f7dbb2175e1878"
+   "size": 18568,
+   "sha256": "5a220badb617736fce518a872ff4245dc3170df669253608ac431c26ab26b74b"
+  },
+  {
+   "path": "roads.js",
+   "size": 7043,
+   "sha256": "6874b8730304cfd6861b3346c50dbd75802beaa3f1d92087e27db4f43c8795bb"
   },
   {
    "path": "terrain.js",
-   "size": 15809,
-   "sha256": "1afad243f13f8ec706b26ad79171a1168054e96561a8f324de74e584ea5efced"
+   "size": 22927,
+   "sha256": "195b934277d150b12279b5a8ded0a4048c6eb64350731227eac266650bcef175"
   },
   {
    "path": "u469.json",

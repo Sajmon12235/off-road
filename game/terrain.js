@@ -1,20 +1,25 @@
 // Teren: wysokości, rodzaje nawierzchni i droga. Czysta logika, bez grafiki.
 export const N = 768, STEP = 1.6, HALF = N * STEP / 2, V = N + 1, WATER = 0;
-export const SURF = { grass: 0, sand: 1, rock: 2, mud: 3, snow: 4, road: 5, water: 6, bog: 7, clay: 8, gravel: 9, dry: 10, forest: 11 };
+export const SURF = { grass: 0, sand: 1, rock: 2, mud: 3, snow: 4, road: 5, water: 6, bog: 7, clay: 8, gravel: 9, dry: 10, forest: 11, asphalt: 12 };
+// mu: przyczepność, roll: opór toczenia. Zapadanie: deep: najgłębsza dziura (m), rest: jaka jej część powstaje pod samym ciężarem,
+// dig: jak szybko kopie buksujące koło, slip: od jakiego poślizgu (m/s), res: jak mocno wykopana ziemia trzyma koło
+const S = (name, mu, roll, bump, dust, dustAmt, deep = 0, rest = 0, dig = 0, slip = 9, res = 0) => ({ name, mu, roll, bump, dust, dustAmt, deep, rest, dig, slip, res });
 export const SURFACES = [
-  { name: 'Trawa',  mu: .92, roll: .035, bump: .035, dust: [.42, .38, .24], dustAmt: .25 },
-  { name: 'Piasek', mu: .68, roll: .04, bump: .03,  dust: [.86, .68, .44], dustAmt: 1 },
-  { name: 'Skała',  mu: 1.05, roll: .02, bump: .06,  dust: [.55, .52, .48], dustAmt: .25 },
-  { name: 'Błoto',  mu: .55, roll: .12,  bump: .05,  dust: [.2, .14, .09],  dustAmt: .8 },
-  { name: 'Śnieg',  mu: .42, roll: .035, bump: .02,  dust: [.95, .97, 1],   dustAmt: .9 },
-  { name: 'Szuter', mu: .95, roll: .018, bump: .012, dust: [.68, .56, .42], dustAmt: .42 },
-  { name: 'Woda',   mu: .55, roll: .08,  bump: .03,  dust: [.75, .85, .9],  dustAmt: 1 },
-  { name: 'Bagno',  mu: .5,  roll: .1,   bump: .03,  dust: [.13, .1, .055], dustAmt: 1 },
-  { name: 'Glina',  mu: .6,  roll: .035, bump: .03,  dust: [.55, .3, .18], dustAmt: .5 },
-  { name: 'Żwir',   mu: .78, roll: .032, bump: .045, dust: [.6, .58, .54], dustAmt: .5 },
-  { name: 'Sucha ziemia', mu: .96, roll: .018, bump: .02, dust: [.74, .6, .42], dustAmt: .9 },
-  { name: 'Ściółka leśna', mu: .76, roll: .04, bump: .04, dust: [.3, .22, .13], dustAmt: .25 },
+  S('Trawa',  .92, .03,  .03,  [.42, .38, .24], .25, .035, .15, .25, 2.5, .3),
+  S('Piasek', .7,  .04,  .03,  [.86, .68, .44], 1,   .17,  .16, .7,  1.8, .65),
+  S('Skała',  1.05, .02, .06,  [.55, .52, .48], .25),
+  S('Błoto',  .56, .05,  .05,  [.2, .14, .09],  .8,  .3,   .22, .6,  1.6, .8),
+  S('Śnieg',  .42, .035, .02,  [.95, .97, 1],   .9,  .2,   .4,  .8,  1.5, .45),
+  S('Szuter', .95, .018, .012, [.68, .56, .42], .42, .012, .1,  .3,  3,   0),
+  S('Woda',   .55, .08,  .03,  [.75, .85, .9],  1,   .3,   .22, .6,  1.6, .8),
+  S('Bagno',  .5,  .06,  .03,  [.13, .1, .055], 1,   .56,  .36, 1,   .9,  1),
+  S('Glina',  .6,  .035, .03,  [.55, .3, .18],  .5,  .09,  .14, .4,  2,   .7),
+  S('Żwir',   .78, .032, .045, [.6, .58, .54],  .5,  .055, .1,  .8,  2,   .3),
+  S('Sucha ziemia', .96, .018, .02, [.74, .6, .42], .9, .014, .1, .2, 3, 0),
+  S('Ściółka leśna', .76, .04, .04, [.3, .22, .13], .25, .05, .2, .4, 2, .4),
+  S('Asfalt', 1.08, .012, .002, [.5, .5, .5],   .04),
 ];
+export const DEEP = .56;
 export const clamp = (x, a = 0, b = 1) => x < a ? a : x > b ? b : x;
 export const smooth = (a, b, x) => { x = clamp((x - a) / (b - a)); return x * x * (3 - 2 * x); };
 export const lerp = (a, b, t) => a + (b - a) * t;
@@ -70,6 +75,10 @@ export class Field {
   }
 }
 
+// asfalt przez środek mapy, z zachodu na wschód
+const ASPHALT = [[-640, -20], [-520, -45], [-400, -10], [-300, -45], [-190, -85], [-70, -80], [30, -50], [110, -45], [190, -12], [290, -5], [390, 50], [500, 60], [640, 25]];
+// miejsca misji, wyznaczone skryptem tools/miejsca.mjs na równym terenie
+export const SPOTS = { oboz: [31, 16], wieza: [170, 150], przystan: [-87, 79], oaza: [430, 173], wrak: [322, -60], schronisko: [173, -512], maszt: [-19, -515], kamieniolom: [352, -438], lesniczowka: [-379, -275], chata: [-406, 351], ciezarowka: [-201, 330, 1], biwak: [327, 397], farma: [61, 296], stacja: [215, 25], lotnisko: [120, -130], cegielnia: [-230, -137], zwirownia: [-232, -307], mysliwi: [-446, 72] };
 export class Terrain {
   constructor() {
     this.field = new Field();
@@ -107,41 +116,69 @@ export class Terrain {
     const lake = Math.hypot((x + 150) / 1.25, z - 20 + 0) + noise(x * .025, z * .025) * 16;
     h = lerp(-4.5, h, smooth(28, 78, lake));
     const e = Math.max(Math.abs(x), Math.abs(z)) + noise(x * .02, z * .02) * 18;
-    h += smooth(HALF - 105, HALF - 5, e) * (52 + 24 * noise(x * .013, z * .013));
+    h += smooth(HALF - 105, HALF - 5, e) * smooth(32, 105, Math.abs(z - (x < 0 ? -30 : 45))) * (52 + 24 * noise(x * .013, z * .013));
     return h;
   }
   build() {
     const { h } = this;
     for (let j = 0, k = 0; j < V; j++) for (let i = 0; i < V; i++, k++) h[k] = this.raw(i * STEP - HALF, j * STEP - HALF);
-    this.makeRoad(); this.paint(); return this;
+    this.makeRoads(); this.paint(); return this;
   }
-  makeRoad() {
-    const P = LOOP, n = P.length, pts = [];
-    const cr = (a, b, c, d, t) => .5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t);
-    for (let i = 0; i < n; i++) {
-      const [a, b, c, d] = [P[(i + n - 1) % n], P[i], P[(i + 1) % n], P[(i + 2) % n]], m = Math.ceil(Math.hypot(c[0] - b[0], c[1] - b[1]) / 1.5);
-      for (let t = 0; t < m; t++) pts.push([cr(a[0], b[0], c[0], d[0], t / m), cr(a[1], b[1], c[1], d[1], t / m)]);
+  spline(P, closed, step = 1.5) {
+    const n = P.length, out = [], g = i => closed ? P[(i + n) % n] : P[clamp(i, 0, n - 1)], cr = (a, b, c, d, t) => .5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t);
+    for (let i = 0; i < (closed ? n : n - 1); i++) { const a = g(i - 1), b = g(i), c = g(i + 1), d = g(i + 2), m = Math.max(1, Math.ceil(Math.hypot(c[0] - b[0], c[1] - b[1]) / step)); for (let q = 0; q < m; q++) out.push([cr(a[0], b[0], c[0], d[0], q / m), cr(a[1], b[1], c[1], d[1], q / m)]); }
+    return out;
+  }
+  // droga: wygładzony profil i wyrównany pas; flat: połowa równej części, R: szerokość skarp, win: długość wygładzania, grade: największe nachylenie
+  way(pts, { closed = false, flat, R, win, grade, kind, ends }) {
+    const M = pts.length, at = i => closed ? (i + M) % M : clamp(i, 0, M - 1); let y = pts.map(p => Math.max(this.height(p[0], p[1]), WATER + (kind === 'asphalt' ? 1.8 : 1.1))); const y0 = y[0], y1 = y[M - 1];
+    for (let pass = 0; pass < 3; pass++) {
+      const o = new Array(M); let s = 0; for (let i = -win; i <= win; i++) s += y[at(i)]; for (let i = 0; i < M; i++) { o[i] = s / (2 * win + 1); s += y[at(i + win + 1)] - y[at(i - win)]; } y = o;
+      if (!pass) for (let it = 0; it < 4; it++) for (let q = 0; q < (closed ? 2 : 1) * M; q++) { const i = it & 1 ? M - 1 - q % M : q % M, a = at(i + (it & 1 ? 1 : -1)); if (a === i) continue; const m = grade * Math.hypot(pts[i][0] - pts[a][0], pts[i][1] - pts[a][1]); y[i] = clamp(y[i], y[a] - m, y[a] + m); }
     }
-    const M = pts.length; let y = pts.map(p => Math.max(this.height(p[0], p[1]), WATER + 1.1));
-    for (let pass = 0; pass < 3; pass++) {    // wygładzenie profilu, zostają łagodne hopki
-      const R = 9, o = new Array(M); let s = 0; for (let i = -R; i <= R; i++) s += y[(i + M) % M];
-      for (let i = 0; i < M; i++) { o[i] = s / (2 * R + 1); s += y[(i + R + 1) % M] - y[(i - R + M) % M]; } y = o;
-      if (!pass) for (let it = 0; it < 4; it++) for (let q = 0; q < 2 * M; q++) {   // najwyżej 30% nachylenia
-        const i = it & 1 ? M - 1 - q % M : q % M, a = (i + (it & 1 ? 1 : M - 1)) % M, m = .3 * Math.hypot(pts[i][0] - pts[a][0], pts[i][1] - pts[a][1]);
-        y[i] = clamp(y[i], y[a] - m, y[a] + m);
-      }
+    if (ends) for (let i = 0; i < M; i++) { const a = smooth(26, 0, i * 1.5), b = smooth(26, 0, (M - 1 - i) * 1.5); y[i] = lerp(lerp(y[i], y0, a), y1, b); }   // końce dochodzą dokładnie do innych dróg
+    if (kind !== 'asphalt') {                       // skrzyżowanie: profil dociągnięty do poziomu asfaltu
+      const near = i => this.ad[this.idx(pts[i][0], pts[i][1])], fix = new Float32Array(M), wt = new Float32Array(M);
+      for (let i = 0; i < M; i++) { const w = smooth(13, 6, near(i)); if (w <= 0) continue; const dl = (this.height(pts[i][0], pts[i][1]) - y[i]) * w; for (let q = -28; q <= 28; q++) { const k = at(i + q), f = smooth(28, 0, Math.abs(q)) * w; if (f > wt[k]) { wt[k] = f; fix[k] = dl * f / (w || 1); } } }
+      for (let i = 0; i < M; i++) y[i] += fix[i];
     }
-    this.road = pts.map((p, i) => ({ x: p[0], z: p[1], y: y[i] }));
-    const D = this.rd = new Float32Array(V * V).fill(99), H = new Float32Array(V * V), R = 17;
-    for (const p of this.road) {
-      const i0 = Math.max(0, Math.ceil((p.x - R + HALF) / STEP)), i1 = Math.min(N, Math.floor((p.x + R + HALF) / STEP));
-      const j0 = Math.max(0, Math.ceil((p.z - R + HALF) / STEP)), j1 = Math.min(N, Math.floor((p.z + R + HALF) / STEP));
-      for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
-        const d = Math.hypot(i * STEP - HALF - p.x, j * STEP - HALF - p.z), k = j * V + i;
-        if (d < D[k]) { D[k] = d; H[k] = p.y; }
-      }
+    const D = new Float32Array(V * V).fill(99), H = new Float32Array(V * V), out = pts.map((p, i) => ({ x: p[0], z: p[1], y: y[i] }));
+    for (const p of out) {
+      const i0 = Math.max(0, Math.ceil((p.x - R + HALF) / STEP)), i1 = Math.min(N, Math.floor((p.x + R + HALF) / STEP)), j0 = Math.max(0, Math.ceil((p.z - R + HALF) / STEP)), j1 = Math.min(N, Math.floor((p.z + R + HALF) / STEP));
+      for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const d = Math.hypot(i * STEP - HALF - p.x, j * STEP - HALF - p.z), k = j * V + i; if (d < D[k]) { D[k] = d; H[k] = p.y; } }
     }
-    for (let k = 0; k < D.length; k++) if (D[k] < R) this.h[k] = lerp(H[k], this.h[k], smooth(3.4, R, D[k]));
+    const A = this.ad, B = this.rd; for (let k = 0; k < D.length; k++) if (D[k] < R) {
+      const keep = kind === 'asphalt' ? 1 : smooth(5, 12, A[k]) * (kind === 'spur' ? smooth(2.6, 7, B[k]) : 1); this.h[k] = lerp(this.h[k], H[k], (1 - smooth(flat, R, D[k])) * keep);
+    }
+    for (let k = 0; k < D.length; k++) { if (kind === 'asphalt') { A[k] = D[k]; B[k] = Math.min(B[k], Math.max(0, D[k] - 2)); } else B[k] = Math.min(B[k], D[k] + (kind === 'spur' ? .5 : 0)); }
+    this.ways.push({ kind, closed, pts: out }); return out;
+  }
+  makeRoads() {
+    this.ad = new Float32Array(V * V).fill(99); this.rd = new Float32Array(V * V).fill(99); this.ways = []; this.exits = [];
+    this.asphalt = this.way(this.spline(ASPHALT, false), { flat: 5, R: 24, win: 22, grade: .09, kind: 'asphalt' });
+    this.road = this.way(this.spline(LOOP, true), { closed: true, flat: 3.4, R: 17, win: 9, grade: .3, kind: 'loop' });
+    // równe place pod miejsca misji
+    for (const id in SPOTS) { const [x, z, wet] = SPOTS[id]; if (wet) continue; const y = this.height(x, z); for (let j = Math.floor((z - 20 + HALF) / STEP); j <= (z + 20 + HALF) / STEP; j++) for (let i = Math.floor((x - 20 + HALF) / STEP); i <= (x + 20 + HALF) / STEP; i++) { const k = j * V + i, d = Math.hypot(i * STEP - HALF - x, j * STEP - HALF - z); this.h[k] = lerp(this.h[k], y, smooth(20, 11, d) * smooth(5, 12, this.ad[k]) * smooth(5, 13, this.rd[k]) * .85); } }
+    this.spurs();
+  }
+  // zjazdy: najkrótsze wygodne trasy od asfaltu do każdego miejsca (jedno rozlanie Dijkstry po siatce 4,8 m)
+  spurs() {
+    const C = 4.8, K = Math.floor(HALF * 2 / C), co = new Float32Array(K * K).fill(1e9), pr = new Int32Array(K * K).fill(-1), P = i => i * C - HALF, hp = [], Y = new Float32Array(K * K), cost = new Float32Array(K * K);
+    for (let j = 0, k = 0; j < K; j++) for (let i = 0; i < K; i++, k++) { Y[k] = this.height(P(i), P(j)); const n = this.idx(P(i), P(j)); cost[k] = (this.rd[n] < 4 ? .45 : 1 + smooth(1.6, .4, Y[k]) * 2.5) + (Y[k] < -.2 ? 25 : 0); }
+    const up = a => { let i = hp.push(a) - 1; while (i) { const p = i - 1 >> 1; if (co[hp[p]] <= co[a]) break; hp[i] = hp[p]; i = p; } hp[i] = a; }, down = () => { const r = hp[0], a = hp.pop(), n = hp.length; if (n) { let i = 0; for (;;) { let c = 2 * i + 1; if (c >= n) break; if (c + 1 < n && co[hp[c + 1]] < co[hp[c]]) c++; if (co[hp[c]] >= co[a]) break; hp[i] = hp[c]; i = c; } hp[i] = a; } return r; }, seen = new Uint8Array(K * K);
+    for (const p of this.asphalt) { const i = Math.round((p.x + HALF) / C), j = Math.round((p.z + HALF) / C); if (i < 2 || j < 2 || i > K - 3 || j > K - 3 || Math.abs(p.x) > HALF - 110) continue; const k = j * K + i; if (co[k]) { co[k] = 0; up(k); } }
+    while (hp.length) { const k = down(); if (seen[k]) continue; seen[k] = 1; const i = k % K, j = k / K | 0; for (let b = -1; b < 2; b++) for (let a = -1; a < 2; a++) { const I = i + a, J = j + b, m = J * K + I; if ((!a && !b) || I < 1 || J < 1 || I >= K - 1 || J >= K - 1 || seen[m]) continue; const L = a && b ? 1.414 : 1, g = Math.abs(Y[m] - Y[k]) / (C * L), c = co[k] + L * cost[m] * (1 + g * 7 + (g > .4 ? 30 : 0)); if (c < co[m]) { co[m] = c; pr[m] = k; up(m); } } }
+    const done = new Set();
+    for (const id in SPOTS) {
+      const [x, z, wet] = SPOTS[id]; let k = Math.round((z + HALF) / C) * K + Math.round((x + HALF) / C); const chain = [k]; while (pr[k] >= 0) { k = pr[k]; chain.push(k); } const e = chain[chain.length - 1]; this.exits.push({ id, x: P(e % K), z: P(e / K | 0), route: chain.map(k => [P(k % K), P(k / K | 0)]).reverse() });
+      if (wet) chain.splice(0, 10);                  // do ciężarówki droga się nie dociąga: ostatnie metry to bagno
+      let run = []; const flush = () => { if (run.length > 2) this.dirt(run.map(k => [P(k % K), P(k / K | 0)]), !done.size || true); run = []; };
+      for (const k of chain) { const on = this.rd[this.idx(P(k % K), P(k / K | 0))] < 3 || done.has(k); run.push(k); if (on) { flush(); run = [k]; } done.add(k); } flush();
+    }
+  }
+  dirt(p) {
+    let q = p; for (let it = 0; it < 5; it++) q = q.map((a, i) => i && i < q.length - 1 ? [(q[i - 1][0] + a[0] * 2 + q[i + 1][0]) / 4, (q[i - 1][1] + a[1] * 2 + q[i + 1][1]) / 4] : a);
+    const c = q.filter((_, i) => i % 3 === 0 || i === q.length - 1); if (c.length > 1) this.way(this.spline(c, false), { flat: 2.4, R: 13, win: 6, grade: .24, kind: 'spur', ends: true });
   }
   paint() {
     const { h, w, x: X, rd } = this;
@@ -163,7 +200,9 @@ export class Terrain {
       this.y[k * 4] = 255 * clamp(clay); this.y[k * 4 + 1] = 255 * clamp(gravel); this.y[k * 4 + 2] = 255 * clamp(dry); this.y[k * 4 + 3] = 255 * clamp(forest);
       // grząskość: kałuże błota na łąkach i w lesie do 60%, bagna do 100%; droga jest twarda
       const bog = b.marsh * smooth(-.12, .2, fbm(x * .02 + 31, z * .02 + 7, 3)) * smooth(3.4, 1.7, y + n) * (1 - rock) * (1 - sand), firm = smooth(5.5, 8.5, rd[k] + n * 1.5);
-      const so = clamp(Math.max(mud * smooth(.3, .8, mud) * .58, bog)) * firm; this.soft[k] = 255 * Math.max(so, (sand * .22 + (1 - rock - mud - sand) * .065 + snow * .3 + clay * .13 + forest * .06 - dry * .045 + gravel * .02) * smooth(3, 5, rd[k] + n));   // piasek i śnieg też się kopią, trawa tylko trochę
+      // miejscami grząsko, miejscami ubite: każde podłoże ma swoją głębokość i własne miękkie płaty
+      const pat = smooth(-.18, .22, fbm(x * .035 - 71, z * .035 + 13, 2)), mix = (1 - rock - mud - sand) * (1 - clay - gravel - dry - forest) * .035 * (.3 + .7 * pat) + sand * (1 - dry) * .17 * (.25 + .75 * pat) + snow * .2 * (.4 + .6 * pat) + clay * .09 * (.3 + .7 * pat) + gravel * .055 + dry * .014 + forest * .05 * (.5 + .5 * pat);
+      this.soft[k] = 255 * clamp(Math.max(mix, mud * .3 * (.3 + .7 * pat), bog * DEEP) / DEEP) * Math.min(firm, smooth(4.2, 6.5, rd[k]));
       if (bog > .25) { const m = Math.max(w[k * 4 + 3], 255 * smooth(.2, .5, bog) * firm); const q = (255 - m) / Math.max(1, 255 - w[k * 4 + 3]); w[k * 4] *= q; w[k * 4 + 1] *= q; w[k * 4 + 2] *= q; w[k * 4 + 3] = m; }
       X[k * 4 + 2] = 255 * clamp(.5 + ((l + r + u + d) / 4 - y) * .55); X[k * 4 + 3] = 255 * smooth(.5, .8, bog) * firm;
     }
@@ -177,6 +216,10 @@ export class Terrain {
     const e = .7, dx = this.height(x + e, z) - this.height(x - e, z), dz = this.height(x, z + e) - this.height(x, z - e), l = 1 / Math.hypot(dx, 2 * e, dz);
     o.x = -dx * l; o.y = 2 * e * l; o.z = -dz * l; return o;
   }
+  asphaltAt(x, z) {
+    const fx = clamp((x + HALF) / STEP, 0, N - .001), fz = clamp((z + HALF) / STEP, 0, N - .001), i = fx | 0, j = fz | 0, u = fx - i, v = fz - j, k = j * V + i, s = this.ad; if (s[k] > 8) return 99;
+    return (s[k] * (1 - u) + s[k + 1] * u) * (1 - v) + (s[k + V] * (1 - u) + s[k + V + 1] * u) * v;
+  }
   softness(x, z) {
     const fx = clamp((x + HALF) / STEP, 0, N - .001), fz = clamp((z + HALF) / STEP, 0, N - .001), i = fx | 0, j = fz | 0, u = fx - i, v = fz - j, k = j * V + i, s = this.soft;
     return ((s[k] * (1 - u) + s[k + 1] * u) * (1 - v) + (s[k + V] * (1 - u) + s[k + V + 1] * u) * v) / 255;
@@ -185,6 +228,7 @@ export class Terrain {
   surface(x, z, y = 99) {
     const k = this.idx(x, z) * 4, w = this.w, X = this.x;
     if (y < WATER - .05) return SURF.water;
+    if (this.asphaltAt(x, z) < 3.55) return SURF.asphalt;
     if (X[k + 1] > 120) return SURF.road;
     if (X[k] > 120) return SURF.snow;
     if (X[k + 3] > 120) return SURF.bog;

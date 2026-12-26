@@ -7,6 +7,7 @@ const SITES = [
   ['oboz', 'Obóz', 30, 20, 'camp'], ['wieza', 'Wieża widokowa', 170, 150, 'tower'], ['przystan', 'Przystań', -95, 70, 'pier'], ['oaza', 'Oaza', 440, 180, 'oasis'],
   ['wrak', 'Wrak w wydmach', 330, -60, 'wreck'], ['schronisko', 'Schronisko', 150, -470, 'hut'], ['maszt', 'Maszt', -30, -510, 'mast'], ['kamieniolom', 'Kamieniołom', 330, -400, 'quarry'],
   ['lesniczowka', 'Leśniczówka', -390, -270, 'hut'], ['chata', 'Chata na bagnach', -350, 350, 'hut'], ['ciezarowka', 'Zatopiona ciężarówka', -200, 270, 'truck', true], ['biwak', 'Biwak', 330, 400, 'camp'],
+  ['farma', 'Farma', 60, 300, 'farm'], ['stacja', 'Stacja paliw', 215, 25, 'fuel'], ['lotnisko', 'Stare lądowisko', 120, -130, 'strip'], ['cegielnia', 'Cegielnia', -240, -120, 'brick'], ['zwirownia', 'Żwirownia', -160, -330, 'quarry'], ['mysliwi', 'Obóz myśliwych', -430, 60, 'camp'],
 ];
 export const MISSIONS = [
   { id: 'start', name: 'Pierwsze kilometry', from: 'oboz', steps: ['wieza', 'oboz'], text: 'Zobacz okolicę z wieży i wróć do obozu.' },
@@ -21,10 +22,27 @@ export const MISSIONS = [
   { id: 'biwak', name: 'Kolacja na biwaku', from: 'lesniczowka', steps: ['oboz', 'biwak'], limit: 300, text: 'Ciepła kolacja nie poczeka. Jedź przez całą mapę.' },
   { id: 'blotny', name: 'Błotny kurier', from: 'biwak', steps: ['ciezarowka', 'chata', 'lesniczowka'], text: 'Trzy przystanki, dwa razy przez bagno.' },
   { id: 'wielka', name: 'Wielka wyprawa', from: 'oboz', steps: ['oaza', 'kamieniolom', 'schronisko', 'lesniczowka', 'chata', 'oboz'], text: 'Objedź cały świat i wróć do obozu.' },
+  { id: 'paliwo', name: 'Paliwo dla lądowiska', from: 'stacja', steps: ['lotnisko'], limit: 120, text: 'Samolot czeka z pustym bakiem. Dowieź kanistry na czas.' },
+  { id: 'jajka', name: 'Skrzynka jajek', from: 'farma', steps: ['oboz'], fragile: 2.6, text: 'Kruchy ładunek: bez uderzeń, wywrotek i twardych lądowań.' },
+  { id: 'szyby', name: 'Szyby do schroniska', from: 'cegielnia', steps: ['schronisko'], fragile: 2.2, text: 'Długa droga w góry z szybami na pace. Jedź delikatnie.' },
+  { id: 'zrzut', name: 'Zrzut na pustyni', from: 'lotnisko', steps: [{ collect: 'skrzynki', n: 5, at: 'wrak', r: 110 }, 'oaza'], text: 'Samolot zgubił ładunek nad wydmami. Zbierz skrzynki i zawieź je do oazy.' },
+  { id: 'drewno', name: 'Drewno na zimę', from: 'lesniczowka', steps: [{ collect: 'kłody', n: 6, at: 'lesniczowka', r: 95 }, 'schronisko'], text: 'Pozbieraj ścięte kłody w lesie i zawieź je do schroniska.' },
+  { id: 'probki', name: 'Próbki gruntu', from: 'cegielnia', steps: [{ ground: [8, 9, 10, 11], m: 80 }, 'cegielnia'], text: 'Przejedź po 80 metrów gliny, żwiru, suchej ziemi i ściółki. Mapa pokazuje podłoża kolorami.' },
+  { id: 'opony', name: 'Test opon', from: 'stacja', steps: [{ ground: [1, 3, 7], m: 60 }, 'stacja'], text: 'Sprawdź opony: po 60 metrów piasku, błota i bagna. Weź wyciągarkę.' },
+  { id: 'cegly', name: 'Transport cegieł', from: 'cegielnia', steps: ['farma', 'mysliwi'], text: 'Śliska glina i ciężki ładunek. Dwa przystanki.' },
+  { id: 'krowy', name: 'Zgubione stado', from: 'farma', steps: [{ collect: 'krowy', n: 4, at: 'przystan', r: 130 }, 'farma'], text: 'Krowy rozeszły się po łąkach nad jeziorem. Podjedź do każdej, a wróci do domu.' },
+  { id: 'zwir', name: 'Żwir na drogę', from: 'zwirownia', steps: ['lotnisko', 'stacja', 'farma'], limit: 240, text: 'Trzy dostawy, jeden zegar.' },
+  { id: 'poszukiwania', name: 'Zaginiony turysta', from: 'mysliwi', steps: [{ collect: 'ślady', n: 4, at: 'chata', r: 120, order: true }, 'ciezarowka', 'schronisko'], text: 'Idź po śladach przez bagna, znajdź turystę i zawieź go w góry.' },
+  { id: 'nocna', name: 'Nocny patrol', from: 'mysliwi', steps: ['cegielnia', 'zwirownia', 'lesniczowka', 'mysliwi'], night: true, text: 'Objazd zachodniej części po ciemku. Gra zapali światła.' },
 ];
 
+let reach = null;                            // siatka miejsc, do których da się dojechać
+export const canReach = (x, z) => !!reach && reach.ok[Math.round((z + HALF) / reach.C) * reach.K + Math.round((x + HALF) / reach.C)] === 1;
+export function scatter(t, clear, s, st, seed) {   // stałe, losowo rozrzucone punkty wokół miejsca
+  const r = rng(seed), out = []; for (let k = 0; k < 4000 && out.length < st.n; k++) { const a = r() * 6.283, d = 25 + Math.sqrt(r()) * (st.r - 25), x = s.x + Math.cos(a) * d, z = s.z + Math.sin(a) * d; if (Math.abs(x) > HALF - 70 || Math.abs(z) > HALF - 70 || !canReach(x, z) || t.height(x, z) < .3 || t.softness(x, z) > .75 || !clear(x, z) || out.some(o => Math.hypot(o.x - x, o.z - z) < st.r * .33)) continue; out.push({ x, z, y: t.height(x, z) }); } return out;
+}
 export function placeSites(t) {               // równe, suche i dostępne miejsce najbliżej zaplanowanego
-  const n = {}, out = {}, C = 4.8, K = Math.floor(HALF * 2 / C), ok = new Uint8Array(K * K), q = [], P = i => i * C - HALF;
+  const n = {}, out = {}, C = 4.8, K = Math.floor(HALF * 2 / C), ok = new Uint8Array(K * K), q = []; reach = { ok, C, K }; const P = i => i * C - HALF;
   // zalewanie od drogi: dokąd da się dojechać podjazdami do 24 stopni
   for (const r of t.road) { const k = Math.round((r.z + HALF) / C) * K + Math.round((r.x + HALF) / C); if (!ok[k]) { ok[k] = 1; q.push(k); } }
   while (q.length) { const k = q.pop(), i = k % K, j = k / K | 0, h = t.height(P(i), P(j)); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const I = i + a, J = j + b, m = J * K + I; if (I < 0 || J < 0 || I >= K || J >= K || ok[m]) continue; const y = t.height(P(I), P(J)); if (Math.abs(y - h) < C * .44 && y > -.35) { ok[m] = 1; q.push(m); } } }
@@ -33,7 +51,7 @@ export function placeSites(t) {               // równe, suche i dostępne miejs
     for (let r = 0; r < 95; r += 4) for (let a = 0; a < 6.28; a += r ? Math.min(1, 5 / r) : 7) {
       const x = x0 + Math.cos(a) * r, z = z0 + Math.sin(a) * r; if (Math.abs(x) > HALF - 95 || Math.abs(z) > HALF - 95) continue;
       if (!ok[Math.round((z + HALF) / C) * K + Math.round((x + HALF) / C)]) continue; const y = t.height(x, z); if (y < (wet ? -.15 : .8)) continue; let s = 0, so = 0; for (let q = 0; q < 8; q++) { const X = x + Math.cos(q * .785) * 7, Z = z + Math.sin(q * .785) * 7; s = Math.max(s, 1 - t.normal(X, Z, n).y); so += t.softness(X, Z) / 8; }
-      const rd = t.rd[t.idx(x, z)], sc = r * .012 + s * 9 + (wet ? (1 - so) * 6 : so * 6) + (rd < 14 ? 3 : 0) - (kind === 'mast' ? y * .07 : kind === 'tower' ? y * .03 : 0); if (sc < bs) { bs = sc; best = { x, z }; }
+      const rd = t.rd[t.idx(x, z)], sc = r * .012 + s * 9 + (wet ? (1 - so) * 6 : so * 6) + (rd < 14 ? 3 : 0) + (kind === 'brick' ? 1 - t.y[t.idx(x, z) * 4] / 255 : kind === 'quarry' ? 1 - t.y[t.idx(x, z) * 4 + 1] / 255 : 0) * .5 + (Object.values(out).some(o => Math.hypot(o.x - x, o.z - z) < 45) ? 5 : 0) - (kind === 'mast' ? y * .07 : kind === 'tower' ? y * .03 : 0); if (sc < bs) { bs = sc; best = { x, z }; }
     }
     out[id] = { id, name, kind, x: best.x, z: best.z, y: t.height(best.x, best.z) };
   }
@@ -41,7 +59,7 @@ export function placeSites(t) {               // równe, suche i dostępne miejs
 }
 
 export function buildSites(sites, t, scene, solid) {
-  const M = (c, o) => new T.MeshStandardMaterial({ color: c, roughness: .9, side: T.DoubleSide, ...o }), wood = M(0x7a5433), dark = M(0x4a3524), roof = M(0x5c2f22), canvas = M(0xb39a63), green = M(0x4c5a3a), metal = M(0x8c9296, { metalness: .6, roughness: .45 }), rust = M(0x7c4526, { metalness: .3 }), glass = M(0x1c2a30, { roughness: .1 }), stone = M(0x8a8073), white = M(0xe6dfcf), red = M(0xc23a22), leaf = M(0x4f6a28);
+  const M = (c, o) => new T.MeshStandardMaterial({ color: c, roughness: .9, side: T.DoubleSide, ...o }), wood = M(0x7a5433), dark = M(0x4a3524), roof = M(0x5c2f22), canvas = M(0xb39a63), green = M(0x4c5a3a), metal = M(0x8c9296, { metalness: .6, roughness: .45 }), rust = M(0x7c4526, { metalness: .3 }), glass = M(0x1c2a30, { roughness: .1 }), stone = M(0x8a8073), white = M(0xe6dfcf), red = M(0xc23a22), blue = M(0x2f5f7c), leaf = M(0x4f6a28);
   for (const id in sites) {
     const s = sites[id], g = new T.Group(), r = rng(id.length * 97 + id.charCodeAt(0)), ox = 6.5;
     g.position.set(s.x, 0, s.z); scene.add(g); const face = r() * 6.28, ca = Math.cos(face), sa = Math.sin(face);
@@ -69,9 +87,29 @@ export function buildSites(sites, t, scene, solid) {
       for (const z of tr ? [2.4, -.4, -2.2] : [1.2, -1.2]) for (const x of [-1, 1]) { const w = cyl(.5, .5, .35, dark, 14); w.rotation.z = Math.PI / 2; put(h, w, x, .45, z); } h.rotation.set(.12, 0, .2); at(h, ox + .6, tr ? -.75 : -.35, 0, .5); for (const z of [-1.8, 0, 1.8]) hit(ox + .6, z, 1.2, 3);
     } else if (s.kind === 'quarry') {
       for (let i = 0; i < 9; i++) { const q = .6 + r() * .9, x = ox + r() * 4, z = (r() - .5) * 8, o = box(q * 1.5, q, q, stone); at(o, x, q * .4, z, r() * 3); hit(x, z, q * .75, q); } const h = new T.Group(); put(h, box(.3, 5, .3, metal), 0, 2.5, 0); put(h, box(4.6, .3, .3, metal), -1.4, 5, 0); put(h, cyl(.02, .02, 2.4, dark, 4), -3.3, 3.8, 0); put(h, box(.7, .5, .5, stone), -3.3, 2.5, 0); at(h, ox + 5, 0, 0); hit(ox + 5, 0, .4, 5);
+    } else if (s.kind === 'farm') {
+      const h = new T.Group(); put(h, box(6, 3.2, 8, red), 0, 1.6, 0); for (const q of [-1, 1]) { const a = box(3.9, .14, 8.6, roof); a.rotation.z = -q * .62; put(h, a, q * 1.55, 4.15, 0); } const gb = new T.Mesh(new T.CylinderGeometry(3.05, 3.05, 7.9, 3, 1).rotateX(-Math.PI / 2), red); gb.scale.set(1.13, .66, 1); put(h, gb, 0, 4.2, 0); put(h, box(.08, 2.6, 2.8, white), -3.03, 1.3, 0); for (const q of [-1, 1]) { const x = box(.05, .16, 3.5, red); x.rotation.x = q * .75; put(h, x, -3.08, 1.3, 0); } at(h, ox + 5, 0, 1); for (const z of [-2.4, .8, 4]) for (const x of [3.4, 6.4]) hit(ox + x, z, 1.7);
+      const sl = new T.Group(); put(sl, cyl(1.3, 1.3, 6.5, metal, 18), 0, 3.2, 0); put(sl, new T.Mesh(new T.SphereGeometry(1.3, 18, 8, 0, 6.3, 0, 1.57), metal), 0, 6.45, 0); at(sl, ox + 4, 0, -6.5); hit(ox + 4, -6.5, 1.4, 7); for (let i = 0; i < 5; i++) { const b = new T.Mesh(new T.CylinderGeometry(.7, .7, 1.1, 14).rotateZ(Math.PI / 2), canvas); at(b, -5 - r() * 3, .65, -5 + i * 2.4, r()); hit(-6.5, -5 + i * 2.4, .7, 1.2); }
+    } else if (s.kind === 'fuel') {
+      const h = new T.Group(); put(h, box(5, .35, 6.5, red), 0, 3.6, 0); put(h, box(5.05, .12, 6.55, white), 0, 3.42, 0); for (const z of [-2.4, 2.4]) put(h, box(.25, 3.5, .25, metal), 0, 1.75, z); for (const z of [-1, 1]) { put(h, box(.6, 1.5, .8, white), 0, .75, z); put(h, box(.62, .4, .6, glass), 0, 1.15, z); put(h, box(.64, .25, .82, red), 0, 1.6, z); } put(h, box(1.4, .15, 5.6, stone), 0, .07, 0); at(h, ox, 0, 0); for (const z of [-2.4, -1, 1, 2.4]) hit(ox, z, .55, 3); const b = new T.Group(); put(b, box(4, 2.7, 6, white), 0, 1.35, 0); put(b, box(4.3, .2, 6.3, red), 0, 2.8, 0); put(b, box(.05, 1.2, 3.4, glass), -2.03, 1.5, .8); put(b, box(.06, 2, .9, dark), -2.03, 1, -2); at(b, ox + 6.5, 0, 0); for (const z of [-2, 0, 2]) hit(ox + 6.5, z, 2);
+    } else if (s.kind === 'strip') {
+      const pl = new T.Group(), fu = new T.Mesh(new T.CylinderGeometry(.55, .16, 5.4, 12).rotateX(Math.PI / 2), white); put(pl, fu, 0, 1.25, -.4); put(pl, new T.Mesh(new T.SphereGeometry(.55, 12, 8), red), 0, 1.25, 2.3); put(pl, box(8.6, .12, 1.25, white), 0, 1.95, .9); put(pl, box(2.6, .08, .7, white), 0, 1.45, -2.9); put(pl, box(.08, 1.1, .8, red), 0, 1.95, -2.9); put(pl, box(.85, .55, 1.1, glass), 0, 1.65, .8); put(pl, box(.16, 1.7, .06, dark), 0, 1.25, 2.9); for (const x of [-.8, .8]) { const w = cyl(.28, .28, .18, dark, 12); w.rotation.z = Math.PI / 2; put(pl, w, x, .28, 1.1); put(pl, box(.07, .9, .07, metal), x * .8, .75, 1.1); } at(pl, ox + 1.5, 0, 1.5, -.5); hit(ox + 1.5, 1.5, 1.3, 2.2); hit(ox - 1, 2.5, .7, 2); hit(ox + 4, .5, .7, 2);
+      const k = new T.Group(); put(k, cyl(.05, .07, 5, metal, 8), 0, 2.5, 0); const c = new T.Mesh(new T.CylinderGeometry(.34, .16, 1.9, 10, 1, true).rotateZ(Math.PI / 2 - .25), M(0xe2662c)); put(k, c, 1, 4.75, 0); at(k, ox, 0, -6.5); hit(ox, -6.5, .2, 5); for (let i = 0; i < 4; i++) { at(cyl(.3, .3, .85, i & 1 ? red : blue, 14), ox + 2.6 + (i & 1) * .75, .42, -5 + (i >> 1) * .75); } hit(ox + 3, -4.6, .8, 1); for (let i = -4; i <= 4; i++) at(box(.7, .5, .12, white), -7, .25, i * 5);
+    } else if (s.kind === 'brick') {
+      const bk = M(0x9a4a2e), h = new T.Group(); put(h, box(5, 3, 7, bk), 0, 1.5, 0); for (const z of [-2.2, 0, 2.2]) { const a = new T.Mesh(new T.CylinderGeometry(.75, .75, .1, 16).rotateZ(Math.PI / 2), dark); put(h, a, -2.5, 1.2, z); put(h, box(.1, 1.2, 1.5, dark), -2.5, .6, z); } put(h, box(5.4, .25, 7.4, roof), 0, 3.1, 0); put(h, cyl(.55, .95, 11, bk, 14), 1, 5.5, -2); put(h, cyl(.62, .62, .5, dark, 14), 1, 11, -2); at(h, ox + 4, 0, 0); for (const z of [-2.4, 0, 2.4]) for (const x of [2.8, 5.2]) hit(ox + x, z, 1.5); for (let i = 0; i < 5; i++) { const x = ox - 1 + r() * 1.5, z = -8 + r() * 2 + i * .2, q = .7 + r() * .4; if (i < 4) { at(box(1.1, q, .8, bk), x + (i & 1) * 1.6, q / 2, z - (i >> 1) * 1.3); } } hit(ox + .5, -8, 1.4, 1);
     }
     // tablica z nazwą
     const c = document.createElement('canvas'); c.width = 512; c.height = 112; const q = c.getContext('2d'); q.fillStyle = '#5d4027'; q.fillRect(0, 0, 512, 112); q.strokeStyle = '#f0e4c8'; q.lineWidth = 6; q.strokeRect(9, 9, 494, 94); q.fillStyle = '#f6efe0'; q.font = '800 54px "Saira Condensed","Arial Narrow",sans-serif'; q.textAlign = 'center'; q.textBaseline = 'middle'; q.fillText(s.name, 256, 60, 470); const tx = new T.CanvasTexture(c); tx.colorSpace = T.SRGBColorSpace; tx.anisotropy = 4;
     const b = new T.Group(), pl = new T.Mesh(new T.BoxGeometry(2.4, .53, .07), [wood, wood, wood, wood, M(0xffffff, { map: tx }), M(0xffffff, { map: tx })]); put(b, pl, 0, 1.55, 0); for (const x of [-.95, .95]) put(b, cyl(.05, .05, 2.1, dark, 6), x, .75, 0); at(b, -1, 0, 6.8, r() < .5 ? .4 : -.4);
   }
+}
+
+// rzeczy do zebrania w misjach
+export function buildLoot(kind) {
+  const g = new T.Group(), M = (c, o) => new T.MeshStandardMaterial({ color: c, roughness: .9, ...o }), put = (geo, m, x, y, z, rz = 0) => { const o = new T.Mesh(geo, m); o.position.set(x, y, z); o.rotation.z = rz; o.castShadow = o.receiveShadow = true; g.add(o); return o; };
+  if (kind === 'krowy') { const w = M(0xe9e2d4), b = M(0x2c2320), p = M(0xc79a8a); put(new T.BoxGeometry(.75, .8, 1.7), w, 0, 1.05, 0); put(new T.BoxGeometry(.78, .5, .6), b, 0, 1.2, .3); put(new T.BoxGeometry(.77, .45, .4), b, 0, 1, -.5); put(new T.BoxGeometry(.4, .45, .6), b, 0, 1.45, 1.1); put(new T.BoxGeometry(.32, .22, .16), p, 0, 1.33, 1.42); for (const x of [-.27, .27]) { for (const z of [-.65, .65]) put(new T.BoxGeometry(.17, .7, .17), w, x, .35, z); put(new T.BoxGeometry(.2, .07, .1), b, x * 1.1, 1.62, .98); put(new T.ConeGeometry(.04, .2, 6), p, x * .5, 1.76, 1.05); } }
+  else if (kind === 'kłody') { const w = M(0x6b4a2c), e = M(0xc9a26a); for (const [x, y] of [[-.3, .28], [.3, .28], [0, .78]]) { put(new T.CylinderGeometry(.28, .28, 2.6, 12).rotateX(Math.PI / 2), w, x, y, 0); for (const z of [-1.31, 1.31]) put(new T.CylinderGeometry(.24, .24, .02, 12).rotateX(Math.PI / 2), e, x, y, z); } }
+  else if (kind === 'ślady') { put(new T.CylinderGeometry(.03, .03, 1.7, 6), M(0x4a3524), 0, .85, 0); put(new T.BoxGeometry(.6, .4, .02), M(0xe2662c), .3, 1.45, 0); put(new T.BoxGeometry(.5, .35, .35), M(0x2f5f7c), .5, .18, .2); }
+  else { put(new T.BoxGeometry(1, .9, 1), M(0x9a6f3f), 0, .45, 0); for (const y of [.12, .78]) put(new T.BoxGeometry(1.04, .1, 1.04), M(0x5d4027), 0, y, 0); put(new T.ConeGeometry(1.5, .8, 12, 1, true), M(0xe9e0cc, { side: T.DoubleSide }), .9, .4, .6, 1.2); }
+  return g;
 }

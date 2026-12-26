@@ -26,9 +26,9 @@ function detailTexture() {                    // R trawa, G piasek, B skała, A 
 }
 
 // rozkopany grunt: dokładna łata siatki jedzie razem z autem, a zwykły teren ma w tym miejscu dziurę
-const DIG = { uF: { value: null }, uPc: { value: new T.Vector2(1e6, 1e6) }, uPr: { value: 1 }, uH: { value: null }, uWt: { value: null }, uXt: { value: null }, uNt: { value: null } };
+const DIG = { uF: { value: null }, uPc: { value: new T.Vector2(1e6, 1e6) }, uPr: { value: 1 }, uH: { value: null }, uWt: { value: null }, uXt: { value: null }, uYt: { value: null }, uNt: { value: null } };
 const PATCH_V = `
-uniform highp sampler2D uH;uniform sampler2D uWt,uXt,uNt,uF;uniform vec2 uPc;uniform float uPr;
+uniform highp sampler2D uH;uniform sampler2D uWt,uXt,uYt,uNt,uF;uniform vec2 uPc;uniform float uPr;
 float hg(ivec2 i){return texelFetch(uH,clamp(i,ivec2(0),ivec2(${N})),0).r;}
 float baseH(vec2 p){vec2 g=(p+${HALF.toFixed(1)})/${STEP.toFixed(1)};ivec2 i=ivec2(floor(g));vec2 f=g-vec2(i);float a=hg(i),b=hg(i+ivec2(1,0)),c=hg(i+ivec2(0,1)),d=hg(i+ivec2(1,1));return f.x+f.y<=1.?a+(b-a)*f.x+(c-a)*f.y:d+(c-d)*(1.-f.x)+(b-d)*(1.-f.y);}
 `;
@@ -38,14 +38,14 @@ function terrainMaterial(det, patch) {
   m.onBeforeCompile = s => {
     s.uniforms.uD = { value: det }; Object.assign(s.uniforms, DIG);
     s.vertexShader = patch
-      ? s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec4 vW,vX;varying vec3 vP,vN3;' + PATCH_V)
+      ? s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec4 vW,vX,vY;varying vec3 vP,vN3;' + PATCH_V)
         .replace('#include <beginnormal_vertex>', 'vec2 pw=position.xz+uPc;vec2 uv0=((pw+' + HALF.toFixed(1) + ')/' + STEP.toFixed(1) + '+.5)/' + V.toFixed(1) + ';vec2 nn=texture2D(uNt,uv0).rg*2.-1.;vec3 objectNormal=normalize(vec3(nn.x,sqrt(max(.01,1.-dot(nn,nn))),nn.y));')
         .replace('#include <begin_vertex>', `vec2 ed=abs(position.xz);float fade=smoothstep(uPr,uPr-1.4,max(ed.x,ed.y));
-float dp=(texture2D(uF,(pw/${CELL}+.5)/256.).r*255.-73.)/300.;vec3 transformed=vec3(pw.x,baseH(pw)-dp*fade,pw.y);vW=texture2D(uWt,uv0);vX=texture2D(uXt,uv0);vP=transformed;vN3=objectNormal;`)
-      : s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aW,aX;varying vec4 vW,vX;varying vec3 vP,vN3;')
-        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvW=aW;vX=aX;vP=(modelMatrix*vec4(position,1.)).xyz;vN3=normal;');
+float dp=(texture2D(uF,(pw/${CELL}+.5)/256.).r*255.-73.)/300.;vec3 transformed=vec3(pw.x,baseH(pw)-dp*fade,pw.y);vW=texture2D(uWt,uv0);vX=texture2D(uXt,uv0);vY=texture2D(uYt,uv0);vP=transformed;vN3=objectNormal;`)
+      : s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aW,aX,aY;varying vec4 vW,vX,vY;varying vec3 vP,vN3;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvW=aW;vX=aX;vY=aY;vP=(modelMatrix*vec4(position,1.)).xyz;vN3=normal;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-uniform sampler2D uD;varying vec4 vW,vX;varying vec3 vP,vN3;vec4 gW;float gS,gR,gWet;vec2 gUv;uniform vec2 uPc;uniform float uPr;${patch ? 'uniform sampler2D uF;vec2 fld(vec2 p){vec2 t=texture2D(uF,(p/' + CELL + '+.5)/256.).rg*255.;return vec2((t.x-73.)/300.,t.y/255.);}' : ''}
+uniform sampler2D uD;varying vec4 vW,vX,vY;varying vec3 vP,vN3;vec4 gW;float gS,gR,gWet;vec2 gUv;uniform vec2 uPc;uniform float uPr;${patch ? 'uniform sampler2D uF;vec2 fld(vec2 p){vec2 t=texture2D(uF,(p/' + CELL + '+.5)/256.).rg*255.;return vec2((t.x-73.)/300.,t.y/255.);}' : ''}
 float hgt(vec2 u){vec4 d=texture2D(uD,u);return dot(d*vec4(.55,.3,1.15,.7),gW)*(1.-gR*.65)*(1.-gS*.8);}`)
       .replace('#include <color_fragment>', `
 ${patch ? '' : 'if(max(abs(vP.x-uPc.x),abs(vP.z-uPc.y))<uPr-.015)discard;'}
@@ -59,11 +59,18 @@ vec3 cs=mix(vec3(.60,.385,.195),vec3(.74,.53,.30),d3.a)*(.78+d1.g*.34);
 vec3 cr=mix(vec3(.20,.175,.15),vec3(.36,.315,.265),d2.b)*(.4+d1.b*.95);
 vec3 cm=mix(vec3(.075,.05,.03),vec3(.16,.112,.068),d1.a)*(.8+d2.a*.4);cm=mix(cm,mix(vec3(.05,.04,.022),vec3(.10,.115,.036),smoothstep(.45,.75,d2.r*.5+d1.a*.5)),vX.a);
 vec3 c=cg*w.x+cs*w.y+cr*w.z+cm*w.w;
+// glina, żwir, sucha ziemia, ściółka: ostre płaty o nierównej krawędzi
+vec4 y4=smoothstep(.32,.62,vY+(d1.b-.5)*.28+(d2.r-.5)*.3);vec4 dF=texture2D(uD,gUv*2.7);
+vec3 kc=mix(vec3(.25,.12,.065),vec3(.37,.195,.11),d1.a*.6+d2.a*.4)*(.8+d1.g*.25);
+vec3 kg=mix(vec3(.13,.125,.12),vec3(.50,.47,.43),smoothstep(.35,.95,mix(dF.b,texture2D(uD,gUv.yx*1.13).b,.4)))*(.6+.7*d2.r);
+vec3 kd=mix(vec3(.33,.235,.135),vec3(.50,.385,.24),d2.a*.7+d3.r*.3)*(.38+.62*smoothstep(.42,.72,d1.b));
+vec3 kf=mix(vec3(.075,.048,.026),vec3(.20,.125,.06),dF.r)*(.7+.5*d1.a);
+c=mix(c,kc,y4.x);c=mix(c,kg,y4.y);c=mix(c,kd,y4.z);c=mix(c,kf,y4.w*.88);
 vec3 rd=mix(vec3(.27,.20,.13),vec3(.40,.315,.215),d1.b*.6+d2.a*.4);rd=mix(rd,rd*vec3(1.35,1.2,1.),vW.g);
 c=mix(c,rd,gR);c=mix(c,vec3(.80,.84,.90)*(.88+d1.g*.12),gS);
 float wet=smoothstep(.9,-.1,vP.y);gWet=max(wet,w.w*smoothstep(mix(.52,.7,vX.a),mix(.3,.45,vX.a),d1.a)*(1.-gR));c*=mix(1.,.45,wet);c*=ao;
 ${patch ? `vec2 ed=abs(vP.xz-uPc);float fd=smoothstep(uPr,uPr-1.4,max(ed.x,ed.y));vec2 q=fld(vP.xz)*fd;float raw=max(w.y,gS);
-vec3 soil=mix(mix(vec3(.19,.128,.072),vec3(.155,.098,.052),w.w),c*mix(.8,.9,gS),raw);float turned=smoothstep(.1,.5,q.y)*(.75+.4*d1.a)*(1.-gR*.55)*(1.-w.z*.7);c=mix(c,soil*(.55+.8*d1.a),clamp(turned,0.,1.));
+vec3 soil=mix(mix(mix(mix(vec3(.19,.128,.072),vec3(.34,.16,.085),y4.x),vec3(.30,.28,.25),y4.y),vec3(.155,.098,.052),w.w),c*mix(.8,.9,gS),raw);float turned=smoothstep(.1,.5,q.y)*(.75+.4*d1.a)*(1.-gR*.55)*(1.-w.z*.7);c=mix(c,soil*(.55+.8*d1.a),clamp(turned,0.,1.));
 float hole=clamp(q.x/.36,0.,1.);c*=1.-.62*smoothstep(0.,1.,hole)*(1.-raw*.4);c*=1.+clamp(-q.x*4.,0.,.4);gWet=max(gWet*(1.-turned*.4),w.w*smoothstep(.35,.85,hole+(1.-d1.a)*.25));` : ''}
 diffuseColor.rgb=c;`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(mix(.97,.6,gS),.16,gWet);')
@@ -80,7 +87,7 @@ ${patch ? `float e2=.1;vec2 ed=abs(vP.xz-uPc);float fd=smoothstep(uPr,uPr-1.4,ma
 export function buildPatch(t, det) {
   const tex = (d, f, ty, lin) => { const x = new T.DataTexture(d, V, V, f, ty); x.magFilter = x.minFilter = lin ? T.LinearFilter : T.NearestFilter; x.needsUpdate = true; return x; }, nm = new Uint8Array(V * V * 2), h = t.h;
   for (let j = 0, k = 0; j < V; j++) for (let i = 0; i < V; i++, k++) { const nx = h[k - (i > 0)] - h[k + (i < N)], nz = h[k - (j > 0 ? V : 0)] - h[k + (j < N ? V : 0)], l = 1 / Math.hypot(nx, 2 * STEP, nz); nm[k * 2] = 127.5 + 127.5 * nx * l; nm[k * 2 + 1] = 127.5 + 127.5 * nz * l; }
-  DIG.uH.value = tex(h, T.RedFormat, T.FloatType); DIG.uWt.value = tex(t.w, T.RGBAFormat, T.UnsignedByteType, true); DIG.uXt.value = tex(t.x, T.RGBAFormat, T.UnsignedByteType, true); DIG.uNt.value = tex(nm, T.RGFormat, T.UnsignedByteType, true);
+  DIG.uH.value = tex(h, T.RedFormat, T.FloatType); DIG.uWt.value = tex(t.w, T.RGBAFormat, T.UnsignedByteType, true); DIG.uXt.value = tex(t.x, T.RGBAFormat, T.UnsignedByteType, true); DIG.uYt.value = tex(t.y, T.RGBAFormat, T.UnsignedByteType, true); DIG.uNt.value = tex(nm, T.RGFormat, T.UnsignedByteType, true);
   const F = new T.DataTexture(t.field.tex, 256, 256, T.RGFormat); F.magFilter = F.minFilter = T.LinearFilter; F.wrapS = F.wrapT = T.RepeatWrapping; DIG.uF.value = F;
   const m = new T.Mesh(new T.BufferGeometry(), terrainMaterial(det, true)); m.frustumCulled = false; m.receiveShadow = true;
   return {
@@ -99,14 +106,14 @@ export function buildTerrain(t, det) {
     return new T.BufferAttribute(new Uint16Array(a), 1);
   });
   for (let cj = 0; cj < K; cj++) for (let ci = 0; ci < K; ci++) {
-    const P = new Float32Array(nv * 3), No = new Int8Array(nv * 4), W = new Uint8Array(nv * 4), X = new Uint8Array(nv * 4), ox = (ci + .5) * Q * STEP - HALF, oz = (cj + .5) * Q * STEP - HALF;
+    const P = new Float32Array(nv * 3), No = new Int8Array(nv * 4), W = new Uint8Array(nv * 4), X = new Uint8Array(nv * 4), Y = new Uint8Array(nv * 4), ox = (ci + .5) * Q * STEP - HALF, oz = (cj + .5) * Q * STEP - HALF;
     const put = (v, i, j, dy) => {
       const gi = ci * Q + i, gj = cj * Q + j, k = gj * V + gi, h = t.h, nx = h[k - (gi > 0)] - h[k + (gi < N)], nz = h[k - (gj > 0 ? V : 0)] - h[k + (gj < N ? V : 0)], l = 127 / Math.hypot(nx, 2 * STEP, nz);
       P[v * 3] = gi * STEP - HALF - ox; P[v * 3 + 1] = h[k] - dy; P[v * 3 + 2] = gj * STEP - HALF - oz; No[v * 4] = nx * l; No[v * 4 + 1] = 2 * STEP * l; No[v * 4 + 2] = nz * l;
-      for (let q = 0; q < 4; q++) { W[v * 4 + q] = t.w[k * 4 + q]; X[v * 4 + q] = t.x[k * 4 + q]; }
+      for (let q = 0; q < 4; q++) { W[v * 4 + q] = t.w[k * 4 + q]; X[v * 4 + q] = t.x[k * 4 + q]; Y[v * 4 + q] = t.y[k * 4 + q]; }
     };
     for (let j = 0; j < q1; j++) for (let i = 0; i < q1; i++) put(j * q1 + i, i, j, 0); ring.forEach((r, n) => put(B + n, r % q1, r / q1 | 0, 2.5));
-    const A = { position: new T.BufferAttribute(P, 3), normal: new T.BufferAttribute(No, 4, true), aW: new T.BufferAttribute(W, 4, true), aX: new T.BufferAttribute(X, 4, true) };
+    const A = { position: new T.BufferAttribute(P, 3), normal: new T.BufferAttribute(No, 4, true), aW: new T.BufferAttribute(W, 4, true), aX: new T.BufferAttribute(X, 4, true), aY: new T.BufferAttribute(Y, 4, true) };
     const L = idx.map(ix => { const b = new T.BufferGeometry(); for (const n in A) b.setAttribute(n, A[n]); b.setIndex(ix); return b; });
     L[0].computeBoundingSphere(); L[1].boundingSphere = L[2].boundingSphere = L[0].boundingSphere;
     const m = new T.Mesh(L[0], mat); m.customDepthMaterial = shade; m.position.set(ox, 0, oz); m.receiveShadow = true; m.userData.L = L; m.updateMatrix(); m.matrixAutoUpdate = false; g.add(m);
@@ -172,9 +179,9 @@ export function buildPlants(t, scene, sites) {
     const x = i * G - HALF + (r() - .5) * 7, z = j * G - HALF + (r() - .5) * 7, k = t.idx(x, z), y = t.height(x, z), d = t.rd[k], w = t.w, q = k * 4; if (d < 6.5 || y < .25 || spots.some(s => Math.hypot(s.x - x, s.z - z) < 14)) continue;
     const gr = w[q] / 255, sa = w[q + 1] / 255, ro = w[q + 2] / 255, mu = w[q + 3] / 255, sn = t.x[q] / 255, f = fbm(x * .011 + 5, z * .011, 3), b = t.biome(x, z), u = r();
     if (gr > .5 && y < 48) {
-      const cold = smooth(14, 26, y) + b.mount, dens = smooth(-.02, .3, f + b.mount * .16) * .62 + .02;
+      const cold = smooth(10, 19, y) + b.mount, dens = smooth(-.02, .3, f + b.mount * .16) * .62 + .02;
       if (u < dens) { const s = .75 + r() * .65; if (r() < .25 + cold) add(r() < .5 ? 'fir1' : 'fir2', x, y - .15, z, s, s * (.9 + r() * .35), .75 + r() * .5); else add(r() < .5 ? 'leaf1' : 'leaf2', x, y - .1, z, s, s * (.85 + r() * .3), .8 + r() * .5); solid(x, z, .3 * s, y + 6); continue; }
-      if (u > .955) { const s = .25 + r() * .9; add(r() < .5 ? 'rock1' : 'rock2', x, y, z, s, s, .3); if (s > .5) solid(x, z, s * .85, y + s * .6); }
+      if (u > .955 - t.y[q + 1] / 255 * .12) { const s = .25 + r() * .9; add(r() < .5 ? 'rock1' : 'rock2', x, y, z, s, s, .3); if (s > .5) solid(x, z, s * .85, y + s * .6); }
       else if (u > .86) add('bush', x, y, z, .7 + r() * .6, .8, .55);
     } else if (sa > .5) {
       if (b.desert > .5 && u < .045) { const s = .75 + r() * .6; add('cact', x, y - .1, z, s, s, .9 + r() * .3); solid(x, z, .28 * s, y + 4); }
@@ -211,7 +218,7 @@ export function buildGrass(t, scene, count) {   // kępki tylko wokół auta, pr
     u.value = time; let ch = false;
     for (let i = 0; i < im.count; i++) {
       const o = O[i], x = o.x + W * Math.round((p.x - o.x) / W), z = o.z + W * Math.round((p.z - o.z) / W); if (x === o.cx && z === o.cz) continue; o.cx = x; o.cz = z; ch = true;
-      const k = t.idx(x, z) * 4, w = t.w[k] / 255 * (1 - t.x[k] / 255), sn = t.x[k + 1] / 255; let s = w > .45 && t.rd[k / 4] > 3.4 ? o.s * w * (1 - sn * .5) : 0; const h = t.height(x, z); if (h < .15) s = 0;
+      const k = t.idx(x, z) * 4, Y = t.y, w = t.w[k] / 255 * (1 - t.x[k] / 255) * (1 - Math.min(1, (Y[k] + Y[k + 1] + Y[k + 2] * .7 + Y[k + 3] * .55) / 255)), sn = t.x[k + 1] / 255; let s = w > .3 && t.rd[k / 4] > 3.4 ? o.s * w * (1 - sn * .5) : 0; const h = t.height(x, z); if (h < .15) s = 0;
       M.compose(P.set(x, h, z), Q.setFromAxisAngle(Y, o.a), S.set(s, s * (.8 + .5 * noise(x * .07, z * .07)), s)); im.setMatrixAt(i, M); const d = .8 + .35 * noise(x * .05 + 9, z * .05); im.setColorAt(i, col.setRGB(d * 1.05, d, d * .8));
     }
     if (ch) { im.instanceMatrix.needsUpdate = true; im.instanceColor.needsUpdate = true; }

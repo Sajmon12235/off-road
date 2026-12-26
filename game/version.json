@@ -1,11 +1,11 @@
 {
- "build": 7,
- "version": "1.7",
+ "build": 8,
+ "version": "1.8",
  "minShell": 1,
  "notes": [
-  "Koła naprawdę rozkopują teren: koleiny, dziury i wały ziemi zostają na mapie",
-  "Auto zapada się w wykopane dziury, także w piasku i śniegu",
-  "Słabsze i zróżnicowane silniki: od 75 do 199 KM"
+  "Bardziej płaski teren, łatwiejszy do jazdy",
+  "Cztery nowe podłoża: glina, żwir, sucha ziemia i ściółka leśna",
+  "Sześć nowych miejsc i dwanaście nowych misji: zbieranie, kruchy ładunek, próby podłoża i nocny patrol"
  ],
  "files": [
   {
@@ -100,8 +100,8 @@
   },
   {
    "path": "effects.js",
-   "size": 7203,
-   "sha256": "f4e2bfb9e97742a94da03abcf9f4096b17ac6e478dfd384142b1626c0aaa8db8"
+   "size": 7242,
+   "sha256": "5e950aacf137f6b6e5fe9d22e1fb68c20d3e9e64cf63c8dc369e7697ed1981f4"
   },
   {
    "path": "garage.js",
@@ -115,18 +115,18 @@
   },
   {
    "path": "lobby.js",
-   "size": 15818,
-   "sha256": "851d37ab609c95e9239e197e97987e1b2d591c21dce51218e04de3e00a700073"
+   "size": 15966,
+   "sha256": "b3d18fe2f6e737214ab0bd54cc439630005246402cfb03d716c99c5268ef6ee7"
   },
   {
    "path": "main.js",
-   "size": 41648,
-   "sha256": "1fde42c575207ce6e671ee3b42a9180d2edfefa797f062561a90805654e0a0b3"
+   "size": 45308,
+   "sha256": "21480200d862a18fe9ecb5e5ed698ffdeabde553636518f8e812a46bd2d3b272"
   },
   {
    "path": "missions.js",
-   "size": 12403,
-   "sha256": "262f5d0aa27b6665d930345173e07af29a43e1ed7e2ce2a75dce4b3ad58ba8e8"
+   "size": 21747,
+   "sha256": "9d90a569b1f1206e5a4be3357ccdf0be57b3946b62089dcad6fd4a07c10c2df8"
   },
   {
    "path": "parts.json",
@@ -135,13 +135,13 @@
   },
   {
    "path": "physics.js",
-   "size": 18351,
-   "sha256": "ed474ef302332c2fc52ec8fe50cf185618c56317bea85c17280da0027ecbcf2f"
+   "size": 18500,
+   "sha256": "7c3394293f930636f2b7c226c7b9dcf2ffbab22ee22c47f839f7dbb2175e1878"
   },
   {
    "path": "terrain.js",
-   "size": 14159,
-   "sha256": "54ad2800da14e2b9fb6c619f6665d5f1f6f61dbf8497db0935a7c1f799b035e1"
+   "size": 15809,
+   "sha256": "1afad243f13f8ec706b26ad79171a1168054e96561a8f324de74e584ea5efced"
   },
   {
    "path": "u469.json",
@@ -230,8 +230,8 @@
   },
   {
    "path": "world.js",
-   "size": 29859,
-   "sha256": "248fa7adcdc6edd2cbebfb00a1f8df9c109e257ddb5a780dbdd1125299e8e21b"
+   "size": 30881,
+   "sha256": "3ceabec03088bd7906901a82683abb67fc204e1d2602fa70e7136fad345c9876"
   },
   {
    "path": "wrangler.json",

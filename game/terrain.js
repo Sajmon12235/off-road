@@ -1,6 +1,6 @@
 // Teren: wysokości, rodzaje nawierzchni i droga. Czysta logika, bez grafiki.
 export const N = 768, STEP = 1.6, HALF = N * STEP / 2, V = N + 1, WATER = 0;
-export const SURF = { grass: 0, sand: 1, rock: 2, mud: 3, snow: 4, road: 5, water: 6, bog: 7 };
+export const SURF = { grass: 0, sand: 1, rock: 2, mud: 3, snow: 4, road: 5, water: 6, bog: 7, clay: 8, gravel: 9, dry: 10, forest: 11 };
 export const SURFACES = [
   { name: 'Trawa',  mu: .92, roll: .035, bump: .035, dust: [.42, .38, .24], dustAmt: .25 },
   { name: 'Piasek', mu: .68, roll: .04, bump: .03,  dust: [.86, .68, .44], dustAmt: 1 },
@@ -10,6 +10,10 @@ export const SURFACES = [
   { name: 'Szuter', mu: .95, roll: .018, bump: .012, dust: [.68, .56, .42], dustAmt: .42 },
   { name: 'Woda',   mu: .55, roll: .08,  bump: .03,  dust: [.75, .85, .9],  dustAmt: 1 },
   { name: 'Bagno',  mu: .5,  roll: .1,   bump: .03,  dust: [.13, .1, .055], dustAmt: 1 },
+  { name: 'Glina',  mu: .6,  roll: .035, bump: .03,  dust: [.55, .3, .18], dustAmt: .5 },
+  { name: 'Żwir',   mu: .78, roll: .032, bump: .045, dust: [.6, .58, .54], dustAmt: .5 },
+  { name: 'Sucha ziemia', mu: .96, roll: .018, bump: .02, dust: [.74, .6, .42], dustAmt: .9 },
+  { name: 'Ściółka leśna', mu: .76, roll: .04, bump: .04, dust: [.3, .22, .13], dustAmt: .25 },
 ];
 export const clamp = (x, a = 0, b = 1) => x < a ? a : x > b ? b : x;
 export const smooth = (a, b, x) => { x = clamp((x - a) / (b - a)); return x * x * (3 - 2 * x); };
@@ -72,6 +76,7 @@ export class Terrain {
     this.h = new Float32Array(V * V);
     this.w = new Uint8Array(V * V * 4);      // trawa, piasek, skała, błoto
     this.soft = new Uint8Array(V * V);       // 0 twardo, 255 grząskie bagno: jak głęboko zapadają się koła
+    this.y = new Uint8Array(V * V * 4);      // glina, żwir, sucha ziemia, ściółka leśna
     this.x = new Uint8Array(V * V * 4);      // śnieg, droga, cień zagłębień, -
   }
   biome(x, z) {
@@ -84,19 +89,19 @@ export class Terrain {
   raw(x, z) {
     const b = this.biome(x, z);
     const plain = 1 - b.mount - b.desert * (1 - b.mount) - b.marsh;
-    let h = 9 + fbm(x * .0045, z * .0045, 4) * 20;
+    let h = 7.5 + fbm(x * .0045, z * .0045, 3) * 10;
     const roll = Math.abs(fbm(x * .016 + 9, z * .016, 3));
-    h += clamp(plain) * (roll * 22 + fbm(x * .05, z * .05, 2) * 2.2);
+    h += clamp(plain) * (roll * 5 + fbm(x * .05, z * .05, 2) * .6);
     if (b.desert > 0) {                       // wydmy: łagodny stok nawietrzny, stromy zawietrzny
       const q = x * .021 + z * .008 + fbm(x * .009, z * .009, 2) * 2.6, f = q - Math.floor(q);
       const d = f < .7 ? smooth(0, .7, f) : 1 - smooth(.7, 1, f);
-      const amp = 5 + 6 * (noise(x * .008, z * .008) + 1) * .5;
+      const amp = 2.2 + 3 * (noise(x * .008, z * .008) + 1) * .5;
       const q2 = (x * .3 - z) * .05 + noise(x * .02, z * .02) * 2;
-      h += b.desert * (d * amp + Math.sin(q2 * 6.283 * .35) * .9 + 2);
+      h += b.desert * (d * amp + Math.sin(q2 * 6.283 * .35) * .45 + 1.5);
     }
     if (b.mount > 0) {
       const r = ridged(x * .0062, z * .0062, 5);
-      h += b.mount * (r * r * 88 + fbm(x * .06, z * .06, 3) * 5);
+      h += b.mount * (r * r * 54 + fbm(x * .06, z * .06, 3) * 3);
     }
     if (b.marsh > 0) h = lerp(h, 1.1 + fbm(x * .022, z * .022, 3) * 5.2, b.marsh * .94);
     const lake = Math.hypot((x + 150) / 1.25, z - 20 + 0) + noise(x * .025, z * .025) * 16;
@@ -147,13 +152,18 @@ export class Terrain {
       let sand = Math.max(smooth(.35, .65, b.desert + n * .3), smooth(WATER + 1.3, WATER + .5, y + n) * (1 - b.marsh));
       let mud = Math.max(b.marsh * smooth(2.6, .9, y + n * 2.4), smooth(.42, .5, fbm(x * .013 + 80, z * .013, 3) + .12) * (1 - b.desert) * (1 - b.mount));
       let rock = Math.max(smooth(.62, .95, slope + n * .25) * (1 - b.desert * .75), b.mount * smooth(.35, .6, slope + n * .5));
-      const snow = smooth(37, 47, y + n * 14) * smooth(1.25, .75, slope) * (1 - b.desert);
+      const snow = smooth(22, 31, y + n * 10) * smooth(1.25, .75, slope) * (1 - b.desert);
       rock = Math.max(rock, snow * .001); mud *= 1 - rock; sand *= (1 - rock) * (1 - mud);
       w[k * 4] = 255 * (1 - rock - mud - sand); w[k * 4 + 1] = 255 * sand; w[k * 4 + 2] = 255 * rock; w[k * 4 + 3] = 255 * mud;
       X[k * 4] = 255 * snow; X[k * 4 + 1] = 255 * smooth(4.3, 2.6, rd[k] + n * 1.5);
+      // dodatkowe podłoża: płaty na łąkach, u podnóża gór, na skraju pustyni i pod drzewami
+      const base = (1 - rock) * (1 - mud) * (1 - snow) * (1 - b.marsh * .6), big = fbm(x * .0085 + 140, z * .0085 - 60, 3), mid = fbm(x * .014 - 35, z * .014 + 90, 3);
+      const forest = base * (1 - sand) * smooth(.06, .2, fbm(x * .011 + 5, z * .011, 3) + b.mount * .16 + n * .08), dry = base * Math.max(smooth(.05, .3, b.desert) * smooth(.75, .4, b.desert + n * .3), smooth(.2, .32, -big + n * .1) * (1 - sand)) * (1 - forest);
+      const gravel = base * (1 - sand * .8) * Math.max(smooth(.12, .4, b.mount) * smooth(.95, .6, b.mount) * smooth(-.12, .1, mid), smooth(.25, .35, mid + n * .1)) * (1 - forest) * (1 - dry), clay = base * (1 - sand) * smooth(.13, .24, big + n * .1) * (1 - forest) * (1 - dry) * (1 - gravel);
+      this.y[k * 4] = 255 * clamp(clay); this.y[k * 4 + 1] = 255 * clamp(gravel); this.y[k * 4 + 2] = 255 * clamp(dry); this.y[k * 4 + 3] = 255 * clamp(forest);
       // grząskość: kałuże błota na łąkach i w lesie do 60%, bagna do 100%; droga jest twarda
       const bog = b.marsh * smooth(-.12, .2, fbm(x * .02 + 31, z * .02 + 7, 3)) * smooth(3.4, 1.7, y + n) * (1 - rock) * (1 - sand), firm = smooth(5.5, 8.5, rd[k] + n * 1.5);
-      const so = clamp(Math.max(mud * smooth(.3, .8, mud) * .58, bog)) * firm; this.soft[k] = 255 * Math.max(so, (sand * .22 + (1 - rock - mud - sand) * .065 + snow * .3) * smooth(3, 5, rd[k] + n));   // piasek i śnieg też się kopią, trawa tylko trochę
+      const so = clamp(Math.max(mud * smooth(.3, .8, mud) * .58, bog)) * firm; this.soft[k] = 255 * Math.max(so, (sand * .22 + (1 - rock - mud - sand) * .065 + snow * .3 + clay * .13 + forest * .06 - dry * .045 + gravel * .02) * smooth(3, 5, rd[k] + n));   // piasek i śnieg też się kopią, trawa tylko trochę
       if (bog > .25) { const m = Math.max(w[k * 4 + 3], 255 * smooth(.2, .5, bog) * firm); const q = (255 - m) / Math.max(1, 255 - w[k * 4 + 3]); w[k * 4] *= q; w[k * 4 + 1] *= q; w[k * 4 + 2] *= q; w[k * 4 + 3] = m; }
       X[k * 4 + 2] = 255 * clamp(.5 + ((l + r + u + d) / 4 - y) * .55); X[k * 4 + 3] = 255 * smooth(.5, .8, bog) * firm;
     }
@@ -178,6 +188,7 @@ export class Terrain {
     if (X[k + 1] > 120) return SURF.road;
     if (X[k] > 120) return SURF.snow;
     if (X[k + 3] > 120) return SURF.bog;
+    const Y = this.y; for (let i = 0; i < 4; i++) if (Y[k + i] > 125) return SURF.clay + i;
     let m = 0; for (let i = 1; i < 4; i++) if (w[k + i] > w[k + m]) m = i; return m;
   }
 }

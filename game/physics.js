@@ -40,7 +40,7 @@ export function fixTune(t) {                       // tylko pasujące do siebie 
   if (!o.susp) o.lift = 0; if (o.tire && o.size > o.lift) { o.susp = 1; o.lift = o.size; } return o;
 }
 //               trawa piasek skała błoto śnieg szuter woda
-const T_MU = [1.1, 1.24, 1.08, 1.42, 1.32, .97, 1.2, 1.5], T_ROLL = [.95, .72, 1.05, .66, .8, 1.25, .8, .66];
+const T_MU = [1.1, 1.24, 1.08, 1.42, 1.32, .97, 1.2, 1.5, 1.34, 1.08, 1, 1.18], T_ROLL = [.95, .72, 1.05, .66, .8, 1.25, .8, .66, .8, .9, 1.15, .85];
 export function tuned(id, tune) {
   const b = CARS[id], t = fixTune(tune), s = { ...b, tune2: t }, lift = PARTS.lift[t.lift][1], e = PARTS.eng[t.eng][1];
   if (t.tire) { const big = t.size * .05; s.R = PARTS.size[t.size][1]; s.mu = T_MU.map(x => x + big * .4); s.rk = T_ROLL.map(x => x * (1 - big)); s.float = .8 - t.size * .07; s.track = b.track + .05; s.wheels = b.wheels.map(([x, z]) => [Math.sign(x) * s.track, z]); }
@@ -146,6 +146,7 @@ export class Car {
       if (w.ground) {
         r = v3(w.r.x - w.n.x * R, w.r.y - w.n.y * R, w.r.z - w.n.z * R); const vel = this.velAt(r), vu = dot(vel, w.n);
         let N = K * w.comp + (vu < 0 ? -vu * CB : -vu * CR) + w.pen * 160000 * KM + ARB * (w.comp - (o.ground ? o.comp : 0)) * .5;
+        if (w.pen > .015 && vu < -1.6) this.hit = Math.max(this.hit, -vu * .75);      // dobicie zawieszenia
         N = clamp(N, 0, 42000 * KM); w.load = N; this.force(w.r, v3(w.n.x * N, w.n.y * N, w.n.z * N), F, T);
         const a = dot(H, w.n); f = v3(H.x - w.n.x * a, H.y - w.n.y * a, H.z - w.n.z * a); const l = 1 / (Math.hypot(f.x, f.y, f.z) || 1); f.x *= l; f.y *= l; f.z *= l; s = cross(w.n, f);
         vf = dot(vel, f); vs = dot(vel, s); let mu = S.mu * (TM ? TM[w.surf] : 1); if (w.gy < WATER - .1) mu *= .75; if (inp.hand && i > 1) mu *= .8;

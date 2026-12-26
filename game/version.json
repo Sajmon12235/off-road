@@ -1,13 +1,31 @@
 {
- "build": 11,
- "version": "2.1",
+ "build": 12,
+ "version": "2.2",
  "minShell": 1,
  "notes": [
-  "Każde auto ma własny dźwięk silnika: dwa różne diesle, stara benzynowa czwórka i V6",
-  "Nowe odgłosy opon na każdym podłożu, od szumu asfaltu po mlaskanie bagna",
-  "Pisk opon, kamyki w nadkolach, pracujące zawieszenie, wyciągarka i przegazówka w garażu"
+  "Prawdziwe nagrania silników: diesel w Land Explorerze i Defenderze, benzynowy w Wranglerze i U469"
  ],
  "files": [
+  {
+   "path": "benzyna_off.wav",
+   "size": 151464,
+   "sha256": "df1e68b03bc84694f3d7915f9011e50c31239592225bec3144297f1305475c79"
+  },
+  {
+   "path": "benzyna_off2.wav",
+   "size": 124244,
+   "sha256": "af50773f3397cd4fb432af4650d27d989868d7466d9ee22c97e8571e1190d722"
+  },
+  {
+   "path": "benzyna_on.wav",
+   "size": 128980,
+   "sha256": "d4750caf16c1c186c7fb156c83059cb1ee73761934df7ff64595de2240d2e0b7"
+  },
+  {
+   "path": "benzyna_on2.wav",
+   "size": 129470,
+   "sha256": "6cd6354c66a83db4cd252824af11cc4e98db080d1ce1fe1ae1f057c52d16e3f6"
+  },
   {
    "path": "car.json",
    "size": 2418095,
@@ -99,6 +117,16 @@
    "sha256": "424c766548b5e904c12ce20f4f27b69606208b48fe58e3f0695d763adddffd95"
   },
   {
+   "path": "diesel_off.wav",
+   "size": 151170,
+   "sha256": "266f90141239da2a8796396a81e71b7e82aa690420e7e4910a8f74faaa6dc1db"
+  },
+  {
+   "path": "diesel_on.wav",
+   "size": 151162,
+   "sha256": "6ecd3343766971ca9a8e42e6dcb5fcca8c05ae7fd7815d3bbd0b1fadc06ab3ef"
+  },
+  {
    "path": "effects.js",
    "size": 4549,
    "sha256": "6833795eb392424ad09cd9bbafa93deb04309a8599881f4d6a5c496f2ae02918"
@@ -115,8 +143,8 @@
   },
   {
    "path": "lobby.js",
-   "size": 16316,
-   "sha256": "5c0884ef66a870c034a8bd5f970b36051b8523e413d4a9dd17a6ccf0f4b889fb"
+   "size": 16463,
+   "sha256": "7cdec7cddac499d802795ac4150fa49de2b380aba4a1d539938188a0112aca01"
   },
   {
    "path": "main.js",
@@ -145,8 +173,8 @@
   },
   {
    "path": "sound.js",
-   "size": 20107,
-   "sha256": "e55b36c97711ecfd3b31586bf83d7a6676e5fe9ccd9913e1fe17cb4f663eb13e"
+   "size": 23287,
+   "sha256": "656ca6e16a655d4ad5662bd636c8e0551e174623492ad3d66e9c2ce5bcf01df9"
   },
   {
    "path": "terrain.js",

@@ -9,6 +9,16 @@ export const ENGINES = {
   wrangler: { cyl: 6, idle: 700, max: 5400, res: [112, 236, 505, 1040], tail: .012, knock: 0, rough: .07, gap: .16, turbo: 0, whine: .1, vol: .95, lp: 4200 },     // benzynowe V6: gładki pomruk i wycie na obrotach
 };
 
+// Nagrania gracza (ElevenLabs), pocięte na pętle przez tools/nagrania.py. base: tempo, przy którym pętla brzmi jak w nagraniu.
+// [plik bez gazu, plik z gazem, niżej; to samo wyżej], lo/hi: zakres tempa od biegu jałowego do pełnych obrotów, syn: ile dawnej syntezy zostaje w tle
+const REC = {
+  explorer: { set: 'diesel', pitch: [.6, 1.5], syn: .16, lp: 3600 },
+  defender: { set: 'diesel', pitch: [.74, 1.72], syn: .3, lp: 3300 },
+  wrangler: { set: 'benzyna', pitch: [.95, 3.05], syn: .1, lp: 6500 },
+  u469: { set: 'benzyna', pitch: [.72, 2.05], syn: .32, lp: 2700 },
+};
+//        pliki w kolejności: dół bez gazu, dół z gazem, góra bez gazu, góra z gazem; oraz ich wysokość względem biegu jałowego z nagrania
+const SETS = { diesel: { f: ['diesel_off', 'diesel_on', 'diesel_off', 'diesel_on'], k: [1, 1, 1, 1], x: [.9, 1.5] }, benzyna: { f: ['benzyna_off', 'benzyna_on', 'benzyna_off2', 'benzyna_on2'], k: [1, 110 / 82, 150 / 82, 180 / 82], x: [1.2, 1.95] } };
 const TAU = Math.PI * 2;
 function ring(b, sr, at, f, decay, amp, ph = 0) { const n = b.length, L = Math.min(n, decay * 6 * sr | 0), w = TAU * f / sr, k = Math.exp(-1 / (decay * sr)); let a = amp, i = Math.round(at * sr); const att = Math.max(3, .0006 * sr); for (let j = 0; j < L; j++) { b[((i + j) % n + n) % n] += a * Math.sin(w * j + ph) * (j < att ? j / att : 1); a *= k; } }
 function level(b, rms, drive = 1) { let m = 0, s = 0; for (const x of b) m += x; m /= b.length; for (let i = 0; i < b.length; i++) { b[i] -= m; s += b[i] * b[i]; } const g = rms / Math.sqrt(s / b.length + 1e-12); for (let i = 0; i < b.length; i++) b[i] = Math.tanh(b[i] * g * drive) / drive; return b; }
@@ -88,17 +98,29 @@ export class Sound {
   rare(kind, gap) { const t = this.c.currentTime; if (t - (this.last[kind] || -9) < gap) return false; this.last[kind] = t; return true; }
   bank(id) { return (this.banks ||= {})[id] ||= (m => ({ lo: m.lo, hi: m.hi, b: m.d.map(d => this.buf(d)) }))(motor(id)); }
   engine(id) {                                 // cztery warstwy: niskie i wysokie obroty, z gazem i bez
-    if (this.id === id) return; this.eng?.forEach(e => { try { e.s.stop(this.c.currentTime + .1); } catch {} }); this.id = id; const E = ENGINES[id], B = this.bank(id), f = this.lp = this.c.createBiquadFilter(); f.type = 'lowpass'; f.Q.value = .8; f.frequency.value = E.lp; const h = this.c.createBiquadFilter(); h.type = 'highpass'; h.frequency.value = 38; this.eg = this.gain(0, this.out); f.connect(h).connect(this.eg);
-    this.eng = B.b.map(b => { const s = this.c.createBufferSource(), g = this.gain(0, f); s.buffer = b; s.loop = true; s.connect(g); s.start(); return { s, g: g.gain }; }); this.boost = 0;
+    if (this.id === id) return; [...(this.eng || []), ...(this.rec?.l || [])].forEach(e => { try { e.s.stop(this.c.currentTime + .1); } catch {} }); if (this.rec) this.rec.dead = true; this.id = id; const E = ENGINES[id], B = this.bank(id), f = this.lp = this.c.createBiquadFilter(); f.type = 'lowpass'; f.Q.value = .8; f.frequency.value = E.lp; const h = this.c.createBiquadFilter(); h.type = 'highpass'; h.frequency.value = 38; this.eg = this.gain(0, this.out); f.connect(h).connect(this.eg);
+    this.eng = B.b.map(b => { const s = this.c.createBufferSource(), g = this.gain(0, f); s.buffer = b; s.loop = true; s.connect(g); s.start(); return { s, g: g.gain }; }); this.boost = 0; const rf = this.rf = this.c.createBiquadFilter(); rf.type = 'lowpass'; rf.Q.value = .6; rf.frequency.value = REC[id].lp; rf.connect(this.eg); this.rec = this.record(id, rf);
     const t = this.c.currentTime; this.ready = t + .75; this.play1('crank', .5, id === 'wrangler' ? 1.15 : id === 'u469' ? .85 : 1, this.fx); this.eg.gain.setValueAtTime(0, t + .6); this.eg.gain.linearRampToValueAtTime(E.vol * .62, t + .95);
   }
-  mix(E, B, rpm, L, eng, t) { const x = smooth(B.lo * 1.05, B.hi * .95, rpm), a = Math.cos(x * 1.5708), b = Math.sin(x * 1.5708), on = Math.sqrt(L), off = Math.sqrt(1 - L * .88); [[a * off, B.lo], [a * on, B.lo], [b * off, B.hi], [b * on, B.hi]].forEach(([g, base], i) => { eng[i].g.setTargetAtTime(g, t, .04); eng[i].s.playbackRate.setTargetAtTime(clamp(rpm / base, .3, 3), t, .03); }); }
+  // nagrania: wczytane raz, wspólne dla aut z tym samym typem silnika
+  tape(id) {
+    const S = SETS[REC[id].set]; this.files ||= {}; const g = f => this.files[f] ||= fetch(f + '.wav').then(r => { if (!r.ok) throw Error(f); return r.arrayBuffer(); }).then(b => this.c.decodeAudioData(b)); return S.b ? Promise.resolve(S.b) : Promise.all(S.f.map(g)).then(b => S.b = b);
+  }
+  // warstwy z nagrania dołączone do silnika; bez pliku zostaje pełna synteza
+  record(id, to, stop) {
+    const o = { l: null, dead: false }; this.tape(id).then(b => { if (o.dead) return; o.l = b.map(x => { const s = this.c.createBufferSource(), g = this.gain(0, to); s.buffer = x; s.loop = true; s.connect(g); s.start(0, Math.random() * x.duration * .8); if (stop) s.stop(stop); return { s, g: g.gain }; }); }).catch(e => console.warn('nagranie', e)); return o;
+  }
+  roll(id, o, r, L, t, k = .035) {              // r: obroty 0..1, L: gaz 0..1
+    const Q = REC[id], S = SETS[Q.set], p = lerp(Q.pitch[0], Q.pitch[1], Math.pow(clamp(r, 0, 1.1), .9)), x = smooth(S.x[0], S.x[1], p), a = Math.cos(x * 1.5708), b = Math.sin(x * 1.5708), on = Math.sqrt(L), off = Math.sqrt(1 - L * .9) * .85;
+    [a * off, a * on, b * off, b * on].forEach((g, i) => { o.l[i].g.setTargetAtTime(g, t, .045); o.l[i].s.playbackRate.setTargetAtTime(clamp(p / S.k[i], .3, 3), t, k); });
+  }
+  mix(E, B, rpm, L, eng, t, vol = 1) { const x = smooth(B.lo * 1.05, B.hi * .95, rpm), a = Math.cos(x * 1.5708), b = Math.sin(x * 1.5708), on = Math.sqrt(L), off = Math.sqrt(1 - L * .88); [[a * off, B.lo], [a * on, B.lo], [b * off, B.hi], [b * on, B.hi]].forEach(([g, base], i) => { eng[i].g.setTargetAtTime(g * vol, t, .04); eng[i].s.playbackRate.setTargetAtTime(clamp(rpm / base, .3, 3), t, .03); }); }
   tick(car, sp, paused, id) {
     if (!this.c) return; const t = this.c.currentTime, dt = clamp(t - this.t, .001, .1); this.t = t; const set = (p, v, k = .06) => p.setTargetAtTime(v, t, k); set(this.out.gain, this.on && !paused ? .85 : 0, paused ? .05 : .12); if (paused) return;
     this.engine(id); const E = ENGINES[id], B = this.bank(id), W = car.wheels, wv = W.reduce((a, w) => a + Math.abs(w.om), 0) / 4 * car.s.R, stage = car.s.tune2?.eng || 0;
     // silnik
     this.load += (clamp(car.throttle * (wv > sp + 2 ? 1 : .9)) - this.load) * Math.min(1, dt * 9); const L = this.load, r = clamp((car.rpm - 850) / 3750, 0, 1.1), hunt = E.rough > .3 && r < .08 ? Math.sin(t * 5.3) * 26 + Math.sin(t * 13.7) * 18 : 0, rpm = E.idle + (E.max - E.idle) * r + hunt;
-    this.mix(E, B, rpm, L, this.eng, t); set(this.lp.frequency, E.lp * (.34 + .5 * L + .4 * r) * (1 + stage * .16)); if (t > (this.ready || 0) + .3) set(this.eg.gain, E.vol * (.4 + .34 * L + .16 * r) * (1 + stage * .1), .08);
+    const Q = REC[id], real = this.rec.l; this.mix(E, B, rpm, L, this.eng, t, real ? Q.syn : 1); if (real) { this.roll(id, this.rec, r + hunt / (E.max - E.idle), L, t); set(this.rf.frequency, Q.lp * (.42 + .45 * L + .3 * r) * (1 + stage * .14)); } set(this.lp.frequency, E.lp * (.34 + .5 * L + .4 * r) * (1 + stage * .16)); if (t > (this.ready || 0) + .3) set(this.eg.gain, E.vol * (.4 + .34 * L + .16 * r) * (1 + stage * .1), .08);
     const pb = this.boost; this.boost += (L * clamp(r * 1.6) - this.boost) * Math.min(1, dt * (L > .5 ? 1.5 : 5)); set(this.tb.frequency, 2300 + this.boost * 5200, .08); set(this.tbg.gain, E.turbo * .03 * Math.pow(this.boost, 1.6)); if (E.turbo && pb > .45 && L < .3 && this.rare('hiss', 1.4)) this.play1('hiss', .16 * E.turbo * pb, 1);
     set(this.wh.frequency, 60 + wv * (car.low ? 118 : 46), .05); set(this.whg.gain, E.whine * (car.low ? .085 : .032) * clamp(wv / 5) * (.45 + .55 * L));
     // podłoże: każde koło dokłada swoją nawierzchnię
@@ -118,8 +140,8 @@ export class Sound {
   }
   rev(id) {                                    // przegazówka w garażu po wybraniu auta
     if (!this.on) return; try { this.start(); } catch { return; } const c = this.c, t = c.currentTime, E = ENGINES[id], B = this.bank(id); this.pv?.g.gain.setTargetAtTime(0, t, .03); const g = this.gain(0, this.ui), f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = E.lp * 1.1; f.connect(g); this.pv = { g };
-    const eng = B.b.map(b => { const s = c.createBufferSource(), q = this.gain(0, f); s.buffer = b; s.loop = true; s.connect(q); s.start(); s.stop(t + 2.7); return { s, g: q.gain }; }); g.gain.setTargetAtTime(E.vol * .6, t, .08); g.gain.setTargetAtTime(0, t + 2.1, .14);
-    for (let i = 0; i <= 26; i++) { const u = i / 10, p = u < .35 ? 0 : u < 1 ? smooth(.35, 1, u) : Math.exp(-(u - 1) * 2.4), rpm = lerp(E.idle, E.max * .82, p), L = u > .35 && u < 1 ? 1 : .05; this.mix(E, B, rpm, L, eng, t + u); }
+    const eng = B.b.map(b => { const s = c.createBufferSource(), q = this.gain(0, f); s.buffer = b; s.loop = true; s.connect(q); s.start(); s.stop(t + 2.7); return { s, g: q.gain }; }), rec = this.record(id, g, t + 2.8); rec.t = t; g.gain.setTargetAtTime(E.vol * .6, t, .08); g.gain.setTargetAtTime(0, t + 2.1, .14);
+    const run = real => { for (let i = 0; i <= 26; i++) { const u = i / 10; if (t + u < c.currentTime) continue; const p = u < .35 ? 0 : u < 1 ? smooth(.35, 1, u) : Math.exp(-(u - 1) * 2.4), rpm = lerp(E.idle, E.max * .82, p), L = u > .35 && u < 1 ? 1 : .05; this.mix(E, B, rpm, L, eng, t + u, real ? REC[id].syn : 1); if (real) this.roll(id, rec, p * .86, L, t + u); } }; run(false); this.tape(id).then(() => { eng.forEach(e => { e.g.cancelScheduledValues(c.currentTime); e.s.playbackRate.cancelScheduledValues(c.currentTime); }); if (rec.l) run(true); }, () => {});
   }
   thump(v) { if (this.c && this.rare('crash', .12)) this.play1('crash', clamp(v * .15), .8 + Math.random() * .3); }
   ding() { if (!this.c || !this.on) return; const c = this.c; [660, 990].forEach((f, i) => { const o = c.createOscillator(), g = c.createGain(), t = c.currentTime + i * .09; o.frequency.value = f; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.2, t + .01); g.gain.exponentialRampToValueAtTime(.001, t + .5); o.connect(g).connect(this.ui); o.start(t); o.stop(t + .55); }); }

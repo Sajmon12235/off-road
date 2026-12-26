@@ -23,25 +23,32 @@ export async function loadAxles(muddy, tx) {
   const mesh = (g, m) => { const o = new T.Mesh(g, m); o.castShadow = o.receiveShadow = true; o.frustumCulled = false; return o; };
   // własne drobiazgi: piasta z tarczą i zaciskiem oraz skrzynia rozdzielcza
   const dye = (g, i) => { g = g.index ? g.toNonIndexed() : g; const u = g.attributes.uv; for (let k = 0; k < u.count; k++) u.setXY(k, (i + .5) / N, .5); return g; }, box = (w, h, d, x, y, z, i) => dye(new T.BoxGeometry(w, h, d).translate(x, y, z), i), rod = (r, l, ax, x, y, z, i, n = 20) => { const g = new T.CylinderGeometry(r, r, l, n); ax === 'x' ? g.rotateZ(Math.PI / 2) : g.rotateX(Math.PI / 2); return dye(g.translate(x, y, z), i); };
-  const hubG = mergeGeometries([rod(.058, .1, 'x', 0, 0, 0, 5), rod(.15, .022, 'x', 0, 0, 0, 1, 36), rod(.085, .036, 'x', 0, 0, 0, 6, 24), box(.07, .08, .13, .002, .11, .072, 6), box(.05, .22, .06, .045, 0, 0, 6)]);
+  const hubG = mergeGeometries([rod(.058, .1, 'x', 0, 0, 0, 5), rod(.15, .022, 'x', 0, 0, 0, 1, 36), rod(.085, .036, 'x', 0, 0, 0, 6, 24), box(.07, .08, .13, .002, .11, .072, 6), box(.05, .27, .06, .045, 0, 0, 6), rod(.024, .075, 'x', .03, .12, 0, 1), rod(.024, .075, 'x', .03, -.11, 0, 1)]);   // zwrotnica ze sworzniami obu wahaczy
+  const steerG = mergeGeometries([box(.032, .03, .17, .045, -.112, .075, 6), rod(.02, .05, 'z', .045, -.11, .148, 1)]);                    // ramię zwrotnicy, do którego dochodzi drążek
+  // mocowanie do ramy w osi wewnętrznych sworzni wahacza (x = 0): kielich amortyzatora i gniazda wahaczy; +X do środka auta
+  const towerG = mergeGeometries([box(.045, .36, .03, .004, .29, -.108, 6), box(.045, .36, .03, .004, .29, .108, 6), box(.1, .03, .246, 0, .462, 0, 6), box(.05, .07, .66, .045, .34, 0, 6), box(.05, .05, .05, .045, .29, -.09, 6), box(.05, .05, .05, .045, .29, .09, 6)]);
+  const mountG = mergeGeometries([-1, 1].flatMap(s => [box(.05, .37, .022, .012, .045, s * .11, 6), rod(.017, .05, 'z', 0, .027, s * .086, 1), rod(.02, .05, 'z', 0, -.108, s * .086, 1)]));
+  const seatG = mergeGeometries([box(.075, .06, .07, 0, .035, 0, 6), box(.012, .07, .05, -.032, .085, 0, 6), box(.012, .07, .05, .032, .085, 0, 6), rod(.011, .085, 'x', 0, .098, 0, 1)]);    // ucho amortyzatora przyspawane do mostu
+  const crossG = dye(new T.BoxGeometry(1, .05, .06), 6);
   const caseG = mergeGeometries([box(.2, .2, .17, 0, .005, 0, 6), box(.14, .26, .1, 0, .03, 0, 6), rod(.062, .26, 'z', 0, 0, 0, 0), rod(.085, .19, 'z', 0, .02, 0, 0, 24), box(.44, .035, .06, 0, .13, 0, 6)]);
 
-  const group = new T.Group(), hubs = [], coils = [], arms = [];
+  const group = new T.Group(), hubs = [], coils = [], arms = [], towers = [], mounts = [], seats = [], cross = [0, 1].map(() => mesh(crossG, plain)); group.add(...cross);
   for (let i = 0; i < 4; i++) {                     // L, P przód, potem tył
-    const sg = i & 1 ? -1 : 1, hub = mesh(hubG, plain), coil = mesh(G.sprezyna, plain), arm = mesh(G.wahacz, red); hub.scale.x = -sg; coil.scale.set(1.25 * sg, TALL, 1.25); arm.scale.x = sg; hub.rotation.order = 'YXZ';
+    const sg = i & 1 ? -1 : 1, hub = mesh(hubG, plain), coil = mesh(G.sprezyna, plain), arm = mesh(G.wahacz, red); hub.scale.x = -sg; coil.scale.set(1.25 * sg, TALL, 1.25); arm.scale.x = sg; hub.rotation.order = 'YXZ'; if (i < 2) hub.add(mesh(steerG, plain));
+    const tower = mesh(towerG, plain), mount = mesh(mountG, plain), seat = mesh(seatG, plain); tower.scale.x = mount.scale.x = -sg; towers.push(tower); mounts.push(mount); seats.push(seat); group.add(tower, mount);
     hubs.push(hub); coils.push(coil); arms.push(arm); group.add(hub, coil, arm);
   }
   const box4 = mesh(caseG, plain), brace = mesh(G.rozporka, plain), link = mesh(G.drazek, plain); group.add(box4, brace);
   const axles = [0, 1].map(k => {                   // 0 przód (wałkiem do tyłu), 1 tył
     const g = new T.Group(), beam = mesh(G.most, plain); if (!k) { beam.quaternion.copy(TURN); g.add(link); } g.add(beam);
-    const a = mesh(G.krzyzak_a, steel), m = mesh(G.wal, steel), b = mesh(G.krzyzak_b, steel); group.add(g, a, m, b); return { g, beam, a, m, b, phi: k * .6 };
+    const a = mesh(G.krzyzak_a, steel), m = mesh(G.wal, steel), b = mesh(G.krzyzak_b, steel); g.add(seats[k * 2], seats[k * 2 + 1]); group.add(g, a, m, b); return { g, beam, a, m, b, phi: k * .6 };
   });
 
   const A = V(), B = V(), D = V(), qr = new T.Quaternion(), qd = new T.Quaternion(), base = new T.Quaternion(); let drop = 0, mid = CASE.explorer;
   return {
     group, mats: [red, plain, steel],
     // które części widać i z czego są
-    fit(car, id) { const t = car.s.tune2; drop = PARTS.lift[t.lift][1]; mid = CASE[id] || CASE.explorer; for (let i = 0; i < 4; i++) { arms[i].visible = !!t.susp; coils[i].visible = !!t.susp || id !== 'u469'; coils[i].material = t.susp ? red : plain; } brace.visible = !!t.susp; },
+    fit(car, id) { const t = car.s.tune2; drop = PARTS.lift[t.lift][1]; mid = CASE[id] || CASE.explorer; for (let i = 0; i < 4; i++) { arms[i].visible = mounts[i].visible = !!t.susp; towers[i].visible = seats[i].visible = cross[i >> 1].visible = !!t.susp || id !== 'u469'; coils[i].visible = !!t.susp || id !== 'u469'; coils[i].material = t.susp ? red : plain; } brace.visible = !!t.susp; },
     tick(car, y, dt, bay) {                         // y: wysokość środka każdego koła względem środka ciężkości
       const W = car.wheels, R = car.s.REST, top = R + drop;
       for (let i = 0; i < 4; i++) { const w = W[i], sg = Math.sign(w.x), h = hubs[i]; h.position.set(w.x - sg * .065, y[i], w.z); h.rotation.y = i < 2 && !bay ? car.steer : 0; }
@@ -49,12 +56,14 @@ export async function loadAxles(muddy, tx) {
       axles.forEach((x, k) => {
         const l = W[k * 2], r = W[k * 2 + 1], yl = y[k * 2], yr = y[k * 2 + 1], L = l.x - .045, tilt = Math.atan2(yl - yr, l.x - r.x), cy = (yl + yr) / 2, dir = k ? 1 : -1;
         x.g.position.set(0, cy, l.z); x.g.rotation.z = tilt; x.g.updateMatrix(); x.beam.morphTargetInfluences[0] = L / Math.cos(tilt) - HALF;
-        if (!k) { link.position.set(bay ? 0 : -car.steer * .09, 0, 0); link.morphTargetInfluences[0] = L - .17 - .515; }
+        if (!k) { link.position.set(bay ? 0 : Math.sin(car.steer) * .148, 0, .045); link.morphTargetInfluences[0] = L - .065 - .515; }
         for (const i of [k * 2, k * 2 + 1]) {
-          const sg = i & 1 ? -1 : 1, cx = sg * (L - .27), yb = cy + cx * Math.tan(tilt); coils[i].position.set(cx, top, l.z - dir * .02); coils[i].morphTargetInfluences[0] = (yb - top) / TALL;
+          const sg = i & 1 ? -1 : 1, IN = L - .265, cx = sg * IN, yb = cy + cx * Math.tan(tilt); coils[i].position.set(cx, top, l.z);   // IN: sworznie wahacza przy ramie
+          seats[i].position.set(cx, 0, 0); towers[i].position.set(cx, top, l.z); mounts[i].position.set(cx, R, l.z); mounts[i].scale.y = 1; coils[i].morphTargetInfluences[0] = (yb - top) / TALL;
           arms[i].position.set(sg * (L - .02), R, l.z); arms[i].morphTargetInfluences[0] = y[i] - R;
         }
-        if (!k) { brace.position.set(0, top + .455 - .3, l.z + .02); brace.morphTargetInfluences[0] = L - .27 - .45; }
+        cross[k].position.set(0, top + .34, l.z + dir * .27); cross[k].scale.x = 2 * (L - .29);
+        if (!k) { brace.position.set(0, top + .455 - .3, l.z + .02); brace.morphTargetInfluences[0] = L - .265 - .45; }
         // wał: przegub przy skrzyni A, przegub przy moście B; oś +Z części biegnie od skrzyni do mostu
         A.set(PIN[0], yc, zc - dir * .225); B.set(PIN[0], PIN[1], PIN[2] * dir).applyMatrix4(x.g.matrix); D.copy(B).sub(A); const len = D.length(); D.divideScalar(len);
         if (!bay) x.phi = (x.phi + clamp((l.om + r.om) / 2 * dt * RATIO, -.55, .55)) % 6.28318; qr.setFromAxisAngle(Z, x.phi * -dir);

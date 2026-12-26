@@ -220,6 +220,10 @@ export class Terrain {
     const fx = clamp((x + HALF) / STEP, 0, N - .001), fz = clamp((z + HALF) / STEP, 0, N - .001), i = fx | 0, j = fz | 0, u = fx - i, v = fz - j, k = j * V + i, s = this.ad; if (s[k] > 8) return 99;
     return (s[k] * (1 - u) + s[k + 1] * u) * (1 - v) + (s[k + V] * (1 - u) + s[k + V + 1] * u) * v;
   }
+  roadLift(x, z) {                                 // o ile jezdnia leży nad gruntem; ten sam kształt rysuje roads.js
+    const d = this.asphaltAt(x, z); if (d >= 3.95) return 0; const u = Math.min(1, d / 3.6);
+    return (.045 + (1 - u * u) * .035) * clamp((3.95 - d) / .35);
+  }
   softness(x, z) {
     const fx = clamp((x + HALF) / STEP, 0, N - .001), fz = clamp((z + HALF) / STEP, 0, N - .001), i = fx | 0, j = fz | 0, u = fx - i, v = fz - j, k = j * V + i, s = this.soft;
     return ((s[k] * (1 - u) + s[k + 1] * u) * (1 - v) + (s[k + V] * (1 - u) + s[k + V + 1] * u) * v) / 255;

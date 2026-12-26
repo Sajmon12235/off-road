@@ -1,17 +1,17 @@
 {
- "build": 19,
- "version": "2.9",
+ "build": 20,
+ "version": "3.0",
  "minShell": 1,
  "notes": [
-  "Nowe auto: Niva 1600, mała, lekka i zwrotna",
-  "Nowe auto: J33P III, opancerzony wojskowy diesel 190 KM",
-  "Oba z ruchomymi mostami, tuningiem i własnym dźwiękiem"
+  "Zawieszenie w całości połączone: wahacze, amortyzatory, drążek kierowniczy i mocowania do ramy",
+  "Opony nie wchodzą już w asfalt",
+  "Twardsze zawieszenie, mniej przechyłów i nurkowania, pewniejsze prowadzenie"
  ],
  "files": [
   {
    "path": "axles.js",
-   "size": 7824,
-   "sha256": "be245d3f330279a8f50c4f43a3d6cf9875d6d8e3ac75ae86369c93bad872b08e"
+   "size": 9802,
+   "sha256": "228b168480995665c1a017f5e1d0d0c793de668d0f8a3e62f1188695af58dc24"
   },
   {
    "path": "benzyna_off.mp3",
@@ -165,8 +165,8 @@
   },
   {
    "path": "main.js",
-   "size": 51102,
-   "sha256": "5d9c24b373458bacd2dea4094080eed31f1459a411cc4fa49193caf07e91ec41"
+   "size": 51132,
+   "sha256": "5bfc0af18ce5516e68a11addd7f8760a8452e0a9a0bdac5f6716c106826741ff"
   },
   {
    "path": "missions.js",
@@ -325,8 +325,8 @@
   },
   {
    "path": "physics.js",
-   "size": 20681,
-   "sha256": "70e0a96d94c54b08c6da27e05c749f10b8d7fbd76eb2ae6b8e6035187a798300"
+   "size": 21237,
+   "sha256": "a4312d37cd761bf565f43f102f3798b368178c7aa1c5ab777aa3fb756516a442"
   },
   {
    "path": "roads.js",
@@ -340,8 +340,8 @@
   },
   {
    "path": "terrain.js",
-   "size": 22969,
-   "sha256": "9bde4efcb840b3ad47795888c7d01452858767ddd2da45f5ad6d322c58350d50"
+   "size": 23252,
+   "sha256": "85d3252e9d3a9647de736357232bb985bb374bee68fb1751980466efc9bc833f"
   },
   {
    "path": "u469.json",

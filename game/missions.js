@@ -49,6 +49,10 @@ export const MISSIONS = [
   { id: 'skarb', name: 'Skarb w ruinach', from: 'ruiny', steps: [{ collect: 'wskazówki', n: 3, order: true, pts: [[-203, 118], [-20, 296], [96, -330]] }, 'ruiny', 'cegielnia'], text: 'Trzy stare wskazówki prowadzą z powrotem do ruin. Znajdź je po kolei i zawieź skarb do cegielni.' },
   { id: 'przeprawa', name: 'Nocna przeprawa', from: 'farma', steps: [gates(FORD), 'chata'], night: true, text: 'Po ciemku przez bród, między tyczkami, a dalej bagnami do chaty.' },
   { id: 'objazd', name: 'Nowe szlaki', from: 'tor', steps: ['punkt', 'most', 'wawoz', 'brod', 'ruiny', 'tor'], text: 'Objedź wszystkie nowe miejsca jednym długim kółkiem.' },
+  // holowanie: { hook } to numer z TOWS (trailer.js), dalsze cele liczą się tylko z ładunkiem na haku
+  { id: 'siano', name: 'Siano dla koni', from: 'farma', steps: [{ hook: 0 }, 'mysliwi'], tow: 0, text: 'Podjedź tyłem do przyczepy, zaczep ją i zawieź siano. Skręcaj szeroko i hamuj wcześniej, bo pcha z tyłu.' },
+  { id: 'lodz', name: 'Łódź na przystań', from: 'kamieniolom', steps: [{ hook: 1 }, 'przystan'], tow: 1, text: 'Zwieź łódkę z gór nad jezioro. Na zjazdach włącz reduktor: silnik przytrzyma zestaw.' },
+  { id: 'pomoc', name: 'Pomoc drogowa', from: 'brod', steps: [{ hook: 2 }, 'garaz'], tow: 2, text: 'Łazik zdechł zaraz za brodem. Weź go na linkę i ściągnij do garażu. Ruszaj łagodnie, bez szarpania.' },
 ];
 
 let reach = null;                            // siatka miejsc, do których da się dojechać

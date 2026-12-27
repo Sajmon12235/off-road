@@ -86,7 +86,7 @@ export class Car {
     const c = Math.cos(yaw / 2), s = Math.sin(yaw / 2), a = { x: n.z, y: 0, z: -n.x, w: 1 + n.y }, l = 1 / Math.hypot(a.x, a.z, a.w);   // a: od pionu do normalnej
     a.x *= l; a.z *= l; a.w *= l;
     this.q = { x: a.x * c - a.z * s, y: a.w * s, z: a.z * c + a.x * s, w: a.w * c };
-    for (const w of this.wheels) { w.om = 0; w.y = REST; } this.resetMud(); this.winch = null;
+    for (const w of this.wheels) { w.om = 0; w.y = REST; } this.resetMud(); this.winch = null; this.tow?.reset(this);
   }
   get speed() { return dot(this.v, rot(this.q, v3(0, 0, 1))); }
   force(r, f, F, T) { add(F, f); add(T, cross(r, f)); }
@@ -219,6 +219,7 @@ export class Car {
       const r = rot(q, v3(0, .5 - this.s.COM.y, this.s.front + .75)), a = this.winch, dx = a.x - this.p.x - r.x, dy = a.y - this.p.y - r.y, dz = a.z - this.p.z - r.z, L = Math.hypot(dx, dy, dz), vel = this.velAt(r), n = v3(dx / L, dy / L, dz / L), v = dot(vel, n);
       a.len = L; const N = this.s.MASS * 12.5 * clamp((1.1 - v) / .4); this.force(r, v3(n.x * N, n.y * N * .4, n.z * N), F, T);
     }
+    if (this.tow) { if (this.rocks) this.rocks.around(this.tow.x, this.tow.z, 2.5, this.tow.near); this.tow.sub(dt, this, F, T, this.obst); }
     // karoseria o ziemię
     for (const b of HULL) {
       const r = rot(q, b), x = this.p.x + r.x, z = this.p.z + r.z, pen = t.height(x, z) - (this.p.y + r.y); if (pen <= 0) continue;

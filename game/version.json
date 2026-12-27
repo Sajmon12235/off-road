@@ -1,9 +1,9 @@
 {
- "build": 31,
- "version": "4.6",
+ "build": 32,
+ "version": "4.7",
  "minShell": 1,
  "notes": [
-  "Niva i U469 brzmią jak prawdziwy silnik: nagranie Jaguara E-type"
+  "Explorer, Defender i J33P brzmią jak prawdziwy diesel, z nagrania"
  ],
  "files": [
   {
@@ -132,6 +132,26 @@
    "sha256": "fae441233a8380e071dcb139ec0a2b6057abdf5560195ab512b27c447c74116f"
   },
   {
+   "path": "dizel_off.mp3",
+   "size": 166365,
+   "sha256": "38153066b789f7e89a4d5dfcaff7aecf8cbea8ae8d0735dac424f02c5a1e56a2"
+  },
+  {
+   "path": "dizel_off2.mp3",
+   "size": 143685,
+   "sha256": "22bd2365ef7682c1859ce8710d0c75cbb9b5ed84de72dfb7c377e887db3270c0"
+  },
+  {
+   "path": "dizel_on.mp3",
+   "size": 166365,
+   "sha256": "04836d5f3e457814abdbfa86e5f4b1fe891be23f36a25983427ea20c7972c272"
+  },
+  {
+   "path": "dizel_on2.mp3",
+   "size": 143685,
+   "sha256": "4aaf53c4c0b2da1ae2bd1b2ae97cbffd1d8e4a4bafb95f34f004f79ddcc931a8"
+  },
+  {
    "path": "effects.js",
    "size": 6569,
    "sha256": "4b2e0a8b976264b29d36da3972fc14a2b13e58206ecfe6c66a09b625eda5d40a"
@@ -188,8 +208,8 @@
   },
   {
    "path": "lobby.js",
-   "size": 17806,
-   "sha256": "cf80b92143fd4889c7bc6db273c1b5789d82ea56d9220afe58be036309bd0c90"
+   "size": 18026,
+   "sha256": "564f4c10a3cb0fe3b2186207f014c1319156aabe7db79ea9adf0056de3fd0339"
   },
   {
    "path": "main.js",
@@ -398,8 +418,8 @@
   },
   {
    "path": "sound.js",
-   "size": 19481,
-   "sha256": "74aeac63752af9a67743ff8e0a7b65b89b5a8653543c1ac4cc0c40a0c8025a5d"
+   "size": 20007,
+   "sha256": "e6e2ef7a751d66e328d797b9616bd43371af436683d812ca9df75cc2b1429001"
   },
   {
    "path": "terrain.js",

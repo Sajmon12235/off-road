@@ -23,6 +23,7 @@ const CREDITS = [
   ['3D Modeled Black Rims and Mud Tires', 'https://sketchfab.com/3d-models/3d-modeled-black-rims-and-mud-tires-3d816cd7e1e34efbb68bce8e9eb8c9f0', 'bunnellrl1', 'https://sketchfab.com/bunnellrl1', 'CC BY 4.0', 'https://creativecommons.org/licenses/by/4.0/'],
   ['Driveshaft', 'https://sketchfab.com/3d-models/driveshaft-09b38796c78e49d6bbaf6b7fa63b856f', 'PolyPhantom', 'https://sketchfab.com/PolyPhantom', 'CC BY 4.0', 'https://creativecommons.org/licenses/by/4.0/'],
   ['Off-road Tires', 'https://sketchfab.com/3d-models/off-road-tires-187ec95da53843cb83b0412bcd97e836', 'ROY', 'https://sketchfab.com/roy.gearloft.in', 'CC BY 4.0', 'https://creativecommons.org/licenses/by/4.0/'],
+  ['Diesel car engine (silniki diesla)', 'https://freesound.org/people/bojan_t95/sounds/507014/', 'bojan_t95', 'https://freesound.org/people/bojan_t95/', 'CC0 1.0', 'https://creativecommons.org/publicdomain/zero/1.0/'],
   ['E-type Jaguar, car engine, rev, idle, mono.wav (silniki benzynowe)', 'https://freesound.org/people/dan_audiofile/sounds/614700/', 'Dan_AudioFile', 'https://freesound.org/people/dan_audiofile/', 'CC BY 4.0', 'https://creativecommons.org/licenses/by/4.0/'],
 ];
 

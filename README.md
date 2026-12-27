@@ -35,6 +35,7 @@ Zmiana samej aplikacji (`android/`) wymaga nowego APK: podnieś `SHELL` w `MainA
 - Szerokie terenowe koła: "3D Modeled Black Rims and Mud Tires" (https://sketchfab.com/3d-models/3d-modeled-black-rims-and-mud-tires-3d816cd7e1e34efbb68bce8e9eb8c9f0), autor bunnellrl1 (https://sketchfab.com/bunnellrl1), licencja CC BY 4.0. Zmiany: jedno koło ze stosu, mniej trójkątów, zmieniany kolor felgi (`tools/konwertuj_kola.py`).
 - Opony: "Off-road Tires" (https://sketchfab.com/3d-models/off-road-tires-187ec95da53843cb83b0412bcd97e836), autor ROY (https://sketchfab.com/roy.gearloft.in), licencja CC BY 4.0. Zmiany: mniej trójkątów, inne kolory felg.
 - Silniki benzynowe (Niva, U469): "E-type Jaguar, car engine, rev, idle ,mono.wav" (https://freesound.org/people/dan_audiofile/sounds/614700/), autor Dan_AudioFile (https://freesound.org/people/dan_audiofile/), licencja CC BY 4.0. Zmiany: pocięte na pętle, wyrównana wysokość i głośność, zmieniona barwa (`tools/nagrania.py`).
-- Diesle, opony i pozostałe dźwięki: liczone w kodzie gry (`game/sound.js`).
+- Silniki diesla (Explorer, Defender, J33P): "Diesel car engine" (https://freesound.org/people/bojan_t95/sounds/507014/), autor bojan_t95 (https://freesound.org/people/bojan_t95/), licencja CC0 1.0. Zmiany: usunięty wiatr, pętle, wysokie obroty złożone z pojedynczych zapłonów (`tools/nagrania.py`).
+- Opony i pozostałe dźwięki: liczone w kodzie gry (`game/sound.js`).
 - three.js: MIT, `game/vendor/three-LICENSE.txt`.
 - Saira Condensed: OFL, `game/vendor/saira-LICENSE.txt`.

@@ -9,7 +9,7 @@ import { buildRoom, loadParts } from './garage.js';
 import { TOWS, Towed } from './trailer.js';
 import { buildRope, buildTowed } from './trailermesh.js';
 import { MISSIONS, buildLoot, buildSites, placeSites, scatter } from './missions.js';
-import { buildRoads, roadSigns } from './roads.js';
+import { buildRoads, clearSigns, roadSigns } from './roads.js';
 import { loadRocks } from './rockmesh.js';
 import { buildProps, loadProps } from './props.js';
 import { NEW_SITES, sculpt, objects, details } from './places.js';
@@ -105,7 +105,7 @@ async function loadCar(id, cb = () => {}) {
 // ---------- start ----------
 async function init(saved) {
   await load('Rzeźbienie terenu'); const ter = new Terrain().build(), det = detailTexture(); await load('Sadzenie lasu');
-  const sites = placeSites(ter), rockTex = await rocksReady, plants = buildPlants(ter, scene, sites, rockTex, R), grass = buildGrass(ter, scene, 5200), water = buildWater(scene, det), sky = buildSky(scene, R); CLOUD.uCd.value = det; await document.fonts?.load('800 54px "Saira Condensed"', 'Żółw').catch(() => {}); buildSites(sites, ter, scene, plants.solid); buildRoads(ter, sites, scene, plants.solid); const props = buildProps(ter, sites, scene, plants, await propsReady);
+  const sites = placeSites(ter), rockTex = await rocksReady, plants = buildPlants(ter, scene, sites, rockTex, R), grass = buildGrass(ter, scene, 5200), water = buildWater(scene, det), sky = buildSky(scene, R); CLOUD.uCd.value = det; await document.fonts?.load('800 54px "Saira Condensed"', 'Żółw').catch(() => {}); buildSites(sites, ter, scene, plants.solid); const guide = buildRoads(ter, sites, scene, plants.solid); const props = buildProps(ter, sites, scene, plants, await propsReady);
   // świat 4.0: nowe miejsca dokładane na końcu, stare zostają tam, gdzie były
   let breaks; plants.finish(() => {
     const S = sculpt(ter), O = objects(ter), P = Object.values(sites); for (const [id, name, x, z, kind] of NEW_SITES) sites[id] = { id, name, kind, x, z, y: ter.height(x, z) };
@@ -115,7 +115,7 @@ async function init(saved) {
     return { dh: S.dh, gone: zone, stone, add() {
       for (const o of O.ride) plants.rocks.shape(o); for (const o of O.rocks) plants.boulder(...o); for (const o of O.solid) plants.solid(...o);
       const D = details(ter, sites, (x, z, m) => plants.free(x, z, m) && !props.some(o => Math.hypot(o.x - x, o.z - z) < 3 + m)); for (const o of [...D.logs, ...D.stumps]) plants.rocks.shape(o);
-      breaks = buildPlaces(ter, O, D, scene, plants, sites, rockTex); signs(sites, ter, scene, plants); roadSigns(ter, sites, scene, plants.solid, [['tor', -62, -83], ['wawoz', 101, -46]]);
+      breaks = buildPlaces(ter, O, D, scene, plants, sites, rockTex); signs(sites, ter, scene, plants); guide.push(...roadSigns(ter, sites, scene, plants.solid, [['tor', -62, -83], ['wawoz', 101, -46]])); clearSigns(ter, guide, plants);
     } };
   });
   scene.add(buildTerrain(ter, det)); const ground = scene.children.at(-1), patch = buildPatch(ter, det); scene.add(patch.mesh);

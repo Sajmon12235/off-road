@@ -2,7 +2,7 @@ import * as T from 'three';
 import { Terrain, SURFACES, SURF, HALF, WATER, clamp, lerp, rng } from './terrain.js';
 import { loadAxles } from './axles.js';
 import { Car, CARS, PARTS, STOCK, fixTune, rating, rot, tuned } from './physics.js';
-import { TIMES, detailTexture, buildPatch, buildTerrain, buildPlants, buildGrass, buildWater, buildSky, see, CLOUD } from './world.js';
+import { skyAt, NIGHT, detailTexture, buildPatch, buildTerrain, buildPlants, buildGrass, buildWater, buildSky, see, CLOUD } from './world.js';
 import { dust, tracks, LEAF as LISC, SPARK, SMOKE, MIST, PUFF } from './effects.js';
 import { Sound, warm } from './sound.js';
 import { buildRoom, loadParts } from './garage.js';
@@ -164,7 +164,7 @@ async function init(saved) {
   if (!QUAL[opt.gfx]) opt.gfx = opt.eco ? 'low' : touch ? 'mid' : 'high'; delete opt.eco;
   if (!(opt.cam in [0, 1, 2])) opt.cam = 0;
   const saveOpt = () => store.set('bezdroza-opcje', JSON.stringify(opt));
-  const st = { car: first, mode: 'menu', time: 'sunset', lights: false, m: null, done: [], seen: [], offer: null, stuck: 0, clock: 0, flip: 0, ox: 0, oy: 0, oT: 9, km: 0, play: 0, slot: null, auto: 0 };
+  const WHITE = new T.Color(1, 1, 1), litS = new T.Color(), st = { car: first, mode: 'menu', time: 18.8, lights: false, m: null, done: [], seen: [], offer: null, stuck: 0, clock: 0, flip: 0, ox: 0, oy: 0, oT: 9, km: 0, play: 0, slot: null, auto: 0 };
   // ---------- misje ----------
   // st.m: { id, step } (step -1: dojazd na start), st.done: ukończone, st.seen: odkryte miejsca
   const mission = id => MISSIONS.find(m => m.id === id), REACH = 9;
@@ -187,20 +187,20 @@ async function init(saved) {
     let b = null, d = 1e9; loot().forEach((p, i) => { if (st.m.got.includes(i) || (s.order && b)) return; const e = Math.hypot(p.x - car.p.x, p.z - car.p.z); if (e < d || s.order) { d = e; b = { ...p, i, name: s.collect, loot: true }; } }); return b;
   };
   function mark() { const g = goal(); beam.visible = !!g; if (g) { beam.position.set(g.x, g.y + 28, g.z); const k = (g.loot ? 4.5 : REACH) / 4.6; beam.scale.set(k, 1, k); } loot(); }
-  function choose(id) { if (st.m?.step >= 0 && mission(st.m.id)?.night && st.time === 'night' && TIMES[st.m.tod]) setTime(st.m.tod); st.m = id ? { id, step: -1, t: 0, got: [], run: {} } : null; mark(); $('take').hidden = true; st.offer = null; }
-  const cleanM = m => { const q = m && mission(m.id); return q && Number.isInteger(m.step) && m.step >= -1 && m.step < q.steps.length ? { id: m.id, step: m.step, t: +m.t || 0, got: Array.isArray(m.got) ? m.got.filter(Number.isInteger) : [], run: m.run && typeof m.run === 'object' ? { ...m.run } : {}, q: Number.isFinite(m.q) ? m.q : 1, tod: m.tod in TIMES ? m.tod : 'sunset' } : null; };
+  function choose(id) { st.m = id ? { id, step: -1, t: 0, got: [], run: {} } : null; mark(); $('take').hidden = true; st.offer = null; }
+  const cleanM = m => { const q = m && mission(m.id); return q && Number.isInteger(m.step) && m.step >= -1 && m.step < q.steps.length ? { id: m.id, step: m.step, t: +m.t || 0, got: Array.isArray(m.got) ? m.got.filter(Number.isInteger) : [], run: m.run && typeof m.run === 'object' ? { ...m.run } : {}, q: Number.isFinite(m.q) ? m.q : 1 } : null; };
   const fmt = s => `${s / 60 | 0}:${(s % 60).toFixed(1).padStart(4, '0')}`.replace('.', ',');
   let msgT; const say = (t, ms = 1800) => { const m = $('msg'); m.textContent = t; m.classList.add('on'); clearTimeout(msgT); msgT = setTimeout(() => m.classList.remove('on'), ms); };
   const yawOf = () => { const f = rot(car.q, { x: 0, y: 0, z: 1 }); return Math.atan2(f.x, f.z); };
   const PLACES = [['Asfalt', 0, -60], ['Pustynia', 350, 95], ['Góry', 235, -395], ['Las', -330, -330], ['Bagna', -300, 405]];
   // najbliższa droga dowolnego rodzaju: punkt i kierunek jazdy
   const nearRoad = (x, z, kind) => { let b = null, d = 1e9; for (const w of ter.ways) if (!kind || w.kind === kind) w.pts.forEach((r, i) => { if (Math.abs(r.x) > HALF - 40 || Math.abs(r.z) > HALF - 40) return; const e = Math.hypot(r.x - x, r.z - z); if (e < d) { const a = w.pts[Math.max(0, i - 2)], c = w.pts[Math.min(w.pts.length - 1, i + 2)]; d = e; b = { x: r.x, z: r.z, yaw: Math.atan2(c.x - a.x, c.z - a.z) }; } }); return b; };
-  function spawn(n) { setHand(false, true); towState(null); ter.field.clear(); const a = nearRoad(PLACES[n][1], PLACES[n][2], n ? null : 'asphalt'); car.place(a.x, a.z, a.yaw); drive({ awd: true, low: false, lockR: false, lockF: false }, true); st.m = null; st.done = []; st.seen = []; st.km = st.play = 0; dirt.value = .08; mark(); settle(); opt.yaw = yawOf() + Math.PI; }
+  function spawn(n) { setHand(false, true); setTime(9); towState(null); ter.field.clear(); const a = nearRoad(PLACES[n][1], PLACES[n][2], n ? null : 'asphalt'); car.place(a.x, a.z, a.yaw); drive({ awd: true, low: false, lockR: false, lockF: false }, true); st.m = null; st.done = []; st.seen = []; st.km = st.play = 0; dirt.value = .08; mark(); settle(); opt.yaw = yawOf() + Math.PI; }
   function settle() { const k = inp.hand; inp.gas = inp.brake = inp.rev = inp.steer = 0; inp.hand = true; for (let i = 0; i < 90; i++) car.update(1 / 60, inp); inp.hand = k; snapCam(); }
   const state = () => ({ car: st.car, time: st.time, p: [car.p.x, car.p.z, yawOf(), car.p.y], m: st.m, tow: { on: tows.indexOf(car.tow), p: tows.map(o => [o.x, o.z, o.yaw]) }, done: st.done, seen: st.seen, d: dirt.value, km: st.km, play: st.play, low: car.low, awd: car.awd, lockR: car.lockR, lockF: car.lockF, lights: st.lights });
   // zapis z holowaniem: najpierw położenia, potem hak; stare albo popsute zapisy stawiają wszystko na swoje miejsce
   function towState(w) { car.tow = null; tows.forEach((o, i) => { const p = w?.p?.[i], ok = Array.isArray(p) && p.every(Number.isFinite) && p.length === 3 && Math.abs(p[0]) < HALF && Math.abs(p[1]) < HALF; o.park(...(ok ? p : TOWS[i].home)); o.back = false; }); const o = tows[w?.on]; if (o) { car.tow = o; o.reset(car); } }
-  function restore(s) { setHand(false, true); ter.field.clear(); st.shop = false; useCar(s.car); car.tow = null; car.place(s.p[0], s.p[1], s.p[2], +s.p[3] || undefined); st.m = cleanM(s.m); towState(s.tow); st.done = (Array.isArray(s.done) ? s.done : []).filter(mission); st.seen = (Array.isArray(s.seen) ? s.seen : []).filter(x => sites[x]); dirt.value = +s.d || 0; st.km = +s.km || 0; st.play = +s.play || 0; Object.assign(car, { awd: s.awd !== false, low: false, lockR: false, lockF: false }); drive({ low: !!s.low, lockR: !!s.lockR, ...(s.lockF ? { lockF: true } : {}) }, true); setTime(s.time in TIMES ? s.time : 'sunset'); setLights(!!s.lights); mark(); settle(); opt.yaw = yawOf() + Math.PI; }
+  function restore(s) { setHand(false, true); ter.field.clear(); st.shop = false; useCar(s.car); car.tow = null; car.place(s.p[0], s.p[1], s.p[2], +s.p[3] || undefined); st.m = cleanM(s.m); towState(s.tow); st.done = (Array.isArray(s.done) ? s.done : []).filter(mission); st.seen = (Array.isArray(s.seen) ? s.seen : []).filter(x => sites[x]); dirt.value = +s.d || 0; st.km = +s.km || 0; st.play = +s.play || 0; Object.assign(car, { awd: s.awd !== false, low: false, lockR: false, lockF: false }); drive({ low: !!s.low, lockR: !!s.lockR, ...(s.lockF ? { lockF: true } : {}) }, true); setTime(s.time); setLights(!!s.lights); mark(); settle(); opt.yaw = yawOf() + Math.PI; }
   function shot() { try { cam.updateMatrixWorld(); R.render(view(), cam); const c = document.createElement('canvas'), s = canvas, w = Math.min(s.width, s.height * 1.6), h = w / 1.6; c.width = 192; c.height = 120; c.getContext('2d').drawImage(s, (s.width - w) / 2, (s.height - h) / 2, w, h, 0, 0, 192, 120); return c.toDataURL('image/jpeg', .72); } catch { return ''; } }
   function save(pic) { if (st.slot == null) return; lobby.put(st.slot, { ...state(), ts: Date.now(), ...(pic ? { pic: shot() } : {}) }); st.auto = 0; }
   function recover() {                          // na koła w tym samym miejscu, przy drzewie kilka metrów obok, a na drogę dopiero gdy nie ma gdzie stanąć
@@ -211,7 +211,17 @@ async function init(saved) {
       if (hit) car.place(hit[0], hit[1], yawOf()); else { const a = nearRoad(x, z); car.place(a.x, a.z, a.yaw); say('Z powrotem na drodze'); }
     } snapCam();
   }
-  function setTime(id) { st.time = id; const e = sky.set(id); envNow = e; shine(); water.mesh.material.envMap = e.env; water.mesh.material.envMapIntensity = e.k * 1.4; const P = TIMES[id]; parts.lit.value.set(P.sun).lerp(new T.Color(1, 1, 1), .35).multiplyScalar(id === 'night' ? .12 : .95).add(new T.Color(P.sky).multiplyScalar(.25)); setLights(id === 'night'); lobby?.marks(); }
+  // zegar: doba trwa ok. 25 minut, noc mija dwa razy szybciej niż dzień
+  const NAMED = { dawn: 6.2, day: 12, sunset: 18.8, night: 23 }, isNight = h => h >= NIGHT[0] || h < NIGHT[1], clock = h => `${Math.floor(h)}:${String(Math.floor(h % 1 * 60)).padStart(2, '0')}`; let envT = 0, envH = -9;
+  function setTime(h) { h = NAMED[h] ?? +h; st.time = Number.isFinite(h) ? ((h % 24) + 24) % 24 : 9; relight(true); setLights(isNight(st.time)); }
+  function relight(now) {
+    const P = skyAt(st.time); sky.set(P); parts.lit.value.copy(P.sun).lerp(WHITE, .35).multiplyScalar(lerp(.95, .12, P.night)).add(litS.copy(P.sky).multiplyScalar(.25));
+    const e = Math.abs(st.time - envH); if (now || !envNow || envT > 9 && Math.min(e, 24 - e) > (st.time > 4 && st.time < 8 || st.time > 18 && st.time < 22 ? .12 : .8)) { const n = sky.env(); envNow = { env: n.t, k: P.env }; envT = 0; envH = st.time; shine(); water.mesh.material.envMap = n.t; water.mesh.material.envMapIntensity = P.env * 1.4; n.drop(); }
+  }
+  function passTime(dt) {
+    const was = isNight(st.time), hold = st.m?.step >= 0 && mission(st.m.id)?.night; envT += dt; let h = st.time + dt / (was ? 38 : 72); if (hold && h > 3.8 && h < 12) h = 3.8;      // w nocnej misji świt zaczeka na jej koniec
+    st.time = h % 24; relight(); const n = isNight(st.time); if (n !== was) { if (st.lights !== n) setLights(n); say(n ? 'Zapadła noc, światła włączone' : 'Świta, światła wyłączone', 2400); }
+  }
   function setLights(on) { st.lights = on; lamp.intensity = on ? 260 : 0; tail.intensity = on ? 1 : 0; glow.forEach(g => g.visible = on); $('bs').setAttribute('aria-pressed', on); lobby?.marks(); }
   // ---------- napęd: na tył, 4x4, reduktor i blokady ----------
   function drive(ch, quiet) {
@@ -271,11 +281,11 @@ async function init(saved) {
   $('bm').onclick = menu; $('bc').onclick = camNext; $('br').onclick = recover; $('bw').onclick = winch; $('bh').onclick = tow; $('bs').onclick = () => { setLights(!st.lights); say(st.lights ? 'Światła włączone' : 'Światła wyłączone', 900); }; $('bj').onclick = () => { menu(); lobby.go('missions'); }; $('take').onclick = () => { if (st.offer) { const id = st.offer; choose(id); advance(); } }; $('bl').onclick = () => setLow(!car.low); $('b4').onclick = () => drive({ awd: !car.awd }); $('bt').onclick = () => drive({ lockR: !car.lockR }); $('bp').onclick = () => drive({ lockF: !car.lockF });
   // drugi palec na ekranie nie daje zdarzenia click, więc przyciski reagują już na oderwanie palca
   for (const id of ['bm', 'bc', 'br', 'bw', 'bh', 'bs', 'bj', 'take', 'bl', 'b4', 'bt', 'bp']) { const e = $(id); e.addEventListener('touchend', v => { if (v.cancelable) v.preventDefault(); const c = v.changedTouches[0], r = e.getBoundingClientRect(); if (!e.disabled && c.clientX > r.left - 8 && c.clientX < r.right + 8 && c.clientY > r.top - 8 && c.clientY < r.bottom + 8) e.onclick(); }, { passive: false }); }
-  if (!opt.opony) { opt.opony = 1; opt.ground = true; saveOpt(); }      // nowe odgłosy opon z nagrań: raz włączone u wszystkich, potem decyduje gracz
+  if (!opt.opony) { opt.opony = 1; opt.ground = true; saveOpt(); }      // odgłosy opon: raz włączone u wszystkich, potem decyduje gracz
   snd.on = opt.sound; snd.floor = !!opt.ground;
   const lobby = new Lobby({
-    missions: MISSIONS, tows: TOWS, sites, choose, progress: () => ({ done: st.done, m: st.m }), cars: CARS, parts: PARTS, tuneOf, tune, hp: id => tuned(id, tuneOf(id)).hp, stats: (id, stock) => rating(tuned(id, stock ? STOCK : tuneOf(id))), garage(on) { if (on) { dirt.value = 0; needKit().catch(e => { console.error(e); lobby.fail('Nie udało się wczytać części. Sprawdź połączenie i spróbuj ponownie.'); }); if (!room) { room = buildRoom(R); if (kit) room.stack(kit.tire); } } (on ? room.scene : scene).add(rig); st.ox = st.oy = 0; shine(); snapCam(); }, rev: id => snd.rev(id), driveOut, swapCar, useCar, times: TIMES, places: PLACES.map(p => p[0]), touch, state: () => ({ car: st.car, time: st.time, lights: st.lights, sound: opt.sound, ground: !!opt.ground, gfx: opt.gfx, slot: st.slot }),
-    setTime, setLights, setGround: v => { snd.floor = opt.ground = v; saveOpt(); }, setSound: v => { snd.on = opt.sound = v; saveOpt(); }, quals: QUAL, setGfx, spawn, restore, play,
+    missions: MISSIONS, tows: TOWS, sites, choose, progress: () => ({ done: st.done, m: st.m }), cars: CARS, parts: PARTS, tuneOf, tune, hp: id => tuned(id, tuneOf(id)).hp, stats: (id, stock) => rating(tuned(id, stock ? STOCK : tuneOf(id))), garage(on) { if (on) { dirt.value = 0; needKit().catch(e => { console.error(e); lobby.fail('Nie udało się wczytać części. Sprawdź połączenie i spróbuj ponownie.'); }); if (!room) { room = buildRoom(R); if (kit) room.stack(kit.tire); } } (on ? room.scene : scene).add(rig); st.ox = st.oy = 0; shine(); snapCam(); }, rev: id => snd.rev(id), driveOut, swapCar, useCar, places: PLACES.map(p => p[0]), touch, state: () => ({ car: st.car, time: st.time, lights: st.lights, sound: opt.sound, ground: !!opt.ground, gfx: opt.gfx, slot: st.slot }),
+    setLights, setGround: v => { snd.floor = opt.ground = v; saveOpt(); }, setSound: v => { snd.on = opt.sound = v; saveOpt(); }, quals: QUAL, setGfx, spawn, restore, play,
     begin(slot) { ready.then(() => { if (st.mode === 'play') return; st.slot = slot; step(1 / 60); if (slot != null) save(true); play(); }); }, forget() { st.slot = null; },
   });
 
@@ -315,7 +325,7 @@ async function init(saved) {
   let hudT = 0;
   function hud(dt) {
     const g = goal(), M0 = st.m && mission(st.m.id); const gs = stepOf(), gr = gs?.ground; $('goal').hidden = !g && !gr; $('arr').parentNode.style.display = $('dist').style.display = g ? '' : 'none'; if (g) { const a = Math.atan2(g.x - cam.position.x, g.z - cam.position.z), cd = cam.getWorldDirection(tt), rel = Math.atan2(cd.x, cd.z) - a; $('arr').setAttribute('transform', `rotate(${rel * 57.2958})`); } if ((hudT += dt) < .08) return; hudT = 0;
-    $('v').textContent = Math.round(Math.abs(car.speed) * 3.6); const s = car.wheels.find(w => w.ground); $('inf').textContent = `${car.depth > .1 ? `Woda ${Math.round(Math.max(0, ...car.wheels.map(w => -w.c.y + car.s.R)) * 10) * 10} cm` : s ? SURFACES[s.gy < -.05 ? 6 : s.surf].name : 'W powietrzu'}${car.sunk > .05 ? `, koła ${Math.round(car.sunk * 100)} cm w ziemi` : `, bieg ${car.gear < 0 ? 'R' : car.gear}`}`; $('inf').classList.toggle('bad', car.sunk > .12);
+    $('v').textContent = Math.round(Math.abs(car.speed) * 3.6); const s = car.wheels.find(w => w.ground); $('inf').textContent = `${car.depth > .1 ? `Woda ${Math.round(Math.max(0, ...car.wheels.map(w => -w.c.y + car.s.R)) * 10) * 10} cm` : s ? SURFACES[s.gy < -.05 ? 6 : s.surf].name : 'W powietrzu'}${car.sunk > .05 ? `, koła ${Math.round(car.sunk * 100)} cm w ziemi` : `, bieg ${car.gear < 0 ? 'R' : car.gear}`}`; $('clk').textContent = clock(st.time); $('inf').classList.toggle('bad', car.sunk > .12);
     if (gr) $('lap').textContent = gr.map(q => { const r = gs.m - (st.m.run[q] || 0); return `${SURFACES[q].name}: ${r <= 0 ? 'gotowe' : Math.ceil(r) + ' m'}`; }).join('\n');
     if (g) { $('dist').textContent = `${Math.round(Math.hypot(g.x - car.p.x, g.z - car.p.z))} m`; const nm = g.name[0].toUpperCase() + g.name.slice(1); $('lap').textContent = M0 ? `${g.loot ? `${nm}: ${st.m.got.length} z ${loot().length}` : nm}\n${st.m.step < 0 ? 'start misji' : M0.limit ? fmt(Math.max(0, M0.limit - st.m.t)) : M0.fragile ? 'kruchy ładunek' : M0.shake ? `ładunek ${Math.ceil((st.m.q ?? 1) * 100)}%` : M0.steps.length > 1 ? `etap ${st.m.step + 1} z ${M0.steps.length}` : M0.name}` : `Misja:\n${near().name}`; }
     const f = rot(car.q, { x: 0, y: 0, z: 1 }), l = rot(car.q, { x: 1, y: 0, z: 0 }), u = rot(car.q, { x: 0, y: 1, z: 0 }), P = Math.asin(clamp(f.y, -1, 1)) * 57.3, Q = Math.atan2(l.y, u.y) * 57.3; $('ts').setAttribute('transform', `rotate(${-P})`); $('tf').setAttribute('transform', `rotate(${Q})`); $('tp').textContent = Math.round(P) + '°'; $('tr').textContent = Math.round(Math.abs(Q)) + '°'; minimap();
@@ -327,8 +337,8 @@ async function init(saved) {
   function fail(M1) { st.m = { id: M1.id, step: -1, t: 0, got: [], run: {} }; mark(); }
   const stepName = s => typeof s === 'string' ? sites[s].name : s.hook !== undefined ? 'zaczep: ' + tows[s.hook].s.name : s.collect ? `zbierz ${s.collect}` : 'jazda po podłożach';
   function advance() {
-    const M1 = mission(st.m.id); snd.ding(); st.m.step++; st.m.got = []; st.m.run = {}; if (M1.night && st.m.step === 0) { st.m.tod = st.time; setTime('night'); } if (st.m.step === 0) { st.m.t = 0; st.m.q = 1; if (M1.tow !== undefined && car.tow !== tows[M1.tow]) { if (car.tow) car.tow = null; tows[M1.tow].park(...TOWS[M1.tow].home); tows[M1.tow].back = false; } say(M1.limit ? `${M1.name}: masz ${fmt(M1.limit)}` : M1.fragile || M1.shake ? `${M1.name}: jedź ostrożnie` : `Misja: ${M1.name}`, 3000); }
-    else if (st.m.step >= M1.steps.length) { if (M1.tow !== undefined) { tows[M1.tow].back = true; if (car.tow === tows[M1.tow]) car.tow = null; st.shop = false; } if (!st.done.includes(M1.id)) st.done.push(M1.id); if (M1.night && TIMES[st.m.tod]) setTime(st.m.tod); st.m = null; say(st.done.length === MISSIONS.length ? 'Wszystkie misje wykonane!' : `Misja wykonana! ${st.done.length} z ${MISSIONS.length}`, 4500); save(); }
+    const M1 = mission(st.m.id); snd.ding(); st.m.step++; st.m.got = []; st.m.run = {}; const wait = M1.night && st.m.step === 0 && !isNight(st.time); if (wait) setTime(22); if (st.m.step === 0) { st.m.t = 0; st.m.q = 1; if (M1.tow !== undefined && car.tow !== tows[M1.tow]) { if (car.tow) car.tow = null; tows[M1.tow].park(...TOWS[M1.tow].home); tows[M1.tow].back = false; } say(M1.limit ? `${M1.name}: masz ${fmt(M1.limit)}` : M1.fragile || M1.shake ? `${M1.name}: jedź ostrożnie` : `Misja: ${M1.name}`, 3000); if (wait) say(`${M1.name}: czekasz do ${clock(st.time)}`, 3000); }
+    else if (st.m.step >= M1.steps.length) { if (M1.tow !== undefined) { tows[M1.tow].back = true; if (car.tow === tows[M1.tow]) car.tow = null; st.shop = false; } if (!st.done.includes(M1.id)) st.done.push(M1.id); st.m = null; say(st.done.length === MISSIONS.length ? 'Wszystkie misje wykonane!' : `Misja wykonana! ${st.done.length} z ${MISSIONS.length}`, 4500); save(); }
     else say(`Dalej: ${stepName(M1.steps[st.m.step])}`, 2600); mark();
   }
   function rules(dt) {
@@ -336,7 +346,7 @@ async function init(saved) {
     if (st.shop && car.tow && sd < 7 && (st.clock | 0) % 4 === 0) say('Z holowanym autem lub przyczepą nie wjedziesz. Odczep je najpierw', 2200);
     if (st.shop && !car.winch && !car.tow && sd < 3 && (Math.abs(car.speed) < 5 || sd < 1.2) && rot(car.q, { x: 0, y: 1, z: 0 }).y > .6) { st.shop = false; enterShop(); return; }
     if (st.shop && sd < 26 && st.hintShop !== st.slot) { st.hintShop = st.slot; say('Garaż: wjedź do środka, żeby zmienić części', 3200); }
-    st.km += Math.abs(car.speed) * dt / 1000; st.play += dt; if ((st.auto += dt) > 8) save();
+    passTime(dt); st.km += Math.abs(car.speed) * dt / 1000; st.play += dt; if ((st.auto += dt) > 8) save();
     for (const id in sites) { const s = sites[id], d = Math.hypot(s.x - car.p.x, s.z - car.p.z); if (d < 28 && id !== 'garaz' && !st.seen.includes(id)) { st.seen.push(id); say(`Odkryto: ${s.name}`, 2200); } }
     if (st.m) { const M1 = mission(st.m.id), g = goal(); if (st.m.step >= 0) { st.m.t += dt; if (M1.limit && st.m.t > M1.limit) { say('Za późno. Wróć na start i spróbuj jeszcze raz', 3500); fail(M1); return; } } 
       const s = stepOf(), up1 = rot(car.q, { x: 0, y: 1, z: 0 }).y; if (M1.fragile && st.m.step >= 0 && (car.hit > M1.fragile || up1 < .45)) { say('Ładunek rozbity! Wróć na start po nowy', 3800); snd.thump(5); fail(M1); return; }

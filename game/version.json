@@ -1,56 +1,17 @@
 {
- "build": 29,
- "version": "4.4",
+ "build": 30,
+ "version": "4.5",
  "minShell": 1,
  "notes": [
-  "Nowe odgłosy opon z nagrań, inne na każdym podłożu",
-  "Nowe dźwięki silników: osobne dla diesli i dla benzyny"
+  "Czas płynie: świt, dzień, zachód i noc zmieniają się podczas jazdy",
+  "Zegar na ekranie, światła włączają się same po zmroku",
+  "Usunięte nagrania dźwięków, silniki i opony liczone w grze"
  ],
  "files": [
   {
    "path": "axles.js",
    "size": 10355,
    "sha256": "730647bf3c3855b75f5a1b3ec5a9b65cbafabe0978be02c0ca4683ddf52b1dd1"
-  },
-  {
-   "path": "benzyna1_off.mp3",
-   "size": 89325,
-   "sha256": "abdfb436eb0c350a587fdcaaaa1ac3b73530a291ad80af1d3077f25e22747b3a"
-  },
-  {
-   "path": "benzyna1_off2.mp3",
-   "size": 200205,
-   "sha256": "5b7c89147ed145c6fbf088515ac68baa47be3b06c98df770648e1b24720d0a33"
-  },
-  {
-   "path": "benzyna1_on.mp3",
-   "size": 89325,
-   "sha256": "74101ff4e3a61e45a119fd6a7417933859ca56e283c1a78455b1e00e4b827df8"
-  },
-  {
-   "path": "benzyna1_on2.mp3",
-   "size": 200205,
-   "sha256": "f16db0fd5e87e4d3354c5d5bea16a4c62faa9177e2b1104aa06b849351961b82"
-  },
-  {
-   "path": "benzyna2_off.mp3",
-   "size": 91485,
-   "sha256": "f59ac74a371128579303a8999c62de1c321565d5171b2d5bb7cda915665b90c2"
-  },
-  {
-   "path": "benzyna2_off2.mp3",
-   "size": 202725,
-   "sha256": "8b02fa605d224bcd41041a1d5cc8a0262f45bad20ba1aef52ef95c8ce0290aa9"
-  },
-  {
-   "path": "benzyna2_on.mp3",
-   "size": 91485,
-   "sha256": "51c21afb8f8a52ea392a73ac4b1a02aa962e78291861496a8593e02ad085811c"
-  },
-  {
-   "path": "benzyna2_on2.mp3",
-   "size": 202725,
-   "sha256": "95076be72280837c6dfa8b547c264161a68b51a2c617cf81db40a1fff92697e2"
   },
   {
    "path": "car.json",
@@ -173,46 +134,6 @@
    "sha256": "fae441233a8380e071dcb139ec0a2b6057abdf5560195ab512b27c447c74116f"
   },
   {
-   "path": "diesel1_off.mp3",
-   "size": 100485,
-   "sha256": "4cff43fe7267b174f302e1d81fbf46b75d2269bdff1c720bd458cb0d7b2af93d"
-  },
-  {
-   "path": "diesel1_off2.mp3",
-   "size": 140085,
-   "sha256": "3391adb14f09b6fa733a6160f2474182148cfecd4fec36dcfe130e53dafa0c79"
-  },
-  {
-   "path": "diesel1_on.mp3",
-   "size": 100485,
-   "sha256": "ef0d15513e5aed0fb6a0887adeb9bd72910cf2e21c2e54d6221c432841ab0c64"
-  },
-  {
-   "path": "diesel1_on2.mp3",
-   "size": 140085,
-   "sha256": "7dd6cb01b19021435832961d04f0abad4c4b7ac3c9d10ae6bc68f0cc5ebdc969"
-  },
-  {
-   "path": "diesel2_off.mp3",
-   "size": 146565,
-   "sha256": "2008edf45cf61b4fc2b8c88d04c18c1879d68511d1c0a00daac81e5570fbe5fe"
-  },
-  {
-   "path": "diesel2_off2.mp3",
-   "size": 145845,
-   "sha256": "e927a2258364b536879eb3ce841a6c1e197f6e88d37836a7d66978ee55bcfe53"
-  },
-  {
-   "path": "diesel2_on.mp3",
-   "size": 146565,
-   "sha256": "7de876002c031bd75958778cea0ecfb8bb97988663d8a1058305ddcef15aca17"
-  },
-  {
-   "path": "diesel2_on2.mp3",
-   "size": 145845,
-   "sha256": "c99883e13ff576e6235d6704415bbb931762c2d95e8b934d8bfed7e1b7a97b35"
-  },
-  {
    "path": "effects.js",
    "size": 6569,
    "sha256": "4b2e0a8b976264b29d36da3972fc14a2b13e58206ecfe6c66a09b625eda5d40a"
@@ -224,8 +145,8 @@
   },
   {
    "path": "index.html",
-   "size": 17570,
-   "sha256": "f6f12fb32c9e9968d065cf6428b6ae4521452b429396519d715f36c57752d123"
+   "size": 17586,
+   "sha256": "311f1ea33ab5c4f01c18386e97e022cfc8d7286815c54e4be0f5d51d0579a783"
   },
   {
    "path": "j33p.json",
@@ -249,13 +170,13 @@
   },
   {
    "path": "lobby.js",
-   "size": 17929,
-   "sha256": "9d18ab063cdd04ad9374f1f963ea06bfafe35c980d134ddc760962cdc67868b6"
+   "size": 17546,
+   "sha256": "40c29c3bd28ae34745032de720282ca88bdb5485af85095acb5f264fff713a00"
   },
   {
    "path": "main.js",
-   "size": 70652,
-   "sha256": "c1f2bfc1262153c0f962525e9057bc33dd087a1c02dda76b6d96bb729784bbf9"
+   "size": 71658,
+   "sha256": "68a691070d0bf483d9d80dcbecbbc3599267f75f8d42c048987e42dd25e8341c"
   },
   {
    "path": "missions.js",
@@ -408,16 +329,6 @@
    "sha256": "99b8977819cde0afec8be664cb533b235fe148ed118f80fdbf50ba301c7fca95"
   },
   {
-   "path": "opony1.mp3",
-   "size": 144765,
-   "sha256": "e4eea1d4006ae2bb832e24c52726db7453026ae68ca17a9c745607ee5b90a7c8"
-  },
-  {
-   "path": "opony2.mp3",
-   "size": 154845,
-   "sha256": "64a8b422de9760976345645184dab38e4d5ac8209d4689e972b79ebb5f95059b"
-  },
-  {
    "path": "parts.json",
    "size": 234515,
    "sha256": "0cd8873a20a54c37c6b0022c880a17a1059c94c6675ad1fa16c8aa6de37182e4"
@@ -469,8 +380,8 @@
   },
   {
    "path": "sound.js",
-   "size": 19728,
-   "sha256": "215736681edd5725f51ed1d1d418237d973179f9e748acb96e4fb3af92f75452"
+   "size": 16620,
+   "sha256": "18e37e58b18577d231bc94ae62b62f40d12890ab65cf146a3450ab09b1cb460a"
   },
   {
    "path": "terrain.js",
@@ -594,8 +505,8 @@
   },
   {
    "path": "world.js",
-   "size": 41958,
-   "sha256": "55cec6141666081f2980ca19bf235cda4f9a18aa7af6b047696d15a4a2977eba"
+   "size": 43867,
+   "sha256": "1a939de45f2da29a67b6a31662e43d58fdea8029bbfda1340e844403a426046f"
   }
  ]
 }

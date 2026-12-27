@@ -7,11 +7,11 @@ import { buildRocks } from './rockmesh.js';
 import { CELL, N, STEP, HALF, V, WATER, SURF, clamp, smooth, lerp, rng, noise, fbm } from './terrain.js';
 
 const C = (r, g, b) => new T.Color(r, g, b);
-// mgła: zwykła w dal i niska, zbierająca się w dolinach; część całkowita fogDensity to siła tej drugiej, żeby nie dodawać uniformów wszystkim materiałom
+// mgła: zwykła w dal i niska, zbierająca się w dolinach; część całkowita fogDensity to 16 razy siła tej drugiej, żeby nie dodawać uniformów wszystkim materiałom
 T.ShaderChunk.fog_pars_vertex = T.ShaderChunk.fog_pars_vertex.replace('varying float vFogDepth;', 'varying float vFogDepth;varying float vFogY;'); T.ShaderChunk.fog_pars_fragment = T.ShaderChunk.fog_pars_fragment.replace('varying float vFogDepth;', 'varying float vFogDepth;varying float vFogY;');
 T.ShaderChunk.fog_vertex = T.ShaderChunk.fog_vertex.replace('vFogDepth = - mvPosition.z;', 'vFogDepth = - mvPosition.z;vFogY=dot(viewMatrix[1].xyz,mvPosition.xyz);');
 T.ShaderChunk.fog_fragment = `#ifdef USE_FOG
-float fgS=floor(fogDensity),fgD=fogDensity-fgS,fgY=vFogY+cameraPosition.y,fgL=(exp(-max(fgY,-1.)*.17)+exp(-max(cameraPosition.y,0.)*.17))*.5;
+float fgS=floor(fogDensity)/16.,fgD=fract(fogDensity),fgY=vFogY+cameraPosition.y,fgL=(exp(-max(fgY,-1.)*.17)+exp(-max(cameraPosition.y,0.)*.17))*.5;
 float fogFactor=1.-exp(-fgD*fgD*vFogDepth*vFogDepth-fgS*.0011*fgL*max(vFogDepth-14.,0.));gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor*(1.+.12*min(fgS*.1,1.)),fogFactor);
 #endif`;
 // chmury: ta sama funkcja maluje niebo i rzuca cienie na ziemię; pułap 500 m
@@ -19,12 +19,22 @@ export const CLOUD = { uCl: { value: new T.Vector4() }, uCd: { value: null }, uC
 float cloudN(vec2 p){return texture2D(uCd,p*.11).a*.6+texture2D(uCd,p*.29+.37).a*.3+texture2D(uCd,p.yx*.83).a*.17;}
 float cloudK(float n){return smoothstep(.53,.68,n);}
 float cloudSh(vec2 w){return 1.-uCl.z*cloudK(cloudN((w+uCs+uCl.xy)/500.));}`;
-export const TIMES = {
-  dawn:   { name: 'Świt',   el: 10, az: 95, sun: 0xffc69a, si: 3, sky: 0x6d8fba, hor: 0xe3cdc0, gnd: 0x7a6d5c, hi: 1.8, exp: 1.05, fog: .0021, low: 11, env: .7, shade: .25 },
-  day:    { name: 'Dzień',  el: 46, az: 140, sun: 0xfff1d8, si: 3.6, sky: 0x4d86c4, hor: 0xc9d8de, gnd: 0x8a7a5c, hi: 1.6, exp: .95, fog: .0017, low: 1, env: .75, shade: .5 },
-  sunset: { name: 'Zachód', el: 13, az: 238, sun: 0xffb271, si: 3.9, sky: 0x4a6a9c, hor: 0xeebb92, gnd: 0x7d6350, hi: 1.9, exp: 1.12, fog: .0021, low: 4, env: .7, shade: .35 },
-  night:  { name: 'Noc',    el: 38, az: 60,  sun: 0x8fb0e8, si: 1, sky: 0x060d1e, hor: 0x1a2a42, gnd: 0x0c1016, hi: 1.5, exp: 1.05, fog: .0028, low: 6, env: .25, shade: .3 },
-};
+// Doba: ustawienia w kluczowych godzinach, pomiędzy nimi wszystko płynnie przechodzi. Słońce świeci od RISE do SET, potem księżyc.
+export const RISE = 5, SET = 20.5, NIGHT = [20.2, 5];
+const NGT = { sun: 0x8fb0e8, si: 1, sky: 0x060d1e, hor: 0x1a2a42, gnd: 0x0c1016, hi: 1.5, exp: 1.05, fog: .0028, low: 6, env: .25, shade: .3 }, D = { sun: 0xfff1d8, si: 3.6, sky: 0x4d86c4, hor: 0xc9d8de, gnd: 0x8a7a5c, hi: 1.6, exp: .95, fog: .0017, low: 1, env: .75, shade: .5 };
+const NGT_SUN = C().set(NGT.sun), HOURS = [[0, NGT], [3.9, NGT],
+  [4.8, { sun: 0xff9a78, si: 2.4, sky: 0x33507f, hor: 0x9a90a4, gnd: 0x4c4a50, hi: 2.7, exp: 1.08, fog: .0025, low: 10, env: .45, shade: .15 }],
+  [6.2, { sun: 0xffc69a, si: 3, sky: 0x6d8fba, hor: 0xe3cdc0, gnd: 0x7a6d5c, hi: 1.8, exp: 1.05, fog: .0021, low: 11, env: .7, shade: .25 }],
+  [9, D], [16.8, D],
+  [19.1, { sun: 0xffb271, si: 3.9, sky: 0x4a6a9c, hor: 0xeebb92, gnd: 0x7d6350, hi: 1.9, exp: 1.12, fog: .0021, low: 4, env: .7, shade: .35 }],
+  [20.6, { sun: 0xff7a4a, si: 2.6, sky: 0x33487a, hor: 0xb98676, gnd: 0x57494a, hi: 2.9, exp: 1.1, fog: .0024, low: 5, env: .45, shade: .15 }],
+  [21.7, NGT], [24, NGT]].map(([h, o]) => [h, Object.fromEntries(Object.entries(o).map(([k, v]) => [k, k === 'sun' || k === 'sky' || k === 'hor' || k === 'gnd' ? C().set(v) : v]))]);
+export function skyAt(h) {
+  h = ((h % 24) + 24) % 24; const i = Math.max(1, HOURS.findIndex(q => q[0] >= h)), [h0, a] = HOURS[i - 1], [h1, b] = HOURS[i], k = smooth(h0, h1, h), P = {}; for (const n in a) P[n] = typeof a[n] === 'number' ? lerp(a[n], b[n], k) : C().copy(a[n]).lerp(b[n], k);
+  const el = h > RISE - 1.5 && h < SET + 1.5 ? 50 * Math.sin(Math.PI * (h - RISE) / (SET - RISE)) : -30, m = ((h - SET + 24) % 24) / (24 - SET + RISE);
+  P.moon = el < -4; P.night = clamp((-el - 1.5) / 4); P.el = P.moon ? 9 + 32 * Math.sin(Math.PI * clamp(m)) : el; P.az = P.moon ? 60 + 130 * clamp(m) : 72 + 206 * (h - RISE) / (SET - RISE);
+  P.lit = P.moon ? clamp((-el - 4) / 1.2) : smooth(-.5, 5, el); P.disc = P.moon ? P.lit : clamp((el + 4) / 3); if (P.moon) P.sun.copy(NGT_SUN); return P;                       // przy zamianie słońca na księżyc oba są zgaszone
+}
 
 function detailTexture() {                    // R trawa, G piasek, B skała, A błoto; kafelkuje się
   const S = 256, d = new Uint8Array(S * S * 4), P = [], r = rng(5); for (let i = 0; i < 4096; i++) P.push(r() * 2 - 1);
@@ -292,17 +302,17 @@ vec2 n=vec2(uDir.y,-uDir.x)*sign(l)*(v1*1.1*(a-arm)/wd)+uDir*bow*.8+normalize(r+
 }
 
 export function buildSky(scene, renderer) {
-  const u = { sun: { value: new T.Vector3() }, sky: { value: C() }, hor: { value: C() }, sc: { value: C() }, night: { value: 0 }, uT: { value: 0 }, uQ: { value: 1 }, uCam: { value: new T.Vector2() }, ...CLOUD };
+  const u = { sun: { value: new T.Vector3() }, sky: { value: C() }, hor: { value: C() }, sc: { value: C() }, night: { value: 0 }, disc: { value: 1 }, uT: { value: 0 }, uQ: { value: 1 }, uCam: { value: new T.Vector2() }, ...CLOUD };
   const mat = new T.ShaderMaterial({ uniforms: u, side: T.BackSide, depthWrite: false, fog: false, vertexShader: 'varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: `
-varying vec3 d;uniform vec3 sun,sky,hor,sc;uniform float night,uT,uQ;uniform vec2 uCam;${CLOUD_G}
+varying vec3 d;uniform vec3 sun,sky,hor,sc;uniform float night,disc,uT,uQ;uniform vec2 uCam;${CLOUD_G}
 float h(vec3 p){return fract(sin(dot(floor(p),vec3(12.9,78.2,37.7)))*43758.5);}
 void main(){vec3 v=normalize(d);float y=max(v.y,0.),s=max(dot(v,sun),0.);
-vec3 c=mix(hor,sky,1.-pow(1.-y,3.2));c+=sc*(pow(s,6.)*.16+pow(s,60.)*.3)*(1.-night*.75);c+=sc*smoothstep(.9994,.9997,s)*mix(9.,1.6,night);
+vec3 c=mix(hor,sky,1.-pow(1.-y,3.2));c+=disc*sc*(pow(s,6.)*.16+pow(s,60.)*.3)*(1.-night*.75);c+=disc*sc*smoothstep(.9994,.9997,s)*mix(9.,1.6,night);
 if(v.y>.012){vec2 p=v.xz/(v.y+.05*exp(-v.y*6.))+(uCam+uCl.xy)/500.;float n=cloudN(p);if(uQ>.5)n+=(texture2D(uCd,p*2.3).b-.62)*.07+(texture2D(uCd,p.yx*5.1).a-.5)*.05;
 float k=cloudK(n)*smoothstep(.012,.16,v.y),th=smoothstep(.55,.86,n);
 // oświetlenie: gęstość w stronę słońca zasłania, cienkie brzegi świecą
 float ld=.5;if(uQ>.5){vec2 q=sun.xz/max(sun.y,.2)*.09;ld=clamp(.62+(n-cloudN(p+q))*3.4,0.,1.);}
-vec3 dark=mix(hor,sky,.45)*mix(.78,.5,th),lit=hor*.5+sc*mix(.62,.3,night);vec3 cc=mix(dark,lit,clamp(ld*(1.15-th*.55),0.,1.));cc+=sc*pow(s,10.)*(1.-th)*.55*(1.-night*.6);
+vec3 dark=mix(hor,sky,.45)*mix(.78,.5,th),lit=hor*.5+sc*mix(.62,.3,night)*(.25+.75*disc);vec3 cc=mix(dark,lit,clamp(ld*(1.15-th*.55),0.,1.));cc+=disc*sc*pow(s,10.)*(1.-th)*.55*(1.-night*.6);
 c=mix(c,mix(cc,hor,smoothstep(.22,.02,v.y)*.75),k*mix(.93,.8,night));
 vec3 q3=v*210.;c+=night*step(.9975,h(q3))*(1.-k)*smoothstep(.02,.3,v.y)*h(q3+3.)*.9;}
 gl_FragColor=vec4(c,1.);
@@ -312,17 +322,17 @@ gl_FragColor=vec4(c,1.);
   const dome = new T.Mesh(new T.SphereGeometry(1000, 32, 20), mat); dome.frustumCulled = false; dome.renderOrder = -1; scene.add(dome);
   const sun = new T.DirectionalLight(0xffffff, 3), hemi = new T.HemisphereLight(0xffffff, 0x888888, 1); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
   const c = sun.shadow.camera; c.left = c.bottom = -58; c.right = c.top = 58; c.near = 1; c.far = 330; sun.shadow.bias = -.0004; sun.shadow.normalBias = .06; scene.add(sun, sun.target, hemi); scene.fog = new T.FogExp2(0xffffff, .002);
-  const pm = new T.PMREMGenerator(renderer), dir = u.sun.value; let rt;
+  const pm = new T.PMREMGenerator(renderer), dir = new T.Vector3(0, 1, 0), UP = new T.Vector3(0, 1, 0), es = new T.Scene(), gr = new T.Mesh(new T.CircleGeometry(900, 24).rotateX(-Math.PI / 2), new T.MeshBasicMaterial()), dm = dome.clone(); gr.position.y = -30; es.add(dm, gr); let rt = null;
   const R = new T.Matrix4(), I = new T.Matrix4(), tv = new T.Vector3();
   return {
     u, sun,
     shadows(n) { sun.castShadow = n > 0; if (n && sun.shadow.mapSize.x !== n) { sun.shadow.mapSize.set(n, n); sun.shadow.map?.dispose(); sun.shadow.map = null; } },
-    set(id) {
-      const P = TIMES[id], e = P.el * Math.PI / 180, a = P.az * Math.PI / 180; dir.set(Math.cos(e) * Math.sin(a), Math.sin(e), Math.cos(e) * Math.cos(a));
-      u.sky.value.set(P.sky); u.hor.value.set(P.hor); u.sc.value.set(P.sun); u.night.value = id === 'night' ? 1 : 0; sun.color.set(P.sun); sun.intensity = P.si; hemi.color.set(P.sky).lerp(C().set(P.hor), .55); hemi.groundColor.set(P.gnd); hemi.intensity = P.hi; scene.fog.color.set(P.hor).multiplyScalar(.93); scene.fog.density = P.fog + P.low; this.shade = P.shade; this.sun2 = [dir.x / dir.y, dir.z / dir.y]; renderer.toneMappingExposure = P.exp;
-      const es = new T.Scene(), dm = dome.clone(), gr = new T.Mesh(new T.CircleGeometry(900, 24).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: C().set(P.gnd).multiplyScalar(.6) })); dm.position.set(0, 0, 0); gr.position.y = -30; es.add(dm, gr); rt?.dispose(); rt = pm.fromScene(es, .01, 1, 2000);
-      R.lookAt(dir, tv.set(0, 0, 0), new T.Vector3(0, 1, 0)); I.copy(R).invert(); return { env: rt.texture, k: P.env };
+    set(P) {                                    // P: skyAt(godzina)
+      const vec = (v, el, az) => { const e = el * Math.PI / 180, a = az * Math.PI / 180; return v.set(Math.cos(e) * Math.sin(a), Math.sin(e), Math.cos(e) * Math.cos(a)); }; vec(u.sun.value, P.el, P.az); vec(dir, Math.max(P.el, 5), P.az);      // światło nigdy nie pada całkiem poziomo, bo cienie nie miałyby końca
+      u.sky.value.copy(P.sky); u.hor.value.copy(P.hor); u.sc.value.copy(P.sun); u.night.value = P.night; u.disc.value = P.disc; sun.color.copy(P.sun); sun.intensity = P.si * P.lit; hemi.color.copy(P.sky).lerp(P.hor, .55); hemi.groundColor.copy(P.gnd); hemi.intensity = P.hi; scene.fog.color.copy(P.hor).multiplyScalar(.93); scene.fog.density = P.fog + Math.round(P.low * 16); this.shade = P.shade * P.lit; renderer.toneMappingExposure = P.exp;
+      const k = 1 / Math.max(dir.y, .3); this.sun2 = [dir.x * k, dir.z * k]; gr.material.color.copy(P.gnd).multiplyScalar(.6); R.lookAt(dir, tv.set(0, 0, 0), UP); I.copy(R).invert();
     },
+    env() { const old = rt; rt = pm.fromScene(es, .01, 1, 2000); return { t: rt.texture, drop: () => old?.dispose() }; },      // odbicia nieba w lakierze i wodzie; droższe, więc co jakiś czas
     quality: 2, follow(p, cam, t) { dome.position.copy(cam); u.uT.value = t; u.uCam.value.set(cam.x, cam.z); u.uQ.value = this.quality > 0 ? 1 : 0; CLOUD.uCs.value.set(this.sun2[0] * 500, this.sun2[1] * 500); CLOUD.uCl.value.set(t * 5.5, t * 2.4, this.quality > 0 ? this.shade : 0, 0); tv.copy(p).applyMatrix4(I); const s = 116 / sun.shadow.mapSize.x; tv.x = Math.round(tv.x / s) * s; tv.y = Math.round(tv.y / s) * s; tv.applyMatrix4(R); sun.target.position.copy(tv); sun.position.copy(tv).addScaledVector(dir, 170); },
   };
 }

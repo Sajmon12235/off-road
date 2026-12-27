@@ -7,10 +7,23 @@ import { buildRocks } from './rockmesh.js';
 import { CELL, N, STEP, HALF, V, WATER, SURF, clamp, smooth, lerp, rng, noise, fbm } from './terrain.js';
 
 const C = (r, g, b) => new T.Color(r, g, b);
+// mgła: zwykła w dal i niska, zbierająca się w dolinach; część całkowita fogDensity to siła tej drugiej, żeby nie dodawać uniformów wszystkim materiałom
+T.ShaderChunk.fog_pars_vertex = T.ShaderChunk.fog_pars_vertex.replace('varying float vFogDepth;', 'varying float vFogDepth;varying float vFogY;'); T.ShaderChunk.fog_pars_fragment = T.ShaderChunk.fog_pars_fragment.replace('varying float vFogDepth;', 'varying float vFogDepth;varying float vFogY;');
+T.ShaderChunk.fog_vertex = T.ShaderChunk.fog_vertex.replace('vFogDepth = - mvPosition.z;', 'vFogDepth = - mvPosition.z;vFogY=dot(viewMatrix[1].xyz,mvPosition.xyz);');
+T.ShaderChunk.fog_fragment = `#ifdef USE_FOG
+float fgS=floor(fogDensity),fgD=fogDensity-fgS,fgY=vFogY+cameraPosition.y,fgL=(exp(-max(fgY,-1.)*.17)+exp(-max(cameraPosition.y,0.)*.17))*.5;
+float fogFactor=1.-exp(-fgD*fgD*vFogDepth*vFogDepth-fgS*.0011*fgL*max(vFogDepth-14.,0.));gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor*(1.+.12*min(fgS*.1,1.)),fogFactor);
+#endif`;
+// chmury: ta sama funkcja maluje niebo i rzuca cienie na ziemię; pułap 500 m
+export const CLOUD = { uCl: { value: new T.Vector4() }, uCd: { value: null }, uCs: { value: new T.Vector2() } }, CLOUD_G = `uniform vec4 uCl;uniform vec2 uCs;uniform sampler2D uCd;
+float cloudN(vec2 p){return texture2D(uCd,p*.11).a*.6+texture2D(uCd,p*.29+.37).a*.3+texture2D(uCd,p.yx*.83).a*.17;}
+float cloudK(float n){return smoothstep(.53,.68,n);}
+float cloudSh(vec2 w){return 1.-uCl.z*cloudK(cloudN((w+uCs+uCl.xy)/500.));}`;
 export const TIMES = {
-  day:    { name: 'Dzień',  el: 46, az: 140, sun: 0xfff1d8, si: 3.6, sky: 0x4d86c4, hor: 0xc9d8de, gnd: 0x8a7a5c, hi: 1.6, exp: .95, fog: .0017, env: .75 },
-  sunset: { name: 'Zachód', el: 13, az: 238, sun: 0xffb271, si: 3.9, sky: 0x4a6a9c, hor: 0xeebb92, gnd: 0x7d6350, hi: 1.9, exp: 1.12, fog: .0021, env: .7 },
-  night:  { name: 'Noc',    el: 38, az: 60,  sun: 0x8fb0e8, si: 1, sky: 0x060d1e, hor: 0x1a2a42, gnd: 0x0c1016, hi: 1.5, exp: 1.05, fog: .0028, env: .25 },
+  dawn:   { name: 'Świt',   el: 10, az: 95, sun: 0xffc69a, si: 3, sky: 0x6d8fba, hor: 0xe3cdc0, gnd: 0x7a6d5c, hi: 1.8, exp: 1.05, fog: .0021, low: 11, env: .7, shade: .25 },
+  day:    { name: 'Dzień',  el: 46, az: 140, sun: 0xfff1d8, si: 3.6, sky: 0x4d86c4, hor: 0xc9d8de, gnd: 0x8a7a5c, hi: 1.6, exp: .95, fog: .0017, low: 1, env: .75, shade: .5 },
+  sunset: { name: 'Zachód', el: 13, az: 238, sun: 0xffb271, si: 3.9, sky: 0x4a6a9c, hor: 0xeebb92, gnd: 0x7d6350, hi: 1.9, exp: 1.12, fog: .0021, low: 4, env: .7, shade: .35 },
+  night:  { name: 'Noc',    el: 38, az: 60,  sun: 0x8fb0e8, si: 1, sky: 0x060d1e, hor: 0x1a2a42, gnd: 0x0c1016, hi: 1.5, exp: 1.05, fog: .0028, low: 6, env: .25, shade: .3 },
 };
 
 function detailTexture() {                    // R trawa, G piasek, B skała, A błoto; kafelkuje się
@@ -39,7 +52,7 @@ function terrainMaterial(det, patch) {
   const m = new T.MeshStandardMaterial({ roughness: 1, metalness: 0 });
   m.customProgramCacheKey = () => patch ? 'grunt-lata' : 'grunt';
   m.onBeforeCompile = s => {
-    s.uniforms.uD = { value: det }; Object.assign(s.uniforms, DIG);
+    s.uniforms.uD = { value: det }; Object.assign(s.uniforms, DIG, CLOUD);
     s.vertexShader = patch
       ? s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec4 vW,vX,vY;varying vec3 vP,vN3;' + PATCH_V)
         .replace('#include <beginnormal_vertex>', 'vec2 pw=position.xz+uPc;vec2 uv0=((pw+' + HALF.toFixed(1) + ')/' + STEP.toFixed(1) + '+.5)/' + V.toFixed(1) + ';vec2 nn=texture2D(uNt,uv0).rg*2.-1.;vec3 objectNormal=normalize(vec3(nn.x,sqrt(max(.01,1.-dot(nn,nn))),nn.y));')
@@ -48,7 +61,7 @@ float dp=(texture2D(uF,(pw/${CELL}+.5)/256.).r*255.-73.)/300.;vec3 transformed=v
       : s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aW,aX,aY;varying vec4 vW,vX,vY;varying vec3 vP,vN3;')
         .replace('#include <begin_vertex>', '#include <begin_vertex>\nvW=aW;vX=aX;vY=aY;vP=(modelMatrix*vec4(position,1.)).xyz;vN3=normal;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-uniform sampler2D uD;varying vec4 vW,vX,vY;varying vec3 vP,vN3;vec4 gW;float gS,gR,gWet;vec2 gUv;uniform vec2 uPc;uniform float uPr;${patch ? 'uniform sampler2D uF;vec2 fld(vec2 p){vec2 t=texture2D(uF,(p/' + CELL + '+.5)/256.).rg*255.;return vec2((t.x-73.)/300.,t.y/255.);}' : ''}
+uniform sampler2D uD;${CLOUD_G}varying vec4 vW,vX,vY;varying vec3 vP,vN3;vec4 gW;float gS,gR,gWet;vec2 gUv;uniform vec2 uPc;uniform float uPr;${patch ? 'uniform sampler2D uF;vec2 fld(vec2 p){vec2 t=texture2D(uF,(p/' + CELL + '+.5)/256.).rg*255.;return vec2((t.x-73.)/300.,t.y/255.);}' : ''}
 float hgt(vec2 u){vec4 d=texture2D(uD,u);return dot(d*vec4(.55,.3,1.15,.7),gW)*(1.-gR*.65)*(1.-gS*.8);}`)
       .replace('#include <color_fragment>', `
 ${patch ? '' : 'if(max(abs(vP.x-uPc.x),abs(vP.z-uPc.y))<uPr-.015)discard;'}
@@ -77,6 +90,7 @@ float wet=smoothstep(.9,-.1,vP.y);gWet=max(wet,w.w*smoothstep(mix(.52,.7,vX.a),m
 ${patch ? `vec2 ed=abs(vP.xz-uPc);float fd=smoothstep(uPr,uPr-1.4,max(ed.x,ed.y));vec2 q=fld(vP.xz)*fd;float raw=max(w.y,gS);
 vec3 soil=mix(mix(mix(mix(vec3(.19,.128,.072),vec3(.34,.16,.085),y4.x),vec3(.30,.28,.25),y4.y),mix(vec3(.12,.078,.043),vec3(.06,.044,.024),vX.a),w.w),c*mix(.8,.9,gS),raw);float turned=smoothstep(.1,.5,q.y)*(.75+.4*d1.a)*(1.-gR*.55)*(1.-w.z*.7);c=mix(c,soil*(.55+.8*d1.a),clamp(turned,0.,1.));
 float hole=clamp(q.x/.36,0.,1.);c*=1.-.62*smoothstep(0.,1.,hole)*(1.-raw*.4);c*=1.+clamp(-q.x*4.,0.,.4)*(1.-.7*w.w);gWet=max(gWet*(1.-turned*.4),w.w*smoothstep(.35,.85,hole+(1.-d1.a)*.25));` : ''}
+if(uCl.z>0.)c*=cloudSh(vP.xz);
 diffuseColor.rgb=c;`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(mix(.97,.6,gS),.16,smoothstep(.35,1.,gWet));')
       .replace('#include <normal_fragment_maps>', `
@@ -208,7 +222,7 @@ export function buildPlants(t, scene, sites, rockTex, renderer) {
     const all = []; for (const n of ['fir1', 'fir2', 'leaf1', 'leaf2']) for (const o of L[n]) { if (o.gone) continue; const k = t.idx(o.x, o.z) * 4, h = Math.abs(Math.sin(o.x * 12.9898 + o.z * 78.233) * 43758.5453) % 1, f = noise(o.x * .02 + 40, o.z * .02), b = t.biome(o.x, o.z), dry = (t.y[k] * .4 + t.y[k + 2] + t.w[k + 1]) / 255;
       if (h < (b.marsh > .4 ? .3 : .025)) o.kind = 4; else if (n[0] === 'f') o.kind = f * .8 + dry * .7 + (h - .5) * .5 - b.mount * .55 > .12 ? 1 : h > .5 ? 0 : 5; else o.kind = f + (h - .5) * .7 + (o.y < 5 ? .25 : 0) > 0 ? (h > .5 ? 2 : 6) : h > .5 ? 3 : 7;
       if (o.s < .97) { o.thin = o.hit.thin = true; o.hit.r = .09; o.sy *= .62; o.s *= .52; } else o.hit.r = (o.kind === 3 || o.kind === 7 ? .36 : o.kind === 2 || o.kind === 6 ? .17 : .22) * o.s; all.push(o); }
-    this.trees = buildTrees(renderer, scene, all, airy); sec.push(...this.trees.sec);
+    this.trees = buildTrees(renderer, scene, all, airy, CLOUD, CLOUD_G); sec.push(...this.trees.sec);
     const nn = {}, V3 = (a, b, q) => a.map((v, i) => lerp(v, b[i], q));
     rocks = buildRocks(R, rockTex, scene, SZ, HALF, o => {
       const k = t.idx(o.x, o.z) * 4, sn = t.x[k] / 255, sa = t.w[k + 1] / 255, n = t.normal(o.x, o.z, nn), d = .88 + rr() * .24, w = rr();
@@ -232,7 +246,7 @@ export function buildPlants(t, scene, sites, rockTex, renderer) {
 
 export function buildGrass(t, scene, count) {   // kępki tylko wokół auta, przesuwają się razem z nim
   const W = 84, r = rng(11), g = tuft(15, .46, .028, .26, .24, [.09, .115, .03], [.3, .33, .1], 2), u = { value: 0 }, m = new T.MeshStandardMaterial({ vertexColors: true, roughness: 1, side: T.DoubleSide });
-  flat(m, s => { s.uniforms.uT = u; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uT;').replace('#include <begin_vertex>', 'vec3 transformed=position;{float k=max(position.y,0.);transformed.xz+=vec2(sin(uT*1.7+instanceMatrix[3][0]*.35),cos(uT*1.3+instanceMatrix[3][2]*.3))*k*k*.55;}'); });
+  flat(m, s => { s.uniforms.uT = u; Object.assign(s.uniforms, CLOUD); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uT;' + CLOUD_G).replace('#include <color_vertex>', '#include <color_vertex>\nif(uCl.z>0.)vColor.rgb*=cloudSh(instanceMatrix[3].xz);').replace('#include <begin_vertex>', 'vec3 transformed=position;{float k=max(position.y,0.);transformed.xz+=vec2(sin(uT*1.7+instanceMatrix[3][0]*.35),cos(uT*1.3+instanceMatrix[3][2]*.3))*k*k*.55;}'); });
   const im = new T.InstancedMesh(g, m, count), O = [], M = new T.Matrix4(), Q = new T.Quaternion(), Y = new T.Vector3(0, 1, 0), P = new T.Vector3(), S = new T.Vector3(), col = C(); im.frustumCulled = false; im.receiveShadow = true;
   for (let i = 0; i < count; i++) { O.push({ x: r() * W, z: r() * W, a: r() * 6.28, s: .6 + r() * .9, cx: 1e9, cz: 1e9 }); im.setColorAt(i, C(1, 1, 1)); } scene.add(im);
   const tick = (p, time) => {
@@ -278,15 +292,19 @@ vec2 n=vec2(uDir.y,-uDir.x)*sign(l)*(v1*1.1*(a-arm)/wd)+uDir*bow*.8+normalize(r+
 }
 
 export function buildSky(scene, renderer) {
-  const u = { sun: { value: new T.Vector3() }, sky: { value: C() }, hor: { value: C() }, sc: { value: C() }, night: { value: 0 }, uD: { value: null }, uT: { value: 0 } };
+  const u = { sun: { value: new T.Vector3() }, sky: { value: C() }, hor: { value: C() }, sc: { value: C() }, night: { value: 0 }, uT: { value: 0 }, uQ: { value: 1 }, uCam: { value: new T.Vector2() }, ...CLOUD };
   const mat = new T.ShaderMaterial({ uniforms: u, side: T.BackSide, depthWrite: false, fog: false, vertexShader: 'varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: `
-varying vec3 d;uniform vec3 sun,sky,hor,sc;uniform float night,uT;uniform sampler2D uD;
+varying vec3 d;uniform vec3 sun,sky,hor,sc;uniform float night,uT,uQ;uniform vec2 uCam;${CLOUD_G}
 float h(vec3 p){return fract(sin(dot(floor(p),vec3(12.9,78.2,37.7)))*43758.5);}
 void main(){vec3 v=normalize(d);float y=max(v.y,0.),s=max(dot(v,sun),0.);
 vec3 c=mix(hor,sky,1.-pow(1.-y,3.2));c+=sc*(pow(s,6.)*.16+pow(s,60.)*.3)*(1.-night*.75);c+=sc*smoothstep(.9994,.9997,s)*mix(9.,1.6,night);
-if(v.y>.015){vec2 p=v.xz/(v.y+.16);float n=texture2D(uD,p*.11+uT*.0006).a*.62+texture2D(uD,p*.31+uT*.0011).a*.28+texture2D(uD,p*.9).b*.12;
-float k=smoothstep(.5,.72,n)*smoothstep(.015,.2,v.y);vec3 cc=mix(hor*.72+sky*.12,hor*.55+sc*(.42+.5*pow(s,4.)),smoothstep(.75,.52,n));c=mix(c,cc,k*.78);
-vec3 q=v*210.;c+=night*step(.9975,h(q))*(1.-k)*smoothstep(.02,.3,v.y)*h(q+3.)*.9;}
+if(v.y>.012){vec2 p=v.xz/(v.y+.05*exp(-v.y*6.))+(uCam+uCl.xy)/500.;float n=cloudN(p);if(uQ>.5)n+=(texture2D(uCd,p*2.3).b-.62)*.07+(texture2D(uCd,p.yx*5.1).a-.5)*.05;
+float k=cloudK(n)*smoothstep(.012,.16,v.y),th=smoothstep(.55,.86,n);
+// oświetlenie: gęstość w stronę słońca zasłania, cienkie brzegi świecą
+float ld=.5;if(uQ>.5){vec2 q=sun.xz/max(sun.y,.2)*.09;ld=clamp(.62+(n-cloudN(p+q))*3.4,0.,1.);}
+vec3 dark=mix(hor,sky,.45)*mix(.78,.5,th),lit=hor*.5+sc*mix(.62,.3,night);vec3 cc=mix(dark,lit,clamp(ld*(1.15-th*.55),0.,1.));cc+=sc*pow(s,10.)*(1.-th)*.55*(1.-night*.6);
+c=mix(c,mix(cc,hor,smoothstep(.22,.02,v.y)*.75),k*mix(.93,.8,night));
+vec3 q3=v*210.;c+=night*step(.9975,h(q3))*(1.-k)*smoothstep(.02,.3,v.y)*h(q3+3.)*.9;}
 gl_FragColor=vec4(c,1.);
 #include <tonemapping_fragment>
 #include <colorspace_fragment>
@@ -301,11 +319,11 @@ gl_FragColor=vec4(c,1.);
     shadows(n) { sun.castShadow = n > 0; if (n && sun.shadow.mapSize.x !== n) { sun.shadow.mapSize.set(n, n); sun.shadow.map?.dispose(); sun.shadow.map = null; } },
     set(id) {
       const P = TIMES[id], e = P.el * Math.PI / 180, a = P.az * Math.PI / 180; dir.set(Math.cos(e) * Math.sin(a), Math.sin(e), Math.cos(e) * Math.cos(a));
-      u.sky.value.set(P.sky); u.hor.value.set(P.hor); u.sc.value.set(P.sun); u.night.value = id === 'night' ? 1 : 0; sun.color.set(P.sun); sun.intensity = P.si; hemi.color.set(P.sky).lerp(C().set(P.hor), .55); hemi.groundColor.set(P.gnd); hemi.intensity = P.hi; scene.fog.color.set(P.hor).multiplyScalar(.93); scene.fog.density = P.fog; renderer.toneMappingExposure = P.exp;
+      u.sky.value.set(P.sky); u.hor.value.set(P.hor); u.sc.value.set(P.sun); u.night.value = id === 'night' ? 1 : 0; sun.color.set(P.sun); sun.intensity = P.si; hemi.color.set(P.sky).lerp(C().set(P.hor), .55); hemi.groundColor.set(P.gnd); hemi.intensity = P.hi; scene.fog.color.set(P.hor).multiplyScalar(.93); scene.fog.density = P.fog + P.low; this.shade = P.shade; this.sun2 = [dir.x / dir.y, dir.z / dir.y]; renderer.toneMappingExposure = P.exp;
       const es = new T.Scene(), dm = dome.clone(), gr = new T.Mesh(new T.CircleGeometry(900, 24).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: C().set(P.gnd).multiplyScalar(.6) })); dm.position.set(0, 0, 0); gr.position.y = -30; es.add(dm, gr); rt?.dispose(); rt = pm.fromScene(es, .01, 1, 2000);
       R.lookAt(dir, tv.set(0, 0, 0), new T.Vector3(0, 1, 0)); I.copy(R).invert(); return { env: rt.texture, k: P.env };
     },
-    follow(p, cam, t) { dome.position.copy(cam); u.uT.value = t; tv.copy(p).applyMatrix4(I); const s = 116 / sun.shadow.mapSize.x; tv.x = Math.round(tv.x / s) * s; tv.y = Math.round(tv.y / s) * s; tv.applyMatrix4(R); sun.target.position.copy(tv); sun.position.copy(tv).addScaledVector(dir, 170); },
+    quality: 2, follow(p, cam, t) { dome.position.copy(cam); u.uT.value = t; u.uCam.value.set(cam.x, cam.z); u.uQ.value = this.quality > 0 ? 1 : 0; CLOUD.uCs.value.set(this.sun2[0] * 500, this.sun2[1] * 500); CLOUD.uCl.value.set(t * 5.5, t * 2.4, this.quality > 0 ? this.shade : 0, 0); tv.copy(p).applyMatrix4(I); const s = 116 / sun.shadow.mapSize.x; tv.x = Math.round(tv.x / s) * s; tv.y = Math.round(tv.y / s) * s; tv.applyMatrix4(R); sun.target.position.copy(tv); sun.position.copy(tv).addScaledVector(dir, 170); },
   };
 }
 export { detailTexture };

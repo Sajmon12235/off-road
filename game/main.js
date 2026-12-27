@@ -2,7 +2,7 @@ import * as T from 'three';
 import { Terrain, SURFACES, SURF, HALF, WATER, clamp, lerp, rng } from './terrain.js';
 import { loadAxles } from './axles.js';
 import { Car, CARS, PARTS, STOCK, fixTune, rating, rot, tuned } from './physics.js';
-import { TIMES, detailTexture, buildPatch, buildTerrain, buildPlants, buildGrass, buildWater, buildSky, see } from './world.js';
+import { TIMES, detailTexture, buildPatch, buildTerrain, buildPlants, buildGrass, buildWater, buildSky, see, CLOUD } from './world.js';
 import { dust, tracks } from './effects.js';
 import { Sound, warm } from './sound.js';
 import { buildRoom, loadParts } from './garage.js';
@@ -105,7 +105,7 @@ async function loadCar(id, cb = () => {}) {
 // ---------- start ----------
 async function init(saved) {
   await load('Rzeźbienie terenu'); const ter = new Terrain().build(), det = detailTexture(); await load('Sadzenie lasu');
-  const sites = placeSites(ter), rockTex = await rocksReady, plants = buildPlants(ter, scene, sites, rockTex, R), grass = buildGrass(ter, scene, 5200), water = buildWater(scene, det), sky = buildSky(scene, R); sky.u.uD.value = det; await document.fonts?.load('800 54px "Saira Condensed"', 'Żółw').catch(() => {}); buildSites(sites, ter, scene, plants.solid); buildRoads(ter, sites, scene, plants.solid); const props = buildProps(ter, sites, scene, plants, await propsReady);
+  const sites = placeSites(ter), rockTex = await rocksReady, plants = buildPlants(ter, scene, sites, rockTex, R), grass = buildGrass(ter, scene, 5200), water = buildWater(scene, det), sky = buildSky(scene, R); CLOUD.uCd.value = det; await document.fonts?.load('800 54px "Saira Condensed"', 'Żółw').catch(() => {}); buildSites(sites, ter, scene, plants.solid); buildRoads(ter, sites, scene, plants.solid); const props = buildProps(ter, sites, scene, plants, await propsReady);
   // świat 4.0: nowe miejsca dokładane na końcu, stare zostają tam, gdzie były
   let breaks; plants.finish(() => {
     const S = sculpt(ter), O = objects(ter), P = Object.values(sites); for (const [id, name, x, z, kind] of NEW_SITES) sites[id] = { id, name, kind, x, z, y: ter.height(x, z) };
@@ -264,7 +264,7 @@ async function init(saved) {
   function driveOut() { const f = 11; car.place(shop.x + Math.sin(shop.yaw) * f, shop.z + Math.cos(shop.yaw) * f, shop.yaw); settle(); opt.yaw = shop.yaw + 2.2; st.shop = false; st.hintShop = st.slot; ready.then(() => { if (st.mode !== 'play') { save(); play(); say('Szerokiej drogi!', 1400); } }); }
   function back() { if (st.mode === 'play') { menu(); return true; } return lobby.back(); }
   function play() { st.mode = 'play'; $('hud').hidden = false; $('menu').hidden = true; try { snd.start(); } catch {} st.ox = st.oy = 0; snapCam(); canvas.focus({ preventScroll: true }); if (!st.m && !st.done.length) say('Jedź, gdzie chcesz. Strzałka wskazuje najbliższą misję', 3600); }
-  function setGfx(id) { const q = QUAL[opt.gfx = id]; sky.shadows(q.shadow); patch.detail(...q.dig); blob.visible = !q.shadow; plants.range(q.view); grass.amount(q.grass); dpr = id === 'low' ? q.dpr : Math.min(devicePixelRatio || 1, q.dpr); size(); saveOpt(); }
+  function setGfx(id) { const q = QUAL[opt.gfx = id]; sky.shadows(q.shadow); sky.quality = { low: 0, mid: 1, high: 2 }[id]; patch.detail(...q.dig); blob.visible = !q.shadow; plants.range(q.view); grass.amount(q.grass); dpr = id === 'low' ? q.dpr : Math.min(devicePixelRatio || 1, q.dpr); size(); saveOpt(); }
   $('bm').onclick = menu; $('bc').onclick = camNext; $('br').onclick = recover; $('bw').onclick = winch; $('bh').onclick = tow; $('bs').onclick = () => { setLights(!st.lights); say(st.lights ? 'Światła włączone' : 'Światła wyłączone', 900); }; $('bj').onclick = () => { menu(); lobby.go('missions'); }; $('take').onclick = () => { if (st.offer) { const id = st.offer; choose(id); advance(); } }; $('bl').onclick = () => setLow(!car.low); $('b4').onclick = () => drive({ awd: !car.awd }); $('bt').onclick = () => drive({ lockR: !car.lockR }); $('bp').onclick = () => drive({ lockF: !car.lockF });
   // drugi palec na ekranie nie daje zdarzenia click, więc przyciski reagują już na oderwanie palca
   for (const id of ['bm', 'bc', 'br', 'bw', 'bh', 'bs', 'bj', 'take', 'bl', 'b4', 'bt', 'bp']) { const e = $(id); e.addEventListener('touchend', v => { if (v.cancelable) v.preventDefault(); const c = v.changedTouches[0], r = e.getBoundingClientRect(); if (!e.disabled && c.clientX > r.left - 8 && c.clientX < r.right + 8 && c.clientY > r.top - 8 && c.clientY < r.bottom + 8) e.onclick(); }, { passive: false }); }

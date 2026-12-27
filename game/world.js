@@ -70,6 +70,8 @@ vec3 kf=mix(vec3(.075,.048,.026),vec3(.20,.125,.06),dF.r)*(.7+.5*d1.a);
 c=mix(c,kc,y4.x);c=mix(c,kg,y4.y);c=mix(c,kd,y4.z);c=mix(c,kf,y4.w*.88);
 vec3 rd=mix(vec3(.27,.20,.13),vec3(.40,.315,.215),d1.b*.6+d2.a*.4);rd=mix(rd,rd*vec3(1.35,1.2,1.),vW.g);
 c=mix(c,rd,gR);c=mix(c,vec3(.80,.84,.90)*(.88+d1.g*.12),gS);
+{ // z bliska: drobna faktura gruntu, żeby ziemia nie była rozmyta
+float nr=smoothstep(42.,5.,length(vViewPosition));vec4 df=texture2D(uD,gUv.yx*6.3);float dk=mix(dot(df*vec4(.9,.5,1.,1.),w)/.75,df.b*1.35,max(gR*.6,clamp(dot(y4,vec4(1.)),0.,1.)*.8));c*=mix(1.,clamp(.52+dk*.66,.45,1.5),nr*(1.-gS*.6));}
 float wet=smoothstep(.9,-.1,vP.y);gWet=max(wet,w.w*smoothstep(mix(.52,.7,vX.a),mix(.3,.45,vX.a),d1.a)*(1.-gR));c*=mix(1.,.45,wet);c*=ao;
 ${patch ? `vec2 ed=abs(vP.xz-uPc);float fd=smoothstep(uPr,uPr-1.4,max(ed.x,ed.y));vec2 q=fld(vP.xz)*fd;float raw=max(w.y,gS);
 vec3 soil=mix(mix(mix(mix(vec3(.19,.128,.072),vec3(.34,.16,.085),y4.x),vec3(.30,.28,.25),y4.y),mix(vec3(.12,.078,.043),vec3(.06,.044,.024),vX.a),w.w),c*mix(.8,.9,gS),raw);float turned=smoothstep(.1,.5,q.y)*(.75+.4*d1.a)*(1.-gR*.55)*(1.-w.z*.7);c=mix(c,soil*(.55+.8*d1.a),clamp(turned,0.,1.));
@@ -244,7 +246,7 @@ export function buildPlants(t, scene, sites, rockTex) {
 }
 
 export function buildGrass(t, scene, count) {   // kępki tylko wokół auta, przesuwają się razem z nim
-  const W = 84, r = rng(11), g = tuft(9, .42, .022, .2, .2, [.1, .12, .035], [.3, .3, .11], 2), u = { value: 0 }, m = new T.MeshStandardMaterial({ vertexColors: true, roughness: 1, side: T.DoubleSide });
+  const W = 84, r = rng(11), g = tuft(15, .46, .028, .26, .24, [.09, .115, .03], [.3, .33, .1], 2), u = { value: 0 }, m = new T.MeshStandardMaterial({ vertexColors: true, roughness: 1, side: T.DoubleSide });
   flat(m, s => { s.uniforms.uT = u; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uT;').replace('#include <begin_vertex>', 'vec3 transformed=position;{float k=max(position.y,0.);transformed.xz+=vec2(sin(uT*1.7+instanceMatrix[3][0]*.35),cos(uT*1.3+instanceMatrix[3][2]*.3))*k*k*.55;}'); });
   const im = new T.InstancedMesh(g, m, count), O = [], M = new T.Matrix4(), Q = new T.Quaternion(), Y = new T.Vector3(0, 1, 0), P = new T.Vector3(), S = new T.Vector3(), col = C(); im.frustumCulled = false; im.receiveShadow = true;
   for (let i = 0; i < count; i++) { O.push({ x: r() * W, z: r() * W, a: r() * 6.28, s: .6 + r() * .9, cx: 1e9, cz: 1e9 }); im.setColorAt(i, C(1, 1, 1)); } scene.add(im);
@@ -261,11 +263,26 @@ export function buildGrass(t, scene, count) {   // kępki tylko wokół auta, pr
   return tick;
 }
 
-export function buildWater(scene) {
+export function buildWater(scene, depthTex) {
   const S = 128, d = new Uint8Array(S * S * 4), H = (i, j) => { const u = i / S * 6.2832, v = j / S * 6.2832; return Math.sin(u * 3 + Math.sin(v * 2) * 1.2) + Math.sin(v * 4 + Math.sin(u * 3)) * .8 + Math.sin((u + v) * 7 + Math.sin(u * 2)) * .4 + Math.sin(u * 11 - v * 9) * .25; };
   for (let j = 0, k = 0; j < S; j++) for (let i = 0; i < S; i++, k += 4) { const x = (H(i - 1, j) - H(i + 1, j)) * .55, y = (H(i, j - 1) - H(i, j + 1)) * .55, l = 127 / Math.hypot(x, y, 1); d[k] = 128 + x * l; d[k + 1] = 128 + y * l; d[k + 2] = 128 + l; d[k + 3] = 255; }
   const n = new T.DataTexture(d, S, S); n.wrapS = n.wrapT = T.RepeatWrapping; n.repeat.set(75, 75); n.magFilter = T.LinearFilter; n.minFilter = T.LinearMipmapLinearFilter; n.generateMipmaps = true; n.needsUpdate = true;
-  const m = new T.Mesh(new T.PlaneGeometry(HALF * 2, HALF * 2).rotateX(-Math.PI / 2), new T.MeshStandardMaterial({ color: 0x24403c, roughness: .06, metalness: .15, transparent: true, opacity: .84, normalMap: n, normalScale: new T.Vector2(.3, .3) })); m.position.y = WATER; m.receiveShadow = true; scene.add(m); return { mesh: m, tick: t => n.offset.set(t * .035, t * .022) };
+  // głębokość z mapy terenu: przy brzegu woda jest przejrzysta i jasna, dalej ciemna, a na styku z lądem faluje piana
+  const uT = { value: 0 }, mat = new T.MeshStandardMaterial({ color: 0x24403c, roughness: .08, metalness: 0, transparent: true, opacity: 1, normalMap: n, normalScale: new T.Vector2(.2, .2) });
+  mat.onBeforeCompile = s => {
+    s.uniforms.uH = DIG.uH; s.uniforms.uT = uT; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vWp;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWp=position.xz;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
+uniform highp sampler2D uH;uniform float uT;varying vec2 vWp;float wF;
+float hgw(ivec2 i){return texelFetch(uH,clamp(i,ivec2(0),ivec2(${N})),0).r;}
+float bed(vec2 p){vec2 g=(p+${HALF.toFixed(1)})/${STEP.toFixed(1)};ivec2 i=ivec2(floor(g));vec2 f=g-vec2(i);return mix(mix(hgw(i),hgw(i+ivec2(1,0)),f.x),mix(hgw(i+ivec2(0,1)),hgw(i+ivec2(1,1)),f.x),f.y);}`)
+      .replace('#include <color_fragment>', `float dep=max(0.,-bed(vWp));vec3 rn=texture2D(normalMap,vWp*.09+uT*.02).rgb*2.-1.;
+diffuseColor.rgb=mix(vec3(.10,.17,.13),vec3(.012,.045,.05),smoothstep(.1,1.6,dep));float al=mix(.3,.93,smoothstep(0.,1.1,dep));
+float ed=dep+rn.x*.05+.018*sin(uT*1.3+vWp.x*.7+vWp.y*.5);wF=smoothstep(.1,.02,ed)*.55+smoothstep(.03,.0,abs(ed-.17-.03*sin(uT*.8)))*.22*smoothstep(-.2,.5,rn.y+.2);
+diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.62,.66,.62),wF);vec3 vd=normalize(vViewPosition);float fr=pow(1.-clamp(dot(vd,normalize(vNormal)),0.,1.),4.);diffuseColor.a=clamp(max(al+fr*.5,wF),0.,1.)*smoothstep(0.,.03,dep);`)
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(roughness,.8,min(1.,wF*1.6));')
+      .replace('#include <normal_fragment_maps>', 'vec3 n1=texture2D(normalMap,vNormalMapUv).xyz*2.-1.,n2=texture2D(normalMap,vWp.yx*.031-uT*.011).xyz*2.-1.;vec2 nq=(n1.xy*.6+n2.xy)*normalScale*smoothstep(120.,8.,length(vViewPosition));normal=normalize((viewMatrix*vec4(nq.x,1.,nq.y,0.)).xyz);');
+  };
+  const m = new T.Mesh(new T.PlaneGeometry(HALF * 2, HALF * 2).rotateX(-Math.PI / 2), mat); m.position.y = WATER; m.receiveShadow = true; scene.add(m); return { mesh: m, tick: t => { uT.value = t; n.offset.set(t * .035, t * .022); } };
 }
 
 export function buildSky(scene, renderer) {

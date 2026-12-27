@@ -129,6 +129,8 @@ export class Car {
     this.hi = Math.max(this.hi, this.odo); this.lo = Math.min(this.lo, this.odo); if (this.hi - this.lo > 2.2) { if (this.odo >= this.hi) this.lo = this.hi - 2.2; else if (this.odo <= this.lo) this.hi = this.lo + 2.2; }
     const crawl = this.low && this.softAvg > .3 ? clamp((as + 5.6 - ws) / 1.5) : 1;          // reduktor w błocie: koła mielą równo i powoli, bez wyrywania dziury
     let drive = crawl * thr * Math.min(this.low ? this.s.low : this.s.force, this.s.power / Math.max(ws, 1)) * clamp((lim - ws) / 2.5);
+    // hamowanie silnikiem: puszczony gaz, reduktor trzyma auto na zjeździe prawie w miejscu, zwykłe przełożenie tylko lekko przytrzymuje
+    if (!thr && !inp.hand && !this.winch && ws > .8) drive = -Math.sign(mean) * (this.low ? this.s.low * .75 * clamp((ws - .8) / 2.4) : this.s.force * .14 * clamp((ws - 2) / 9));
     // zawieszenie
     const W = this.wheels;
     for (const w of W) {
@@ -201,7 +203,9 @@ export class Car {
       const bt = (brake * 3600 * KM + (inp.hand && i > 1 ? 5200 * KM : 0)) * dt / (IW + (kx * R * R) * dt);
       w.om = Math.abs(w.om) <= bt ? 0 : w.om - Math.sign(w.om) * bt; w.ang += w.om * dt; w.cap = cap;
       if (w.ground) {
-        let fx = clamp(kx * (w.om * R - vf), -grip, grip), fy = k * sy; fx -= (awd ? 1 : .85) * S.roll * (TR ? TR[w.surf] : 1) * w.load * clamp(vf * 1.5, -1, 1) * (this.low ? .6 : 1);
+        let fx = clamp(kx * (w.om * R - vf), -grip, grip), fy = k * sy; { // stojąca opona trzyma się gruntu sprężyście, więc auto nie zsuwa się powoli po zboczu
+          const g = clamp(1.6 - Math.hypot(vf, vs) * 4), h = Math.abs(w.om) < .02 ? g : 0, KS = 70000 * KM, m = grip * .95 / KS; w.by = clamp((w.by || 0) + vs * dt, -m, m) * (g > 0 ? 1 : 0); w.bx = clamp((w.bx || 0) + vf * dt, -m, m) * (h > 0 ? 1 : 0); fy = clamp(fy - KS * w.by * g, -grip, grip); fx = clamp(fx - KS * w.bx * h, -grip, grip); }
+        fx -= (awd ? 1 : .85) * S.roll * (TR ? TR[w.surf] : 1) * w.load * clamp(vf * 1.5, -1, 1) * (this.low ? .6 : 1);
         if (w.sink > .01) fx -= w.load * S.res * (.1 * clamp(w.soft * 2.5) + 1.05 * Math.pow(w.sink / R, 1.15)) * (inRut ? .5 : 1) * clamp(vf * 12, -1, 1);   // pchanie błota przed kołem
         this.force(r, v3(f.x * fx, f.y * fx, f.z * fx), F, T);
         this.force(v3(r.x + up.x * .22, r.y + up.y * .22, r.z + up.z * .22), v3(s.x * fy, s.y * fy, s.z * fy), F, T);   // wyżej niż opona: mniej wywrotek

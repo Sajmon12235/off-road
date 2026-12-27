@@ -1,10 +1,9 @@
 {
- "build": 27,
- "version": "4.2",
+ "build": 28,
+ "version": "4.3",
  "minShell": 1,
  "notes": [
-  "Auta nie nurkują już przy ostrym hamowaniu",
-  "Hamulce 70% przód, 30% tył, ABS zawsze włączony"
+  "Nowe dźwięki silników: osobne dla diesli i dla benzyny"
  ],
  "files": [
   {
@@ -13,24 +12,44 @@
    "sha256": "730647bf3c3855b75f5a1b3ec5a9b65cbafabe0978be02c0ca4683ddf52b1dd1"
   },
   {
-   "path": "benzyna_off.mp3",
-   "size": 105453,
-   "sha256": "f3a376fb40fdc5daa064ecc58537cdd1463bc93a2ad7edb9893131e05c99513c"
+   "path": "benzyna1_off.mp3",
+   "size": 89325,
+   "sha256": "abdfb436eb0c350a587fdcaaaa1ac3b73530a291ad80af1d3077f25e22747b3a"
   },
   {
-   "path": "benzyna_off2.mp3",
-   "size": 111789,
-   "sha256": "eaf892142c3bff83c730d7ec958712fc302e4a040011d0a74e059823fdf9f4aa"
+   "path": "benzyna1_off2.mp3",
+   "size": 200205,
+   "sha256": "5b7c89147ed145c6fbf088515ac68baa47be3b06c98df770648e1b24720d0a33"
   },
   {
-   "path": "benzyna_on.mp3",
-   "size": 99117,
-   "sha256": "95852f1e746eae92ce91d545e86d72b63d8a9875938836da39e1153a204adb47"
+   "path": "benzyna1_on.mp3",
+   "size": 89325,
+   "sha256": "74101ff4e3a61e45a119fd6a7417933859ca56e283c1a78455b1e00e4b827df8"
   },
   {
-   "path": "benzyna_on2.mp3",
-   "size": 114957,
-   "sha256": "983a60c677b90df86be566560eb5f222eac275f2e420be91c1840143427716fa"
+   "path": "benzyna1_on2.mp3",
+   "size": 200205,
+   "sha256": "f16db0fd5e87e4d3354c5d5bea16a4c62faa9177e2b1104aa06b849351961b82"
+  },
+  {
+   "path": "benzyna2_off.mp3",
+   "size": 91485,
+   "sha256": "f59ac74a371128579303a8999c62de1c321565d5171b2d5bb7cda915665b90c2"
+  },
+  {
+   "path": "benzyna2_off2.mp3",
+   "size": 202725,
+   "sha256": "8b02fa605d224bcd41041a1d5cc8a0262f45bad20ba1aef52ef95c8ce0290aa9"
+  },
+  {
+   "path": "benzyna2_on.mp3",
+   "size": 91485,
+   "sha256": "51c21afb8f8a52ea392a73ac4b1a02aa962e78291861496a8593e02ad085811c"
+  },
+  {
+   "path": "benzyna2_on2.mp3",
+   "size": 202725,
+   "sha256": "95076be72280837c6dfa8b547c264161a68b51a2c617cf81db40a1fff92697e2"
   },
   {
    "path": "car.json",
@@ -153,14 +172,44 @@
    "sha256": "fae441233a8380e071dcb139ec0a2b6057abdf5560195ab512b27c447c74116f"
   },
   {
-   "path": "diesel_off.mp3",
-   "size": 109197,
-   "sha256": "e77778fb9477b4814b17d267beb552db8806881553eff3e3d330862122880bf4"
+   "path": "diesel1_off.mp3",
+   "size": 100485,
+   "sha256": "4cff43fe7267b174f302e1d81fbf46b75d2269bdff1c720bd458cb0d7b2af93d"
   },
   {
-   "path": "diesel_on.mp3",
-   "size": 118125,
-   "sha256": "f67f75423d02e54948f6b29a026a6d29a7ce85cf7f564e3cd94de29d6dfcac45"
+   "path": "diesel1_off2.mp3",
+   "size": 140085,
+   "sha256": "3391adb14f09b6fa733a6160f2474182148cfecd4fec36dcfe130e53dafa0c79"
+  },
+  {
+   "path": "diesel1_on.mp3",
+   "size": 100485,
+   "sha256": "ef0d15513e5aed0fb6a0887adeb9bd72910cf2e21c2e54d6221c432841ab0c64"
+  },
+  {
+   "path": "diesel1_on2.mp3",
+   "size": 140085,
+   "sha256": "7dd6cb01b19021435832961d04f0abad4c4b7ac3c9d10ae6bc68f0cc5ebdc969"
+  },
+  {
+   "path": "diesel2_off.mp3",
+   "size": 146565,
+   "sha256": "2008edf45cf61b4fc2b8c88d04c18c1879d68511d1c0a00daac81e5570fbe5fe"
+  },
+  {
+   "path": "diesel2_off2.mp3",
+   "size": 145845,
+   "sha256": "e927a2258364b536879eb3ce841a6c1e197f6e88d37836a7d66978ee55bcfe53"
+  },
+  {
+   "path": "diesel2_on.mp3",
+   "size": 146565,
+   "sha256": "7de876002c031bd75958778cea0ecfb8bb97988663d8a1058305ddcef15aca17"
+  },
+  {
+   "path": "diesel2_on2.mp3",
+   "size": 145845,
+   "sha256": "c99883e13ff576e6235d6704415bbb931762c2d95e8b934d8bfed7e1b7a97b35"
   },
   {
    "path": "effects.js",
@@ -409,8 +458,8 @@
   },
   {
    "path": "sound.js",
-   "size": 24537,
-   "sha256": "fae9ee3f2813b222014e9c677af54bbf02b68e8457e146e3ac687179191273aa"
+   "size": 24591,
+   "sha256": "4a5f09cc14daba211c5170ed5c4767751072bbc14f8a6695b355fb042c044bf9"
   },
   {
    "path": "terrain.js",

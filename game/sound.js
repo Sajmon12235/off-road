@@ -13,16 +13,15 @@ export const ENGINES = {
 // Nagrania gracza (ElevenLabs), pocięte na pętle przez tools/nagrania.py. base: tempo, przy którym pętla brzmi jak w nagraniu.
 // [plik bez gazu, plik z gazem, niżej; to samo wyżej], lo/hi: zakres tempa od biegu jałowego do pełnych obrotów, syn: ile dawnej syntezy zostaje w tle
 const REC = {
-  explorer: { set: 'diesel', pitch: [.6, 1.5], syn: .16, lp: 3600 },
-  niva: { set: 'benzyna', pitch: [.88, 2.6], syn: .22, lp: 4300 },
-  j33p: { set: 'diesel', pitch: [.48, 1.24], syn: .24, lp: 2900 },
-  defender: { set: 'diesel', pitch: [.74, 1.72], syn: .3, lp: 3300 },
-  u469: { set: 'benzyna', pitch: [.72, 2.05], syn: .32, lp: 2700 },
+  explorer: { set: 'diesel1', pitch: [.54, 1.65], syn: .07, lp: 4600 },
+  defender: { set: 'diesel2', pitch: [.74, 2.15], syn: .09, lp: 4000 },
+  j33p: { set: 'diesel2', pitch: [.5, 1.6], syn: .08, lp: 3500 },
+  niva: { set: 'benzyna1', pitch: [.6, 2.2], syn: .08, lp: 5600 },
+  u469: { set: 'benzyna2', pitch: [.58, 1.9], syn: .1, lp: 4200 },
 };
-//        pliki w kolejności: dół bez gazu, dół z gazem, góra bez gazu, góra z gazem; oraz ich wysokość względem biegu jałowego z nagrania
-const SETS = { diesel: { f: ['diesel_off', 'diesel_on', 'diesel_off', 'diesel_on'], k: [1, 1, 1, 1], x: [.9, 1.5] }, benzyna: { f: ['benzyna_off', 'benzyna_on', 'benzyna_off2', 'benzyna_on2'], k: [1, 110 / 82, 150 / 82, 180 / 82], x: [1.2, 1.95] } };
+const SETS = Object.fromEntries(['diesel1', 'diesel2', 'benzyna1', 'benzyna2'].map(n => [n, { f: [n + '_off', n + '_on', n + '_off2', n + '_on2'], k: n[0] === 'd' ? [1, 1, 1.7, 1.7] : [1, 1, 1, 1], x: [1, 1.7] }]));
 // długość pętli w sekundach; w pliku jest po pół sekundy zapasu z obu stron
-const LEN = { diesel_off: 12.56553, diesel_on: 13.67224, benzyna_off: 12.06961, benzyna_on: 11.29143, benzyna_off2: 12.87519, benzyna_on2: 13.2802 };
+const LEN = { diesel1_off: 8.94712, diesel1_on: 8.94712, diesel1_off2: 12.89728, diesel1_on2: 12.89728, diesel2_off: 13.54667, diesel2_on: 13.54667, diesel2_off2: 13.49732, diesel2_on2: 13.49732, benzyna1_off: 7.84472, benzyna1_on: 7.84472, benzyna1_off2: 18.90912, benzyna1_on2: 18.90912, benzyna2_off: 8.06277, benzyna2_on: 8.06277, benzyna2_off2: 19.18435, benzyna2_on2: 19.18435 };
 const TAU = Math.PI * 2;
 function ring(b, sr, at, f, decay, amp, ph = 0) { const n = b.length, L = Math.min(n, decay * 6 * sr | 0), w = TAU * f / sr, k = Math.exp(-1 / (decay * sr)); let a = amp, i = Math.round(at * sr); const att = Math.max(3, .0006 * sr); for (let j = 0; j < L; j++) { b[((i + j) % n + n) % n] += a * Math.sin(w * j + ph) * (j < att ? j / att : 1); a *= k; } }
 function level(b, rms, drive = 1) { let m = 0, s = 0; for (const x of b) m += x; m /= b.length; for (let i = 0; i < b.length; i++) { b[i] -= m; s += b[i] * b[i]; } const g = rms / Math.sqrt(s / b.length + 1e-12); for (let i = 0; i < b.length; i++) b[i] = Math.tanh(b[i] * g * drive) / drive; return b; }

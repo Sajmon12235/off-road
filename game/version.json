@@ -1,8 +1,9 @@
 {
- "build": 28,
- "version": "4.3",
+ "build": 29,
+ "version": "4.4",
  "minShell": 1,
  "notes": [
+  "Nowe odgłosy opon z nagrań, inne na każdym podłożu",
   "Nowe dźwięki silników: osobne dla diesli i dla benzyny"
  ],
  "files": [
@@ -248,13 +249,13 @@
   },
   {
    "path": "lobby.js",
-   "size": 17927,
-   "sha256": "cc533d97da8ca88bc68f77a82b648b79f1a464c65bcf6c3b460880e5ebc33ad3"
+   "size": 17929,
+   "sha256": "9d18ab063cdd04ad9374f1f963ea06bfafe35c980d134ddc760962cdc67868b6"
   },
   {
    "path": "main.js",
-   "size": 70509,
-   "sha256": "672ab730bd3749e3c4d99c74804897273c4dace2ec9806fc8489c55fe946d8d3"
+   "size": 70652,
+   "sha256": "c1f2bfc1262153c0f962525e9057bc33dd087a1c02dda76b6d96bb729784bbf9"
   },
   {
    "path": "missions.js",
@@ -407,6 +408,16 @@
    "sha256": "99b8977819cde0afec8be664cb533b235fe148ed118f80fdbf50ba301c7fca95"
   },
   {
+   "path": "opony1.mp3",
+   "size": 144765,
+   "sha256": "e4eea1d4006ae2bb832e24c52726db7453026ae68ca17a9c745607ee5b90a7c8"
+  },
+  {
+   "path": "opony2.mp3",
+   "size": 154845,
+   "sha256": "64a8b422de9760976345645184dab38e4d5ac8209d4689e972b79ebb5f95059b"
+  },
+  {
    "path": "parts.json",
    "size": 234515,
    "sha256": "0cd8873a20a54c37c6b0022c880a17a1059c94c6675ad1fa16c8aa6de37182e4"
@@ -458,8 +469,8 @@
   },
   {
    "path": "sound.js",
-   "size": 24591,
-   "sha256": "4a5f09cc14daba211c5170ed5c4767751072bbc14f8a6695b355fb042c044bf9"
+   "size": 19728,
+   "sha256": "215736681edd5725f51ed1d1d418237d973179f9e748acb96e4fb3af92f75452"
   },
   {
    "path": "terrain.js",

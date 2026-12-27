@@ -34,6 +34,6 @@ Zmiana samej aplikacji (`android/`) wymaga nowego APK: podnieś `SHELL` w `MainA
 - `tools/tekstura_skaly.py`: liczy bitmapy skał `skala.webp` i `skala_n.webp` od zera (własne, bez cudzych zdjęć).
 - Szerokie terenowe koła: "3D Modeled Black Rims and Mud Tires" (https://sketchfab.com/3d-models/3d-modeled-black-rims-and-mud-tires-3d816cd7e1e34efbb68bce8e9eb8c9f0), autor bunnellrl1 (https://sketchfab.com/bunnellrl1), licencja CC BY 4.0. Zmiany: jedno koło ze stosu, mniej trójkątów, zmieniany kolor felgi (`tools/konwertuj_kola.py`).
 - Opony: "Off-road Tires" (https://sketchfab.com/3d-models/off-road-tires-187ec95da53843cb83b0412bcd97e836), autor ROY (https://sketchfab.com/roy.gearloft.in), licencja CC BY 4.0. Zmiany: mniej trójkątów, inne kolory felg.
-- Dźwięki silników: nagrania wygenerowane przez autora gry w ElevenLabs (https://elevenlabs.io), pocięte na pętle skryptem `tools/nagrania.py`. Obowiązują warunki planu ElevenLabs.
+- Dźwięki silników i opon: nagrania wygenerowane przez autora gry w ElevenLabs (https://elevenlabs.io), pocięte na pętle skryptem `tools/nagrania.py`. Obowiązują warunki planu ElevenLabs.
 - three.js: MIT, `game/vendor/three-LICENSE.txt`.
 - Saira Condensed: OFL, `game/vendor/saira-LICENSE.txt`.

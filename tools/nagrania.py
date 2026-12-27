@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Robi z nagrań silników równe pętle do gry. Użycie: python3 tools/nagrania.py diesel1.wav diesel2.wav game benzyna1.wav benzyna2.wav   (mono, 44,1 kHz)
+"""Robi z nagrań silników równe pętle do gry. Użycie: python3 tools/nagrania.py diesel1.wav diesel2.wav game benzyna1.wav benzyna2.wav opony1.wav opony2.wav   (mono, 44,1 kHz)
 Każde nagranie daje cztery pętle: niskie i wysokie obroty, bez gazu i z gazem. Niskie to samo nagranie z wyrównaną wysokością i szwem
 dobranym do fali, wysokie to te same cykle silnika ułożone gęściej, więc auto nie brzmi jak przyspieszona taśma."""
 import json, subprocess, sys, numpy as np
@@ -59,4 +59,12 @@ SRC = {'diesel1': (sys.argv[1], 4.3, 15, 67), 'diesel2': (sys.argv[2], 0, 15, 55
 for n, (id, (p, t0, t1, f)) in enumerate(SRC.items(), 1):
     print(id); x = straight(even(load(p)[int(t0 * SR):int(t1 * SR)]), f); lo = loop(x); g = id[0] == 'b'; hi = weave(x, f, 15 + n, n) if g else higher(x, f, 1.7, 12.3 + n * .6, n)      # w benzynowych słychać co drugi zapłon mocniej, więc wysokie obroty to po prostu szybsze nagranie
     save(f'{id}_off', dull(lo, 1500 if g else 1100), .19); save(f'{id}_on', shelf(lo, 500, .35), .23); save(f'{id}_off2', dull(hi, 1900 if g else 1500), .19); save(f'{id}_on2', shelf(hi, 600, .4), .24)
+# opony na ziemi: nagrania to przejazdy obok mikrofonu, więc bierzemy środek, wyrównujemy głośność i mieszamy krótkie kawałki
+def roll(x, secs, seed):
+    r = np.random.default_rng(seed); x = even(sosfiltfilt(butter(2, 85, 'hp', fs=SR, output='sos'), x), .12); n = int(.09 * SR); a = np.sin(np.linspace(0, np.pi / 2, n)); N = int(secs * SR); y = np.zeros(N); p = 0; hist = []
+    while p < N:
+        L = min(int((.28 + r.random() * .4) * SR), N - p) if N - p > .9 * SR else N - p; q = 1 + (r.random() - .5) * .14; s = max((int(r.integers(0, len(x) - (L + n) * q - 2)) for _ in range(8)), key=lambda s: min([abs(s - h) for h in hist[-3:]] or [0])); hist.append(s)
+        g = np.interp(s + np.arange(L + n) * q, np.arange(len(x)), x) * (1 + r.normal() * .06); g[:n] *= a; g[-n:] *= a[::-1]; np.add.at(y, (p + np.arange(L + n)) % N, g); p += L
+    return y
+for n, (p, t0, t1) in enumerate([(sys.argv[6], 1.45, 3.5), (sys.argv[7], 3.0, 5.0)], 1): save(f'opony{n}', roll(load(p)[int(t0 * SR):int(t1 * SR)], 12.4 + n, n), .2)
 print('const LEN =', json.dumps(LEN).replace('"', "").replace('{', '{ ').replace('}', ' }') + ';')

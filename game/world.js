@@ -1,6 +1,8 @@
 // Świat na ekranie: siatka terenu, roślinność, woda, niebo, światło.
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { Rocks, KINDS, RAMPS, tops } from './rocks.js';
+import { buildRocks } from './rockmesh.js';
 import { CELL, N, STEP, HALF, V, WATER, SURF, clamp, smooth, lerp, rng, noise, fbm } from './terrain.js';
 
 const C = (r, g, b) => new T.Color(r, g, b);
@@ -156,7 +158,6 @@ function cactus() {
   const arm = (x, y, l) => [tint(new T.CapsuleGeometry(.15, Math.abs(x) - .1, 3, 9).rotateZ(Math.PI / 2).translate(x / 2, y, 0), k => k.setRGB(.08, .13, .06)), cap(.15, l, x, y + l / 2)];
   return mergeGeometries([cap(.24, 3.6, 0, 1.8), ...arm(.75, 1.7, 1.2), ...arm(-.7, 2.2, .8)]);
 }
-const rock = s => tint(warp(new T.IcosahedronGeometry(1, 2), .62, .95, s * 13).scale(1.15, .72, 1), (k, x, y, z) => { const n = .62 + .22 * noise(x * 4 + s, y * 4 + z * 3) + y * .18; k.setRGB(n, n, n); });
 function tuft(n, h, w, spread, lean, c0, c1, seed) {
   const r = rng(seed), p = [], c = []; for (let i = 0; i < n; i++) { const a = r() * 6.28, d = r() * spread, x = Math.cos(a) * d, z = Math.sin(a) * d, b = r() * 6.28, H = h * (.6 + r() * .6), dx = Math.cos(b) * w, dz = Math.sin(b) * w, l = lean * (.3 + r()), tx = x + Math.cos(a) * l, tz = z + Math.sin(a) * l; p.push(x - dx, -.08, z - dz, x + dx, -.08, z + dz, tx, H, tz); c.push(...c0, ...c0, ...c1); }
   const g = new T.BufferGeometry(), no = []; for (let i = 0; i < p.length / 3; i++) no.push(0, 1, 0); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(no, 3)); g.setAttribute('color', new T.Float32BufferAttribute(c, 3)); return g;
@@ -168,12 +169,14 @@ const airy = s => { s.uniforms.uSee = see; s.fragmentShader = s.fragmentShader.r
 {float cz=-uSee.z,z=vViewPosition.z;if(cz>4.&&z<cz-1.5){float r=length(-vViewPosition.xy/z-uSee.xy/cz)*cz;ivec2 q=ivec2(gl_FragCoord.xy)&3;float b=float((q.x*7+q.y*5+q.x*q.y*3)&15)/16.;if(smoothstep(6.5,3.,r)*.93>b)discard;}}`); };
 // liście i źdźbła: jedna normalna dla obu stron, żeby tył nie czerniał
 const flat = (m, extra) => { m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal=normalize(vNormal);nonPerturbedNormal=normal;'); extra?.(s); }; return m; };
-export function buildPlants(t, scene, sites) {
+export function buildPlants(t, scene, sites, rockTex) {
   const spots = Object.values(sites);
   const view = 900;
-  const r = rng(2024), L = { fir1: [], fir2: [], leaf1: [], leaf2: [], cact: [], rock1: [], rock2: [], bush: [], reed: [] }, grid = new Map(), key = (i, j) => i * 4096 + j;
-  const solid = (x, z, rad, top) => { const k = key(Math.floor((x + HALF) / 8), Math.floor((z + HALF) / 8)); (grid.get(k) || grid.set(k, []).get(k)).push({ x, z, r: rad, top }); };
-  const add = (n, x, y, z, s, sy, col, tilt = 0) => L[n].push({ x, y, z, s, sy, a: r() * 6.283, col, tilt });
+  const r = rng(2024), L = { fir1: [], fir2: [], leaf1: [], leaf2: [], cact: [], bush: [], reed: [] }, grid = new Map(), key = (i, j) => i * 4096 + j;
+  const solid = (x, z, rad, top, rock) => { const k = key(Math.floor((x + HALF) / 8), Math.floor((z + HALF) / 8)); (grid.get(k) || grid.set(k, []).get(k)).push({ x, z, r: rad, top, rock }); };
+  const add = (n, x, y, z, s, sy, col) => L[n].push({ x, y, z, s, sy, a: r() * 6.283, col });
+  // skały: osobny los, żeby układ reszty świata został taki jak był
+  const R = new Rocks(), rr = rng(77), boulder = (x, y, z, s, biome) => { r(); const a = r() * 6.283, big = s > 1.1, k = big ? RAMPS[Math.pow(rr(), 1.5) * RAMPS.length | 0] : rr() * KINDS | 0; const N = t.normal(x, z, {}), sl = Math.hypot(N.x, N.z) / N.y; Object.assign(R.add(x, y - s * (.06 + Math.min(sl, 1.2) * .22), z, s * (.95 + rr() * .2), s * (.85 + rr() * .3), a, k), { biome }); };
   const G = 7.5, S = Math.floor(HALF * 2 / G);
   for (let j = 1; j < S; j++) for (let i = 1; i < S; i++) {
     const x = i * G - HALF + (r() - .5) * 7, z = j * G - HALF + (r() - .5) * 7, k = t.idx(x, z), y = t.height(x, z), d = t.rd[k], w = t.w, q = k * 4; if (d < 6.5 || y < .25 || spots.some(s => Math.hypot(s.x - x, s.z - z) < 14)) continue;
@@ -181,29 +184,55 @@ export function buildPlants(t, scene, sites) {
     if (gr > .5 && y < 48) {
       const cold = smooth(10, 19, y) + b.mount, dens = smooth(-.02, .3, f + b.mount * .16) * .62 + .02;
       if (u < dens) { const s = .75 + r() * .65; if (r() < .25 + cold) add(r() < .5 ? 'fir1' : 'fir2', x, y - .15, z, s, s * (.9 + r() * .35), .75 + r() * .5); else add(r() < .5 ? 'leaf1' : 'leaf2', x, y - .1, z, s, s * (.85 + r() * .3), .8 + r() * .5); solid(x, z, .3 * s, y + 6); continue; }
-      if (u > .955 - t.y[q + 1] / 255 * .12) { const s = .25 + r() * .9; add(r() < .5 ? 'rock1' : 'rock2', x, y, z, s, s, .3); if (s > .5) solid(x, z, s * .85, y + s * .6); }
+      if (u > .955 - t.y[q + 1] / 255 * .12) { const s = .25 + r() * .9; boulder(x, y, z, s, 0); if (s > .5) solid(x, z, s * .85, y + s * .6, true); }
       else if (u > .86) add('bush', x, y, z, .7 + r() * .6, .8, .55);
     } else if (sa > .5) {
       if (b.desert > .5 && u < .045) { const s = .75 + r() * .6; add('cact', x, y - .1, z, s, s, .9 + r() * .3); solid(x, z, .28 * s, y + 4); }
-      else if (u < .1 && f > -.1) add('bush', x, y, z, .6 + r() * .9, .8, 1.25); else if (u > .975) { const s = .4 + r() * 1.7; add(r() < .5 ? 'rock1' : 'rock2', x, y - s * .1, z, s, s, .55); if (s > .5) solid(x, z, s * .85, y + s * .55); }
-    } else if (ro > .4) { if (u < .17) { const s = .3 + r() * r() * 2.6; add(r() < .5 ? 'rock1' : 'rock2', x, y, z, s, s, .34 + sn * .3); if (s > .5) solid(x, z, s * .85, y + s * .6); } }
+      else if (u < .1 && f > -.1) add('bush', x, y, z, .6 + r() * .9, .8, 1.25); else if (u > .975) { const s = .4 + r() * 1.7; boulder(x, y - s * .06, z, s, 1); if (s > .5) solid(x, z, s * .85, y + s * .55, true); }
+    } else if (ro > .4) { if (u < .17) { const s = .3 + r() * r() * 2.6; boulder(x, y, z, s, 2); if (s > .5) solid(x, z, s * .85, y + s * .6, true); } }
     if (y < 1.5 && y > .1 && b.marsh > .3) for (let n = 0; n < 2; n++) { const X = x + r() * 3, Z = z + r() * 3; if (t.rd[t.idx(X, Z)] > 5) add('reed', X, t.height(X, Z), Z, .8 + r() * .6, .9 + r() * .5, 1); }
   }
-  const mat = new T.MeshStandardMaterial({ vertexColors: true, roughness: .95, side: T.DoubleSide }), lmat = flat(new T.MeshStandardMaterial({ vertexColors: true, roughness: .95, side: T.DoubleSide }), airy), rmat = new T.MeshStandardMaterial({ vertexColors: true, roughness: .95 }); mat.onBeforeCompile = airy;
-  const geo = { fir1: fir(3), fir2: fir(8), leaf1: leafy(2), leaf2: leafy(6), cact: cactus(), rock1: rock(1), rock2: rock(4), bush: tuft(34, .75, .02, .12, .55, [.09, .07, .035], [.3, .23, .11], 4), reed: tuft(22, 1.7, .035, .5, .25, [.06, .07, .025], [.3, .27, .12], 9) };
-  const far = { fir1: view, fir2: view, leaf1: view, leaf2: view, cact: 420, rock1: 420, rock2: 420, bush: 150, reed: 200 }, sec = [], M = new T.Matrix4(), Q = new T.Quaternion(), E = new T.Euler(), Pp = new T.Vector3(), Sc = new T.Vector3(), SZ = 154;
+  for (const id in sites) if (sites[id].kind === 'quarry') {      // hałda w kamieniołomie: to samo ustawienie stron co w buildSites
+    const s = sites[id], r = rng(id.length * 97 + id.charCodeAt(0)), face = r() * 6.28, ca = Math.cos(face), sa = Math.sin(face);
+    for (let i = 0; i < 9; i++) { const q = .6 + r() * .9, x = 6.5 + r() * 4, z = (r() - .5) * 8, a = r() * 6.28, X = s.x + x * ca + z * sa, Z = s.z - x * sa + z * ca, y = t.height(X, Z); Object.assign(R.add(X, y - q * .05, Z, q * 1.1, q * 1.15, a, rr() * KINDS | 0), { biome: 2 }); solid(X, Z, q * .75, y + q * .7, true); }
+  }
+  const mat = new T.MeshStandardMaterial({ vertexColors: true, roughness: .95, side: T.DoubleSide }), lmat = flat(new T.MeshStandardMaterial({ vertexColors: true, roughness: .95, side: T.DoubleSide }), airy); mat.onBeforeCompile = airy;
+  const geo = { fir1: fir(3), fir2: fir(8), leaf1: leafy(2), leaf2: leafy(6), cact: cactus(), bush: tuft(34, .75, .02, .12, .55, [.09, .07, .035], [.3, .23, .11], 4), reed: tuft(22, 1.7, .035, .5, .25, [.06, .07, .025], [.3, .27, .12], 9) };
+  const far = { fir1: view, fir2: view, leaf1: view, leaf2: view, cact: 420, bush: 150, reed: 200 }, sec = [], M = new T.Matrix4(), Q = new T.Quaternion(), E = new T.Euler(), Pp = new T.Vector3(), Sc = new T.Vector3(), SZ = 154;
   for (const n in L) {
     const bins = new Map(); for (const o of L[n]) { const k = key(Math.floor((o.x + HALF) / SZ), Math.floor((o.z + HALF) / SZ)); (bins.get(k) || bins.set(k, []).get(k)).push(o); }
     for (const l of bins.values()) {
-      const m = new T.InstancedMesh(geo[n], n.startsWith('rock') ? rmat : /leaf|bush|reed/.test(n) ? lmat : mat, l.length), isR = n.startsWith('rock'), col = C();
-      l.forEach((o, i) => { E.set(isR ? r() * .7 : 0, o.a, isR ? r() * .5 : 0); M.compose(Pp.set(o.x, o.y, o.z), Q.setFromEuler(E), Sc.set(o.s, o.sy, o.s)); m.setMatrixAt(i, M); isR ? col.setRGB(o.col, o.col * .87, o.col * .73) : col.setRGB(o.col, o.col, o.col); m.setColorAt(i, col); });
+      const m = new T.InstancedMesh(geo[n], /leaf|bush|reed/.test(n) ? lmat : mat, l.length), col = C();
+      l.forEach((o, i) => { E.set(0, o.a, 0); M.compose(Pp.set(o.x, o.y, o.z), Q.setFromEuler(E), Sc.set(o.s, o.sy, o.s)); m.setMatrixAt(i, M); col.setRGB(o.col, o.col, o.col); m.setColorAt(i, col); });
       m.computeBoundingSphere(); m.castShadow = n !== 'bush' && n !== 'reed'; m.receiveShadow = true; m.userData.far = far[n]; scene.add(m); sec.push(m);
     }
   }
+  let rocks;
+  // skupiska skał do wspinaczki: na płaskim, blisko dróg; na samym końcu, żeby nie przesuwać niczego innego
+  function outcrops() {
+    const q = rng(4242), done = []; let n = 0; const free = (x, z, m) => { let ok = Math.abs(x) < HALF - 60 && Math.abs(z) < HALF - 60 && t.rd[t.idx(x, z)] > m + 4.5 && t.height(x, z) > .5; if (ok) for (let i = -1; i < 2 && ok; i++) for (let j = -1; j < 2 && ok; j++) { const l = grid.get(key(Math.floor((x + HALF) / 8) + i, Math.floor((z + HALF) / 8) + j)); if (l && l.some(o => Math.hypot(o.x - x, o.z - z) < o.r + m)) ok = false; } return ok; };
+    for (let k = 0; k < 40000 && done.length < 26; k++) {
+      const x = (q() - .5) * 2 * (HALF - 80), z = (q() - .5) * 2 * (HALF - 80), rd = t.rd[t.idx(x, z)]; if (rd < 13 || rd > 34 || t.softness(x, z) > .3 || t.normal(x, z, {}).y < .965 || spots.some(s => Math.hypot(s.x - x, s.z - z) < 24) || done.some(o => Math.hypot(o[0] - x, o[1] - z) < 90)) continue;
+      const s = 2.1 + q() * 1.5; if (!free(x, z, s * 1.5)) continue; done.push([x, z]); const biome = t.biome(x, z).desert > .5 ? 1 : 2, one = (x, z, s, kind) => { const y = t.height(x, z); Object.assign(R.add(x, y - s * .06, z, s * (1 + q() * .15), s * (.85 + q() * .25), q() * 6.283, kind), { biome }); if (s > .5) solid(x, z, s * .85, y + s * .6, true); n++; };
+      one(x, z, s, RAMPS[done.length % 4]);
+      for (let i = 0, m = 5 + q() * 6 | 0; i < m; i++) { const a = q() * 6.283, d = s * (1.35 + q() * 1.5), u = .3 + q() * q() * 1.5, X = x + Math.cos(a) * d, Z = z + Math.sin(a) * d; if (t.rd[t.idx(X, Z)] > u * 1.5 + 4.5 && t.height(X, Z) > .3) one(X, Z, u, q() * KINDS | 0); }
+    }
+    return done;
+  }
   return {
+    finish() { this.crags = outcrops();
+    const nn = {}, V3 = (a, b, q) => a.map((v, i) => lerp(v, b[i], q));
+    rocks = buildRocks(R, rockTex, scene, SZ, HALF, o => {
+      const k = t.idx(o.x, o.z) * 4, sn = t.x[k] / 255, sa = t.w[k + 1] / 255, n = t.normal(o.x, o.z, nn), d = .88 + rr() * .24, w = rr();
+      const tint = o.biome === 1 ? [1.5 * d, 1.12 * d, .8 * d] : V3([.98 * d, .96 * d, .92 * d], [1.22 * d, 1.04 * d, .86 * d], w * w);           // piaskowiec na pustyni, gdzie indziej szary granit i trochę cieplejszego
+      const top = sn > .12 ? [.8, .84, .9, clamp(.5 + sn * .6)] : sa > .4 || o.biome === 1 ? [.5, .33, .175, .55] : o.biome === 2 ? [.13, .125, .06, .1 + w * .35] : [.085, .1, .035, .3 + w * .4];
+      return { tint, top, ground: [t.height(o.x, o.z), -n.x / n.y, -n.z / n.y, 0] };
+    }); sec.push(...rocks.sec);
+    },
+    rocks: R, top(x, z) { return Math.max(t.height(x, z), tops(R.around(x, z, 0, this.tmp ||= []), x, z)); },
     solid, add: m => sec.push(m),
     range(v) { for (const m of sec) { const u = m.userData; u.far0 ??= u.far; u.far = Math.min(u.far0 === 900 ? v : u.far0 * Math.min(1, v / 560), u.far0); } },
-    cull(p) { for (const m of sec) { const s = m.userData.ball || m.boundingSphere; m.visible = Math.hypot(s.center.x - p.x, s.center.z - p.z) - s.radius < m.userData.far; } },
+    cull(p) { rocks.tick(p); for (const m of sec) { const s = m.userData.ball || m.boundingSphere; const d = Math.hypot(s.center.x - p.x, s.center.z - p.z) - s.radius; m.visible = d < m.userData.far; } },
     obst(x, z, fn) { const i = Math.floor((x + HALF) / 8), j = Math.floor((z + HALF) / 8); for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) { const l = grid.get(key(i + a, j + b)); if (l) for (const o of l) fn(o); } },
     clear(x, z) { let ok = true; this.obst(x, z, o => { if (Math.hypot(o.x - x, o.z - z) < o.r + 3) ok = false; }); return ok; },
   };

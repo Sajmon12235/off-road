@@ -1,10 +1,11 @@
 {
- "build": 23,
- "version": "3.3",
+ "build": 24,
+ "version": "3.4",
  "minShell": 1,
  "notes": [
-  "Brud na autach bez kratki: nieregularne plamy, krople i zachlapanie za kołami",
-  "Grubsze mosty, półosie i wały napędowe"
+  "Na skały da się teraz wjechać: koła toczą się po ich kształcie",
+  "Nowe skały: pęknięcia, bitmapy, mech, śnieg i cienie",
+  "26 skupisk głazów do wspinaczki przy drogach"
  ],
  "files": [
   {
@@ -204,13 +205,13 @@
   },
   {
    "path": "main.js",
-   "size": 53695,
-   "sha256": "620a96ddac9726447ba399c804b0e3ee4ec3808ca36fa27d3695dfecf7259b4b"
+   "size": 53869,
+   "sha256": "ddecf31897d17a28b08a531323cb87225371f66b29c9bd1f1380e82b238df630"
   },
   {
    "path": "missions.js",
-   "size": 25528,
-   "sha256": "be9e5af709f18a080795f2eaaa9db2fddc6d1439fb6b432e4f4dbd5e3608c928"
+   "size": 25434,
+   "sha256": "3985222fcf0807c6c3fff1bc39bd0cb3bce3b8cb2faf9a37d2b0684af782b26a"
   },
   {
    "path": "mosty.json",
@@ -364,8 +365,8 @@
   },
   {
    "path": "physics.js",
-   "size": 21642,
-   "sha256": "bfe61ca0ef37f638b53deffed2acd535f0578a0c921f2f897dfe72e16f65ce50"
+   "size": 26500,
+   "sha256": "d2e239d90d1c800fa43be39c406f722a01407a79eaa69f5e8fa83f022de9e01a"
   },
   {
    "path": "props.js",
@@ -376,6 +377,26 @@
    "path": "roads.js",
    "size": 7043,
    "sha256": "6874b8730304cfd6861b3346c50dbd75802beaa3f1d92087e27db4f43c8795bb"
+  },
+  {
+   "path": "rockmesh.js",
+   "size": 5597,
+   "sha256": "5d0aac28c0021a2597d8667eda4a5bf28b929d5bab4aa0a4ef4ab9b2f153073f"
+  },
+  {
+   "path": "rocks.js",
+   "size": 8314,
+   "sha256": "310083442ecfca9990d4fb24c1f28a521c8c9ba6e57a6f8d2eb036c479f1547f"
+  },
+  {
+   "path": "skala.webp",
+   "size": 262590,
+   "sha256": "e3d73a8c3efd6732149cf242161b8a2a02c237948b4b2d409d7eaa94c38ab617"
+  },
+  {
+   "path": "skala_n.webp",
+   "size": 630588,
+   "sha256": "3b787ccadf7853a06467bcd43d431a9d5238bfc22744a0128a71c62cbc8af207"
   },
   {
    "path": "sound.js",
@@ -489,8 +510,8 @@
   },
   {
    "path": "world.js",
-   "size": 30964,
-   "sha256": "58e740f016cf2a472e92c93d4229b6d5c7b3607467f5e521a1e7d22d31f47e35"
+   "size": 34210,
+   "sha256": "a450a3d54016478b04ee67d7b068b6a47fb5cee1b7f275a0aca9d2abf0ec44dd"
   }
  ]
 }

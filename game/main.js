@@ -8,6 +8,7 @@ import { Sound, warm } from './sound.js';
 import { buildRoom, loadParts } from './garage.js';
 import { MISSIONS, buildLoot, buildSites, placeSites, scatter } from './missions.js';
 import { buildRoads } from './roads.js';
+import { loadRocks } from './rockmesh.js';
 import { buildProps, loadProps } from './props.js';
 import { Lobby, store } from './lobby.js';
 
@@ -36,7 +37,7 @@ const LOOK = {
   j33p: { file: 'j33p.json', lamp: [.62, .32, 2.05], tail: [.5, -2.4], eye: [0, .95, .75] },
 };
 const tx = (u, srgb) => new T.TextureLoader().loadAsync(u).then(t => { t.flipY = false; t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 4; if (srgb) t.colorSpace = T.SRGBColorSpace; return t; });
-const propsReady = loadProps(tx); propsReady.catch(() => {});
+const rocksReady = loadRocks(tx); rocksReady.catch(() => {}); const propsReady = loadProps(tx); propsReady.catch(() => {});
 async function skin(n, light = 1) {
   const [map, mr, nm] = await Promise.all([tx(n + '_color.webp', true), tx(n + '_mr.webp'), tx(n + '_normal.webp')]);
   const mat = muddy(new T.MeshStandardMaterial({ map, roughnessMap: mr, metalnessMap: mr, metalness: 1, roughness: 1, normalMap: nm, normalScale: new T.Vector2(1, -1), alphaTest: .4, side: T.DoubleSide }));
@@ -94,11 +95,11 @@ async function loadCar(id, cb = () => {}) {
 // ---------- start ----------
 async function init(saved) {
   await load('Rzeźbienie terenu'); const ter = new Terrain().build(), det = detailTexture(); await load('Sadzenie lasu');
-  scene.add(buildTerrain(ter, det)); const ground = scene.children.at(-1), patch = buildPatch(ter, det); scene.add(patch.mesh); const sites = placeSites(ter), plants = buildPlants(ter, scene, sites), grass = buildGrass(ter, scene, 5200), water = buildWater(scene), sky = buildSky(scene, R); sky.u.uD.value = det; await document.fonts?.load('800 54px "Saira Condensed"', 'Żółw').catch(() => {}); buildSites(sites, ter, scene, plants.solid); buildRoads(ter, sites, scene, plants.solid); const props = buildProps(ter, sites, scene, plants, await propsReady);
+  scene.add(buildTerrain(ter, det)); const ground = scene.children.at(-1), patch = buildPatch(ter, det); scene.add(patch.mesh); const sites = placeSites(ter), plants = buildPlants(ter, scene, sites, await rocksReady), grass = buildGrass(ter, scene, 5200), water = buildWater(scene), sky = buildSky(scene, R); sky.u.uD.value = det; await document.fonts?.load('800 54px "Saira Condensed"', 'Żółw').catch(() => {}); buildSites(sites, ter, scene, plants.solid); buildRoads(ter, sites, scene, plants.solid); const props = buildProps(ter, sites, scene, plants, await propsReady); plants.finish();
   const wish = store.json('bezdroza-opcje').car, first = CARS[wish] ? wish : 'explorer';
   const rig = new T.Group(), models = {}, model = { root: rig, wheels: [], mats: [], id: null }; scene.add(rig);
   models[first] = loadCar(first, n => { $('go').textContent = `Auto ${(n / 1e6).toFixed(1)} MB`.replace('.', ','); }); const [firstModel, under] = await Promise.all([models[first], loadAxles(muddy, tx)]); rig.add(under.group); await load('Rozgrzewanie silnika');
-  const car = new Car(ter, first), road = ter.road, M = road.length; car.obst = plants.obst;
+  const car = new Car(ter, first), road = ter.road, M = road.length; car.obst = plants.obst; car.rocks = plants.rocks;
   const parts = dust(scene, 460), trk = tracks(scene, ter, patch.uniforms), snd = new Sound();
   const lamp = new T.SpotLight(0xfff0d0, 0, 120, .62, .6, 1.3), tail = new T.PointLight(0xff2a12, 0, 7, 1.6); lamp.target.position.set(0, -1.2, 16); model.root.add(lamp, lamp.target, tail);
   const glow = [.55, -.55].map(x => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), q = g.createRadialGradient(32, 32, 0, 32, 32, 32); q.addColorStop(0, 'rgba(255,248,225,1)'); q.addColorStop(.25, 'rgba(255,235,190,.55)'); q.addColorStop(1, 'rgba(255,220,160,0)'); g.fillStyle = q; g.fillRect(0, 0, 64, 64); const s = new T.Sprite(new T.SpriteMaterial({ map: new T.CanvasTexture(c), blending: T.AdditiveBlending, depthWrite: false, transparent: true })); s.scale.setScalar(.8); s.userData.side = Math.sign(x); s.visible = false; model.root.add(s); return s; });
@@ -248,7 +249,7 @@ async function init(saved) {
       tp.set(p.x + Math.sin(a) * d, p.y + e, p.z + Math.cos(a) * d); tt.set(p.x - Math.sin(a) * 2.5, p.y + 1.0, p.z - Math.cos(a) * 2.5);
     } else { tp.set(...model.eye).applyQuaternion(q).add(p); tt.set(Math.sin(st.ox) * 9, -.6 - st.oy * 5, Math.cos(st.ox) * 9).applyQuaternion(q).add(tp); cp.copy(tp); ct.copy(tt); }
     if (snap) { cp.copy(tp); ct.copy(tt); snap = false; } else { cp.x = tp.x; cp.z = tp.z; cp.y = lerp(cp.y, tp.y, 1 - Math.exp(-dt * 7)); ct.x = tt.x; ct.z = tt.z; ct.y = lerp(ct.y, tt.y, 1 - Math.exp(-dt * 10)); if (mode === 2) { cp.copy(tp); ct.copy(tt); } }
-    if (mode < 2 && !(inRoom() && room)) { let g = -99; for (let k = 0; k < 9; k++) { const f = 1 - k * .1; g = Math.max(g, (ter.height(lerp(p.x, cp.x, f), lerp(p.z, cp.z, f)) + .55 - p.y) / f + p.y); } cp.y = Math.max(cp.y, g, WATER + .5); }
+    if (mode < 2 && !(inRoom() && room)) { let g = -99; for (let k = 0; k < 9; k++) { const f = 1 - k * .1; g = Math.max(g, (plants.top(lerp(p.x, cp.x, f), lerp(p.z, cp.z, f)) + .55 - p.y) / f + p.y); } cp.y = Math.max(cp.y, g, WATER + .5); }
     cam.up.set(0, 1, 0); if (mode === 2) cam.up.applyQuaternion(q); cam.position.copy(cp); cam.lookAt(ct); const F = (wide ? 70 : 56) + (mode ? Math.min(Math.abs(car.speed), 35) * .35 : 0); if (Math.abs(cam.fov - F) > .1) { cam.fov = F; cam.updateProjectionMatrix(); }
     const side = lob && lobby?.view !== 'main' && cam.aspect > 1.2;          // w podmenu auto stoi po prawej, obok przycisków
     if (side !== !!cam.view?.enabled) side ? cam.setViewOffset(100, 100, -20, 0, 100, 100) : cam.clearViewOffset(); if (cam.aspect !== innerWidth / innerHeight) { cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); }
@@ -337,7 +338,7 @@ async function init(saved) {
   window.claude?.hot?.snapshot?.(() => ({ ...state(), slot: st.slot }));
   let last = 0, acc = 0, cnt = 0, slow = 0;
   const frame = n => { requestAnimationFrame(frame); if (window.game.hold) { last = n; return; } const dt = Math.min((n - last) / 1000, .05); last = n; if (dt <= 0 || document.hidden) return; step(dt); R.render(view(), cam); acc += dt; if (++cnt === 45) { const a = acc / 45; slow = a > .027 ? slow + 1 : 0; if (slow > 1 && dpr > .8 && opt.gfx === 'mid') { dpr = Math.max(.8, dpr * .85); size(); slow = 0; } acc = cnt = 0; } };
-  window.game = { st, car, step, R, scene, cam, keys, setTime, play, road, ter, model, recover, props, sites, choose, advance, winch, goal, snd, opt, lobby, back, leave, menu, save, spawn, drive, dirt, draw: () => R.render(view(), cam) }; step(1 / 60); R.render(scene, cam); requestAnimationFrame(frame);
+  window.game = { st, car, step, R, scene, cam, keys, setTime, play, road, ter, model, recover, plants, props, sites, choose, advance, winch, goal, snd, opt, lobby, back, leave, menu, save, spawn, drive, dirt, draw: () => R.render(view(), cam) }; step(1 / 60); R.render(scene, cam); requestAnimationFrame(frame);
   document.addEventListener('visibilitychange', () => { if (document.hidden) { leave(); snd.c?.suspend(); } else snd.c?.resume(); });
   lobby.open(); window.BezdrozaApp?.ready(); warm(st.car, opt.ground);
 }

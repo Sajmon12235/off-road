@@ -263,26 +263,33 @@ export function buildGrass(t, scene, count) {   // kępki tylko wokół auta, pr
   return tick;
 }
 
-export function buildWater(scene, depthTex) {
+export function buildWater(scene, det) {
   const S = 128, d = new Uint8Array(S * S * 4), H = (i, j) => { const u = i / S * 6.2832, v = j / S * 6.2832; return Math.sin(u * 3 + Math.sin(v * 2) * 1.2) + Math.sin(v * 4 + Math.sin(u * 3)) * .8 + Math.sin((u + v) * 7 + Math.sin(u * 2)) * .4 + Math.sin(u * 11 - v * 9) * .25; };
   for (let j = 0, k = 0; j < S; j++) for (let i = 0; i < S; i++, k += 4) { const x = (H(i - 1, j) - H(i + 1, j)) * .55, y = (H(i, j - 1) - H(i, j + 1)) * .55, l = 127 / Math.hypot(x, y, 1); d[k] = 128 + x * l; d[k + 1] = 128 + y * l; d[k + 2] = 128 + l; d[k + 3] = 255; }
   const n = new T.DataTexture(d, S, S); n.wrapS = n.wrapT = T.RepeatWrapping; n.repeat.set(75, 75); n.magFilter = T.LinearFilter; n.minFilter = T.LinearMipmapLinearFilter; n.generateMipmaps = true; n.needsUpdate = true;
   // głębokość z mapy terenu: przy brzegu woda jest przejrzysta i jasna, dalej ciemna, a na styku z lądem faluje piana
-  const uT = { value: 0 }, mat = new T.MeshStandardMaterial({ color: 0x24403c, roughness: .08, metalness: 0, transparent: true, opacity: 1, normalMap: n, normalScale: new T.Vector2(.2, .2) });
+  const uT = { value: 0 }, uCar = { value: new T.Vector4(1e6, 1e6, 0, 0) }, uDir = { value: new T.Vector2(0, 1) }, mat = new T.MeshStandardMaterial({ color: 0x24403c, roughness: .08, metalness: 0, transparent: true, opacity: 1, normalMap: n, normalScale: new T.Vector2(.2, .2) });
   mat.onBeforeCompile = s => {
-    s.uniforms.uH = DIG.uH; s.uniforms.uT = uT; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vWp;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWp=position.xz;');
+    s.uniforms.uH = DIG.uH; s.uniforms.uT = uT; s.uniforms.uCar = uCar; s.uniforms.uD = { value: det }; s.uniforms.uDir = uDir; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vWp;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWp=position.xz;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-uniform highp sampler2D uH;uniform float uT;varying vec2 vWp;float wF;
+uniform highp sampler2D uH;uniform sampler2D uD;uniform float uT;uniform vec4 uCar;uniform vec2 uDir;varying vec2 vWp;float wF;
 float hgw(ivec2 i){return texelFetch(uH,clamp(i,ivec2(0),ivec2(${N})),0).r;}
 float bed(vec2 p){vec2 g=(p+${HALF.toFixed(1)})/${STEP.toFixed(1)};ivec2 i=ivec2(floor(g));vec2 f=g-vec2(i);return mix(mix(hgw(i),hgw(i+ivec2(1,0)),f.x),mix(hgw(i+ivec2(0,1)),hgw(i+ivec2(1,1)),f.x),f.y);}`)
       .replace('#include <color_fragment>', `float dep=max(0.,-bed(vWp));vec3 rn=texture2D(normalMap,vWp*.09+uT*.02).rgb*2.-1.;
 diffuseColor.rgb=mix(vec3(.10,.17,.13),vec3(.012,.045,.05),smoothstep(.1,1.6,dep));float al=mix(.3,.93,smoothstep(0.,1.1,dep));
 float ed=dep+rn.x*.05+.018*sin(uT*1.3+vWp.x*.7+vWp.y*.5);wF=smoothstep(.1,.02,ed)*.55+smoothstep(.03,.0,abs(ed-.17-.03*sin(uT*.8)))*.22*smoothstep(-.2,.5,rn.y+.2);
-diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.62,.66,.62),wF);vec3 vd=normalize(vViewPosition);float fr=pow(1.-clamp(dot(vd,normalize(vNormal)),0.,1.),4.);diffuseColor.a=clamp(max(al+fr*.5,wF),0.,1.)*smoothstep(0.,.03,dep);`)
+vec3 wk=wake(vWp);wF=max(wF,wk.x);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.62,.66,.62),wF);vec3 vd=normalize(vViewPosition);float fr=pow(1.-clamp(dot(vd,normalize(vNormal)),0.,1.),4.);diffuseColor.a=clamp(max(al+fr*.5,wF),0.,1.)*smoothstep(0.,.03,dep);`)
+      .replace('#include <normalmap_pars_fragment>', `#include <normalmap_pars_fragment>
+// fala dziobowa i kilwater auta: x piana, yz pochylenie powierzchni
+vec3 wake(vec2 p){vec2 r=p-uCar.xy;float d2=dot(r,r);if(uCar.w<=0.||d2>500.)return vec3(0.);float f=dot(r,uDir),l=dot(r,vec2(uDir.y,-uDir.x)),a=abs(l),v=min(uCar.z,9.),pw=uCar.w*smoothstep(.4,4.,v);
+float nz=texture2D(uD,p*.19).a*.5+texture2D(uD,p.yx*.63+uT*.04).b*.62;float bow=exp(-pow((length(vec2(a*1.1,max(f-1.2,-9.)))-1.15)*2.6,2.))*smoothstep(-.5,1.3,f)*pw;
+float back=2.1-f,arm=.8+back*(.16+.9/(1.5+v)),wd=.18+back*.035;float v1=exp(-pow((a-arm)/wd,2.))*smoothstep(0.,.8,back)*smoothstep(17.,5.,back)*pw;
+float tr=smoothstep(1.1,.2,a)*smoothstep(1.4,2.6,back)*smoothstep(13.,3.,back)*pw*.8;float ring=sin(sqrt(d2)*3.2-uT*7.)*exp(-sqrt(d2)*.45)*uCar.w*.5*smoothstep(1.2,2.2,sqrt(d2));
+vec2 n=vec2(uDir.y,-uDir.x)*sign(l)*(v1*1.1*(a-arm)/wd)+uDir*bow*.8+normalize(r+1e-4)*ring*.35;return vec3(clamp((bow+v1*.8+tr*.7)*smoothstep(.42,.78,nz+bow*.22),0.,.85),n);}`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(roughness,.8,min(1.,wF*1.6));')
-      .replace('#include <normal_fragment_maps>', 'vec3 n1=texture2D(normalMap,vNormalMapUv).xyz*2.-1.,n2=texture2D(normalMap,vWp.yx*.031-uT*.011).xyz*2.-1.;vec2 nq=(n1.xy*.6+n2.xy)*normalScale*smoothstep(120.,8.,length(vViewPosition));normal=normalize((viewMatrix*vec4(nq.x,1.,nq.y,0.)).xyz);');
+      .replace('#include <normal_fragment_maps>', 'vec3 n1=texture2D(normalMap,vNormalMapUv).xyz*2.-1.,n2=texture2D(normalMap,vWp.yx*.031-uT*.011).xyz*2.-1.;vec2 nq=(n1.xy*.6+n2.xy)*normalScale*smoothstep(120.,8.,length(vViewPosition));normal=normalize((viewMatrix*vec4(nq.x-wk.y,1.,nq.y-wk.z,0.)).xyz);');
   };
-  const m = new T.Mesh(new T.PlaneGeometry(HALF * 2, HALF * 2).rotateX(-Math.PI / 2), mat); m.position.y = WATER; m.receiveShadow = true; scene.add(m); return { mesh: m, tick: t => { uT.value = t; n.offset.set(t * .035, t * .022); } };
+  const m = new T.Mesh(new T.PlaneGeometry(HALF * 2, HALF * 2).rotateX(-Math.PI / 2), mat); m.position.y = WATER; m.receiveShadow = true; scene.add(m); return { mesh: m, car: (x, z, v, w, dx, dz) => { uCar.value.set(x, z, v, w); uDir.value.set(dx, dz); }, tick: t => { uT.value = t; n.offset.set(t * .035, t * .022); } };
 }
 
 export function buildSky(scene, renderer) {

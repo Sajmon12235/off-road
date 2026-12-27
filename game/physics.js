@@ -17,18 +17,18 @@ const spring = (s, c) => { const e = Math.max(0, c - s.DROOP - s.BUMP * .5); ret
 function spec(s) {
   const m = s.MASS / 2200, C = s.COM; s.k = m; s.REST = s.R + .017 - C.y; s.K = 44000 * m; s.CB = 4400 * m; s.CR = 7000 * m; s.ARB = 15000 * m; s.DROOP = .16; s.BUMP = .16; sag(s); s.H = C.y; s.mu = s.rk = null; s.float = 1; s.stiff = 215000;
   s.wheels = [[s.track, s.front], [-s.track, s.front], [s.track, s.rear], [-s.track, s.rear]]; s.HULL = mirror(s.hull).map(p => v3(p[0] - C.x, p[1] - C.y, p[2] - C.z));
-  const lo = Math.min(...s.hull.map(p => p[1])); s.BELLY = s.HULL.slice(); for (const x of [-.42, 0, .42]) for (let i = 0; i < 6; i++) s.BELLY.push(v3(x - C.x, lo - C.y + .02, lerp3(s.rear, s.front, i / 5) - C.z)); return s;
+  const lo = s.lo = Math.min(...s.hull.map(p => p[1])); s.BELLY = s.HULL.slice(); for (const x of [-.42, 0, .42]) for (let i = 0; i < 6; i++) s.BELLY.push(v3(x - C.x, lo - C.y + .02, lerp3(s.rear, s.front, i / 5) - C.z)); return s;
 }
 export const CARS = {
-  explorer: spec({ name: 'Land Explorer', hp: 135, info: 'Ciężki diesel, spokojny i pewny. 135 KM, do 110 km/h.', MASS: 2200, COM: v3(0, .62, -.1), R: .388, track: .782, front: 1.196, rear: -1.434, I: v3(3300, 3700, 1150), force: 6200, low: 16000, power: 63000, top: 32, lowTop: 9.5, steer: .6, tune: 1,
+  explorer: spec({ intake: 1.75, name: 'Land Explorer', hp: 135, info: 'Ciężki diesel, spokojny i pewny. 135 KM, do 110 km/h.', MASS: 2200, COM: v3(0, .62, -.1), R: .388, track: .782, front: 1.196, rear: -1.434, I: v3(3300, 3700, 1150), force: 6200, low: 16000, power: 63000, top: 32, lowTop: 9.5, steer: .6, tune: 1,
     hull: [[.75, .45, 2.0], [.75, .42, -2.05], [.85, .42, 0], [.7, 1.15, 1.6], [.68, 2.1, .3], [.68, 2.1, -1.8], [.85, 1.2, -.3], [0, .45, 2.1]], BODY: [[1.45, 1.0], [0, 1.0], [-1.5, 1.0]] }),
-  u469: spec({ name: 'U469', hp: 75, info: 'Najsłabszy, ale lekki i zwrotny. 75 KM, do 90 km/h.', MASS: 1650, COM: v3(0, .6, .08), R: .37, track: .724, front: 1.29, rear: -1.084, I: v3(2000, 2300, 800), force: 4500, low: 13800, power: 36000, top: 26.5, lowTop: 7.5, steer: .7, tune: 1.16,
+  u469: spec({ intake: 1.0, name: 'U469', hp: 75, info: 'Najsłabszy, ale lekki i zwrotny. 75 KM, do 90 km/h.', MASS: 1650, COM: v3(0, .6, .08), R: .37, track: .724, front: 1.29, rear: -1.084, I: v3(2000, 2300, 800), force: 4500, low: 13800, power: 36000, top: 26.5, lowTop: 7.5, steer: .7, tune: 1.16,
     hull: [[.7, .5, 1.85], [.7, .5, -1.7], [.78, .42, 0], [.6, 1.15, 1.5], [.62, 1.88, .3], [.68, 1.88, -1.45], [.78, 1.1, -.3], [0, .5, 1.95], [0, 1, -2.0]], BODY: [[1.15, .9], [0, .9], [-1.15, .9]] }),
-  defender: spec({ name: 'Defender', hp: 113, info: 'Powolny, ale z mocnym reduktorem. Wysoki i chwiejny. 113 KM, do 100 km/h.', MASS: 2000, COM: v3(0, .66, 0), R: .389, track: .705, front: 1.177, rear: -1.177, I: v3(2700, 2900, 1050), force: 5700, low: 18500, power: 52000, top: 29.5, lowTop: 7, steer: .63, tune: .92,
+  defender: spec({ intake: 1.08, name: 'Defender', hp: 113, info: 'Powolny, ale z mocnym reduktorem. Wysoki i chwiejny. 113 KM, do 100 km/h.', MASS: 2000, COM: v3(0, .66, 0), R: .389, track: .705, front: 1.177, rear: -1.177, I: v3(2700, 2900, 1050), force: 5700, low: 18500, power: 52000, top: 29.5, lowTop: 7, steer: .63, tune: .92,
     hull: [[.75, .5, 1.9], [.7, .5, -1.95], [.82, .45, 0], [.7, 1.1, 1.6], [.6, 1.95, .2], [.74, 2.1, -1.8], [.85, 1.15, -.3], [0, .5, 1.98], [0, 1, -2.15]], BODY: [[1.2, .92], [0, .92], [-1.25, .92]] }),
-  niva: spec({ name: 'Niva 1600', hp: 80, info: 'Mała, lekka i zwrotna, żwawa na piachu. 80 KM, do 105 km/h.', MASS: 1250, COM: v3(0, .56, .02), R: .382, track: .722, front: 1.11, rear: -1.11, I: v3(1450, 1650, 560), force: 3850, low: 10800, power: 39000, top: 32.5, lowTop: 8.5, steer: .68, tune: 1.22,
+  niva: spec({ intake: 0.9, name: 'Niva 1600', hp: 80, info: 'Mała, lekka i zwrotna, żwawa na piachu. 80 KM, do 105 km/h.', MASS: 1250, COM: v3(0, .56, .02), R: .382, track: .722, front: 1.11, rear: -1.11, I: v3(1450, 1650, 560), force: 3850, low: 10800, power: 39000, top: 32.5, lowTop: 8.5, steer: .68, tune: 1.22,
     hull: [[.7, .5, 1.7], [.7, .5, -1.8], [.8, .4, 0], [.7, 1.0, 1.4], [.55, 1.6, .2], [.6, 1.6, -1.3], [.8, 1.0, -.3], [0, .45, 1.8], [0, .6, -1.9]], BODY: [[1.05, .85], [0, .85], [-1.1, .85]] }),
-  j33p: spec({ name: 'J33P III', hp: 190, info: 'Opancerzony wojskowy diesel. Najmocniejszy i najcięższy, najlepiej podjeżdża w błocie, ale skręca niechętnie. 190 KM, do 105 km/h.', MASS: 3000, COM: v3(0, .74, 0), R: .482, track: .823, front: 1.342, rear: -1.342, I: v3(5000, 5400, 1800), force: 9200, low: 25500, power: 92000, top: 30, lowTop: 9, steer: .56, tune: .8,
+  j33p: spec({ intake: 1.35, name: 'J33P III', hp: 190, info: 'Opancerzony wojskowy diesel. Najmocniejszy i najcięższy, najlepiej podjeżdża w błocie, ale skręca niechętnie. 190 KM, do 105 km/h.', MASS: 3000, COM: v3(0, .74, 0), R: .482, track: .823, front: 1.342, rear: -1.342, I: v3(5000, 5400, 1800), force: 9200, low: 25500, power: 92000, top: 30, lowTop: 9, steer: .56, tune: .8,
     hull: [[.9, .7, 1.95], [.9, .7, -2.05], [.95, .55, 0], [.8, 1.25, 1.7], [.7, 1.95, .3], [.75, 1.85, -.8], [.85, 1.45, -1.9], [0, .6, 2.05], [0, .7, -2.15]], BODY: [[1.45, 1.05], [.4, 1.05], [-.6, 1.05], [-1.55, 1.05]] }),
 };
 
@@ -81,7 +81,7 @@ export class Car {
     this.resetMud(); this.winch = null;
     this.wheels = s.wheels.map(([x, z]) => ({ x, z: z - s.COM.z, y: s.REST, om: 0, ang: 0, ground: false, slip: 0, load: 0, surf: 0, c: v3(), n: v3(0, 1, 0), comp: 0, sink: 0, soft: 0, px: 1e9, pz: 1e9, pd: 0, cap: 0 }));
   }
-  resetMud() { this.odo = this.hi = 0; this.lo = -1; this.sunk = this.softAvg = 0; for (const w of this.wheels || []) w.sink = 0; }
+  resetMud() { this.dead = false; this.flood = this.choke = this.wade = 0; this.air = 9; this.odo = this.hi = 0; this.lo = -1; this.sunk = this.softAvg = 0; for (const w of this.wheels || []) w.sink = 0; }
   place(x, z, yaw, y0) {                             // y0: wysokość z zapisu, odróżnia jazdę po moście od jazdy pod mostem
     const { REST, H } = this.s;
     const n = this.t.normal(x, z, v3()); let h = this.t.height(x, z);
@@ -116,13 +116,25 @@ export class Car {
     const n = v3(-hx * f - hz * t * u, u, -hz * f + hx * t * u), m = 1 / Math.hypot(n.x, n.y, n.z); w.n.x = n.x * m; w.n.y = n.y * m; w.n.z = n.z * m; const V = Math.hypot(this.v.x, this.v.y, this.v.z); if (V > 7) add(F, this.v, -this.s.MASS * 2.2 * clamp((V - 7) / 6) * clamp((.97 - w.n.y) / .2));   // szybki najazd na ścianę: blacha i zawieszenie pochłaniają pęd
     w.rock = w.ground = true; w.surf = 2; w.hy = h; let hs = -1e9; for (const o of this.near) { const y = topOf(o, x, z); if (y > hs) { hs = y; w.surf = o.surf || 2; } } return q;
   }
+  // woda: wypór w sześciu punktach podłogi (nadwozie powoli nabiera wody), opór zależny od zanurzenia i kierunku, zalany wlot powietrza gasi silnik
+  water(dt, q, fwd, left, up, F, T) {
+    const s = this.s, C = s.COM, fl = this.flood; let wet = 0, sum = 0;
+    for (const z of [s.rear - .3, (s.rear + s.front) / 2, s.front + .3]) for (const x of [-.6, .6]) {
+      const r = rot(q, v3(x, s.lo - C.y, z - C.z)), d = clamp(WATER - this.p.y - r.y, 0, 1.1); if (d <= 0) continue; wet++; sum += d; const V = this.velAt(r), A = (s.front - s.rear + .9) * 1.6 / 6;
+      const f = dot(V, fwd), l = dot(V, left), vf = Math.abs(f), vl = Math.abs(l), kf = 500 * d * .27 * (.7 * vf + .4), kl = 500 * d * A * .75 * (1.1 * vl + .5);   // z przodu wąsko, bokiem szeroko
+      this.force(r, v3(-fwd.x * f * kf - left.x * l * kl, 9810 * A * Math.min(d, .9) * .34 * (1 - .75 * fl) - V.y * A * 900 * Math.min(1, d * 2), -fwd.z * f * kf - left.z * l * kl), F, T);
+    }
+    let ww = 0; for (const w of this.wheels) ww += clamp((WATER - w.c.y) / s.R + 1, 0, 2); if (ww) { const f = dot(this.v, fwd), k = ww * (12 + 13 * Math.abs(f)); add(F, fwd, -f * k); }     // same koła też rozpychają wodę
+    this.wade = sum / 6; this.flood = clamp(fl + dt * (wet ? sum / 6 * .22 : 0) - (sum < .3 ? dt * .25 : 0));
+    const a = rot(q, v3(.7, s.intake - C.y, s.front * .55 - C.z)); this.air = this.p.y + a.y - WATER; this.choke = clamp((this.choke || 0) + (this.air < 0 ? dt / 1.1 : -dt)); if (this.choke >= 1) this.dead = true;
+  }
   sub(dt, inp) {
     const { R, MASS, I, REST, K, CB, CR, DROOP, BUMP, ARB, HULL, BODY, mu: TM, rk: TR, k: KM } = this.s;
     const { q, t } = this, fwd = rot(q, v3(0, 0, 1)), up = rot(q, v3(0, 1, 0)), left = rot(q, v3(1, 0, 0)), sp = dot(this.v, fwd), as = Math.abs(sp);
     const F = v3(0, -MASS * G, 0), T = v3();
     const max = this.s.steer * (this.lockF && this.awd ? .8 : 1) / (1 + as * .055 + as * as * .003), target = inp.steer * max, rate = (Math.abs(target) < Math.abs(this.steer) ? 3.2 : 1.9) * dt;
     this.steer += clamp(target - this.steer, -rate, rate);
-    let thr = inp.gas - inp.brake, brake = 0;
+    let thr = this.dead ? 0 : inp.gas - inp.brake, brake = 0; if (this.p.y > WATER + 1.4) { this.flood = Math.max(0, this.flood - dt * .3); this.choke = this.wade = 0; this.air = 9; }
     if (sp > 1.2 && inp.brake > 0) { brake = inp.brake; thr = 0; } else if (sp < -1.2 && inp.gas > 0) { brake = inp.gas; thr = 0; }
     const idle = !inp.gas && !inp.brake; if (idle && !this.winch) brake = as < 1.6 ? .5 : .025; if (inp.hand) thr *= .3;
     this.throttle = Math.abs(thr);
@@ -253,7 +265,7 @@ export class Car {
     }
     // powietrze, woda, granica mapy
     const V = Math.hypot(this.v.x, this.v.y, this.v.z); add(F, this.v, -.75 * V);
-    const dep = clamp((WATER - (this.p.y - .35)) / 1.2); this.depth = dep; if (dep > 0) { add(F, this.v, -dep * (900 + 260 * V)); F.y += dep * MASS * 5; add(T, this.w, -dep * 2500); }
+    this.depth = clamp((WATER - (this.p.y - .35)) / 1.2); if (this.p.y < WATER + 1.4) this.water(dt, q, fwd, left, up, F, T);
     const B = HALF - 14; for (const a of ['x', 'z']) if (Math.abs(this.p[a]) > B) F[a] -= (this.p[a] - Math.sign(this.p[a]) * B) * 30000 + this.v[a] * 6000;
     // całkowanie
     add(this.v, F, dt / MASS); const tl = irot(q, T), wl = irot(q, this.w);
@@ -264,6 +276,6 @@ export class Car {
     this.q = { x: Q.x * l, y: Q.y * l, z: Q.z * l, w: Q.w * l };
     // skrzynia tylko do dźwięku i zegarów
     const G5 = this.low ? [0, 3.2, 6.2, 9, 14] : [0, 7, 13, 20, 28, 60]; let g = 1; while (g < G5.length - 1 && ws > G5[g]) g++;
-    this.gear = sp < -.5 ? -1 : g; const rp = 850 + clamp((ws - (g > 1 ? G5[g - 1] * .45 : 0)) / (Math.min(G5[g], 40) - (g > 1 ? G5[g - 1] * .45 : 0))) * 3300 + this.throttle * 450; this.rpm += (rp - this.rpm) * Math.min(1, dt * 9);
+    this.gear = sp < -.5 ? -1 : g; const rp = this.dead ? 0 : 850 + clamp((ws - (g > 1 ? G5[g - 1] * .45 : 0)) / (Math.min(G5[g], 40) - (g > 1 ? G5[g - 1] * .45 : 0))) * 3300 + this.throttle * 450; this.rpm += (rp - this.rpm) * Math.min(1, dt * 9);
   }
 }

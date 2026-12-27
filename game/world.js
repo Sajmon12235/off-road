@@ -254,7 +254,7 @@ export function buildGrass(t, scene, count) {   // kępki tylko wokół auta, pr
     u.value = time; let ch = false;
     for (let i = 0; i < im.count; i++) {
       const o = O[i], x = o.x + W * Math.round((p.x - o.x) / W), z = o.z + W * Math.round((p.z - o.z) / W); if (x === o.cx && z === o.cz) continue; o.cx = x; o.cz = z; ch = true;
-      const k = t.idx(x, z) * 4, Y = t.y, w = t.w[k] / 255 * (1 - t.x[k] / 255) * (1 - Math.min(1, (Y[k] + Y[k + 1] + Y[k + 2] * .7 + Y[k + 3] * .55) / 255)), sn = t.x[k + 1] / 255; let s = w > .3 && t.rd[k / 4] > 3.4 ? o.s * w * (1 - sn * .5) : 0; const h = t.height(x, z); if (h < .15) s = 0;
+      const k = t.idx(x, z) * 4, sy = t.y, w = t.w[k] / 255 * (1 - t.x[k] / 255) * (1 - Math.min(1, (sy[k] + sy[k + 1] + sy[k + 2] * .7 + sy[k + 3] * .55) / 255)), sn = t.x[k + 1] / 255; let s = w > .3 && t.rd[k / 4] > 3.4 ? o.s * w * (1 - sn * .5) : 0; const h = t.height(x, z); if (h < .15) s = 0;
       M.compose(P.set(x, h, z), Q.setFromAxisAngle(Y, o.a), S.set(s, s * (.8 + .5 * noise(x * .07, z * .07)), s)); im.setMatrixAt(i, M); const d = .8 + .35 * noise(x * .05 + 9, z * .05); im.setColorAt(i, col.setRGB(d * 1.05, d, d * .8));
     }
     if (ch) { im.instanceMatrix.needsUpdate = true; im.instanceColor.needsUpdate = true; }

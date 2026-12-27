@@ -322,7 +322,7 @@ async function init(saved) {
     if (car.depth > .85) { st.wet = (st.wet || 0) + dt; if (st.wet > 1.6) { st.wet = 0; say('Silnik zalany'); recover(); } } else st.wet = 0;
   }
   // zdjęcie: auto stoi w kółku, kamera sama odwraca się w stronę widoku, błysk i gotowe
-  function photo(g, d, dt) { if (d > 5.5 || Math.abs(car.speed) > 1.2) { st.pose = null; return false; } if (!st.pose || st.pose.g.i !== g.i) st.pose = { t: 0, g }; st.pose.t += dt; if (st.pose.t < 1.2) return false; const pic = shot(), f = $('flash'); st.pose.hold = 1.1; f.style.backgroundImage = `url(${pic})`; f.classList.remove('on'); void f.offsetWidth; f.classList.add('on'); snd.thump(.6); return true; }
+  function photo(g, d, dt) { if (d > 5.5 || Math.abs(car.speed) > 1.2) { if (!st.pose?.hold) st.pose = null; return false; } if (!st.pose || st.pose.g.x !== g.x) st.pose = { t: 0, g }; st.pose.t += dt; if (st.pose.t < 1.2) return false; const pic = shot(), f = $('flash'); st.pose.hold = 1.1; f.style.backgroundImage = `url(${pic})`; f.classList.remove('on'); void f.offsetWidth; f.classList.add('on'); snd.thump(.6); return true; }
   const hint = b => { const e = $(b); if (!e) return; e.classList.add('hint'); setTimeout(() => e.classList.remove('hint'), 4500); };
   function spray(dt) {
     const sp = Math.abs(car.speed), n = QUAL[opt.gfx].dust;

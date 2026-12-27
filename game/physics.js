@@ -259,8 +259,13 @@ export class Car {
       this.obst(x, z, o => {
         if (o.rock) return;
         const ex = x - o.x, ez = z - o.z, d = Math.hypot(ex, ez), pen = br + o.r - d; if (pen <= 0 || this.p.y - .6 > o.top) return;
-        const n = v3(ex / (d || 1), 0, ez / (d || 1)), vel = this.velAt(r), vn = dot(vel, n), N = Math.max(0, Math.min(pen, .5) * 160000 * KM - vn * 9000 * KM); if (vn < -1) this.hit = Math.max(this.hit, -vn);
-        this.force(r, v3(n.x * N, 0, n.z * N), F, T);
+        const n = v3(ex / (d || 1), 0, ez / (d || 1)), vel = this.velAt(r), vn = dot(vel, n), vt = vel.x * n.z - vel.z * n.x;
+        if (o.thin) {                                    // cienkie drzewko: ugina się i pęka, gdy nacisk przekroczy wytrzymałość
+          const N = clamp(pen * 90000 * KM - vn * 5000, 0, 13000); this.force(r, v3(n.x * N, 0, n.z * N), F, T); if (N >= 13000 || pen > .16) { const V = Math.hypot(this.v.x, this.v.z), k = Math.max(0, 1 - 620 / MASS / Math.max(V, .5)); this.v.x *= k; this.v.z *= k; this.hit = Math.max(this.hit, Math.min(V * .16, 1.4)); this.fell?.(o, V); } return;
+        }
+        // gruby pień: blacha zgniata się coraz twardziej i prawie nie oddaje energii, tarcie obraca auto przy uderzeniu bokiem
+        const N = clamp(Math.min(pen, .5) * 150000 * KM * (vn > 0 ? .35 : 1 + pen * 5) - vn * 12000 * KM, 0, 460000 * KM), Ft = -clamp(vt * 4000 * KM, -.35 * N, .35 * N); if (vn < -1) { this.hit = Math.max(this.hit, -vn); this.bump?.(o, -vn); }
+        this.force(v3(r.x, r.y - .12, r.z), v3(n.x * N + n.z * Ft, 0, n.z * N - n.x * Ft), F, T);
       });
     }
     // powietrze, woda, granica mapy

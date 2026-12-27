@@ -2,6 +2,7 @@
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Rocks, KINDS, RAMPS, top as topOf } from './rocks.js';
+import { buildTrees } from './trees.js';
 import { buildRocks } from './rockmesh.js';
 import { CELL, N, STEP, HALF, V, WATER, SURF, clamp, smooth, lerp, rng, noise, fbm } from './terrain.js';
 
@@ -77,9 +78,9 @@ ${patch ? `vec2 ed=abs(vP.xz-uPc);float fd=smoothstep(uPr,uPr-1.4,max(ed.x,ed.y)
 vec3 soil=mix(mix(mix(mix(vec3(.19,.128,.072),vec3(.34,.16,.085),y4.x),vec3(.30,.28,.25),y4.y),mix(vec3(.12,.078,.043),vec3(.06,.044,.024),vX.a),w.w),c*mix(.8,.9,gS),raw);float turned=smoothstep(.1,.5,q.y)*(.75+.4*d1.a)*(1.-gR*.55)*(1.-w.z*.7);c=mix(c,soil*(.55+.8*d1.a),clamp(turned,0.,1.));
 float hole=clamp(q.x/.36,0.,1.);c*=1.-.62*smoothstep(0.,1.,hole)*(1.-raw*.4);c*=1.+clamp(-q.x*4.,0.,.4)*(1.-.7*w.w);gWet=max(gWet*(1.-turned*.4),w.w*smoothstep(.35,.85,hole+(1.-d1.a)*.25));` : ''}
 diffuseColor.rgb=c;`)
-      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(mix(.97,.6,gS),.16,gWet);')
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(mix(.97,.6,gS),.16,smoothstep(.35,1.,gWet));')
       .replace('#include <normal_fragment_maps>', `
-{float e=1./256.;float dist=length(vViewPosition);float k=2.1*smoothstep(130.,12.,dist)*(1.-gWet*.8);
+{float e=1./256.;float dist=length(vViewPosition);float k=2.1*smoothstep(130.,12.,dist)*(1.-smoothstep(0.,.45,gWet)*.93);
 if(k>.01){float h0=hgt(gUv);vec2 g=vec2(hgt(gUv+vec2(e,0.))-h0,hgt(gUv+vec2(0.,e))-h0)*k;
 vec3 a=abs(vN3);vec3 o=a.y>.62?vec3(g.x,0.,g.y):(a.x>a.z?vec3(0.,g.y,g.x):vec3(g.x,g.y,0.));
 normal=normalize(normal-(viewMatrix*vec4(o,0.)).xyz);}
@@ -130,31 +131,6 @@ export function buildTerrain(t, det) {
 // ---------- roślinność ----------
 const tint = (g, fn) => { g = g.index ? g.toNonIndexed() : g; g.deleteAttribute('uv'); const p = g.attributes.position, c = new Float32Array(p.count * 3), k = C(); for (let i = 0; i < p.count; i++) { fn(k, p.getX(i), p.getY(i), p.getZ(i), i); c.set([k.r, k.g, k.b], i * 3); } g.setAttribute('color', new T.BufferAttribute(c, 3)); return g; };
 const warp = (g, a, f, s) => { const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), n = 1 + a * noise(x * f + s, y * f + z * f * 1.7 + s); p.setXYZ(i, x * n, y * n, z * n); } g.computeVertexNormals(); return g; };
-function fir(seed) {
-  const r = rng(seed), parts = [tint(new T.CylinderGeometry(.09, .24, 3, 6).translate(0, 1.5, 0), k => k.setRGB(.09, .06, .04))], L = 13;
-  for (let l = 0; l < L; l++) {
-    const f = l / (L - 1), y = 1.3 + f * 7, R = lerp(2.35, .3, Math.pow(f, .85)), S = 22, pos = [], a0 = r() * 7, H = lerp(1.35, 1.2, f);
-    const pt = i => { const a = a0 + i / S * 6.2832, q = R * (i & 1 ? .5 : 1) * (.85 + .3 * noise(i * 3.1 + l * 9, seed)); return [Math.cos(a) * q, y - (i & 1 ? .05 : .42) * R * .55, Math.sin(a) * q]; };
-    const P = []; for (let i = 0; i < S; i++) P.push(pt(i)); for (let i = 0; i < S; i++) { const a = P[i], b = P[(i + 1) % S]; pos.push(0, y + H, 0, ...b, ...a); }
-    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.computeVertexNormals();
-    parts.push(tint(g, (k, x, Y, z) => { const e = clamp(Math.hypot(x, z) / R); k.setRGB(lerp(.018, .07, e), lerp(.035, .115, e), lerp(.016, .036, e)); }));
-  }
-  return mergeGeometries(parts);
-}
-function leafy(seed) {
-  const r = rng(seed), parts = [tint(new T.CylinderGeometry(.1, .2, 3.4, 6).translate(0, 1.7, 0), k => k.setRGB(.2, .17, .13))];
-  const pos = [], nor = [], col = [], v = new T.Vector3(), o = new T.Vector3(), e1 = new T.Vector3(), e2 = new T.Vector3();
-  for (let i = 0; i < 9; i++) {                 // korona z osobnych liści na kilku kulach
-    const s = .85 + r() * .7, a = r() * 6.28, d = i ? .7 + r() * .95 : 0; o.set(Math.cos(a) * d, 3.1 + r() * 2.7, Math.sin(a) * d);
-    for (let n = 0; n < 165; n++) {
-      v.set(r() - .5, r() - .42, r() - .5).normalize(); const q = s * (.62 + r() * .45), L = .17 + r() * .17; e1.set(r() - .5, r() - .5, r() - .5).cross(v).normalize().addScaledVector(v, r() - .5); e2.set(r() - .5, r() - .5, r() - .5).cross(e1).normalize();
-      const x = o.x + v.x * q, y = o.y + v.y * q * .85, z = o.z + v.z * q, k = (.4 + .75 * clamp((y - 2.2) / 4.4)) * (.7 + r() * .6) * (q / s);
-      for (const [f, g] of [[-1, -.45], [1, -.3], [.1, .85]]) { pos.push(x + e1.x * L * f + e2.x * L * g, y + e1.y * L * f + e2.y * L * g, z + e1.z * L * f + e2.z * L * g); nor.push(v.x, v.y * .8 + .45, v.z); col.push(.125 * k, .17 * k, .036 * k); }
-    }
-  }
-  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(nor, 3)); g.setAttribute('color', new T.Float32BufferAttribute(col, 3)); parts.push(g);
-  return mergeGeometries(parts);
-}
 function cactus() {
   const col = (k, x, y, z) => { const a = Math.sin(Math.atan2(z, x) * 9) * .5 + .5; k.setRGB(lerp(.05, .13, a), lerp(.09, .18, a), lerp(.045, .085, a)); }, cap = (r, l, x, y) => tint(new T.CapsuleGeometry(r, l, 4, 14).translate(0, y, 0), col).translate(x, 0, 0);
   const arm = (x, y, l) => [tint(new T.CapsuleGeometry(.15, Math.abs(x) - .1, 3, 9).rotateZ(Math.PI / 2).translate(x / 2, y, 0), k => k.setRGB(.08, .13, .06)), cap(.15, l, x, y + l / 2)];
@@ -171,11 +147,11 @@ const airy = s => { s.uniforms.uSee = see; s.fragmentShader = s.fragmentShader.r
 {float cz=-uSee.z,z=vViewPosition.z;if(cz>4.&&z<cz-1.5){float r=length(-vViewPosition.xy/z-uSee.xy/cz)*cz;ivec2 q=ivec2(gl_FragCoord.xy)&3;float b=float((q.x*7+q.y*5+q.x*q.y*3)&15)/16.;if(smoothstep(6.5,3.,r)*.93>b)discard;}}`); };
 // liście i źdźbła: jedna normalna dla obu stron, żeby tył nie czerniał
 const flat = (m, extra) => { m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal=normalize(vNormal);nonPerturbedNormal=normal;'); extra?.(s); }; return m; };
-export function buildPlants(t, scene, sites, rockTex) {
+export function buildPlants(t, scene, sites, rockTex, renderer) {
   const spots = Object.values(sites);
   const view = 900;
   const r = rng(2024), L = { fir1: [], fir2: [], leaf1: [], leaf2: [], cact: [], bush: [], reed: [] }, grid = new Map(), key = (i, j) => i * 4096 + j;
-  const solid = (x, z, rad, top, rock) => { const k = key(Math.floor((x + HALF) / 8), Math.floor((z + HALF) / 8)); (grid.get(k) || grid.set(k, []).get(k)).push({ x, z, r: rad, top, rock }); };
+  const solid = (x, z, rad, top, rock) => { const k = key(Math.floor((x + HALF) / 8), Math.floor((z + HALF) / 8)); (grid.get(k) || grid.set(k, []).get(k)).push(last = { x, z, r: rad, top, rock }); }; let last = null;
   const add = (n, x, y, z, s, sy, col) => L[n].push({ x, y, z, s, sy, a: r() * 6.283, col });
   // skały: osobny los, żeby układ reszty świata został taki jak był
   const R = new Rocks(), rr = rng(77), boulder = (x, y, z, s, biome) => { r(); const a = r() * 6.283, big = s > 1.1, k = big ? RAMPS[Math.pow(rr(), 1.5) * RAMPS.length | 0] : rr() * KINDS | 0; const N = t.normal(x, z, {}), sl = Math.hypot(N.x, N.z) / N.y; Object.assign(R.add(x, y - s * (.06 + Math.min(sl, 1.2) * .22), z, s * (.95 + rr() * .2), s * (.85 + rr() * .3), a, k), { biome }); };
@@ -185,7 +161,7 @@ export function buildPlants(t, scene, sites, rockTex) {
     const gr = w[q] / 255, sa = w[q + 1] / 255, ro = w[q + 2] / 255, mu = w[q + 3] / 255, sn = t.x[q] / 255, f = fbm(x * .011 + 5, z * .011, 3), b = t.biome(x, z), u = r();
     if (gr > .5 && y < 48) {
       const cold = smooth(10, 19, y) + b.mount, dens = smooth(-.02, .3, f + b.mount * .16) * .62 + .02;
-      if (u < dens) { const s = .75 + r() * .65; if (r() < .25 + cold) add(r() < .5 ? 'fir1' : 'fir2', x, y - .15, z, s, s * (.9 + r() * .35), .75 + r() * .5); else add(r() < .5 ? 'leaf1' : 'leaf2', x, y - .1, z, s, s * (.85 + r() * .3), .8 + r() * .5); solid(x, z, .3 * s, y + 6); continue; }
+      if (u < dens) { const s = .75 + r() * .65; if (r() < .25 + cold) add(r() < .5 ? 'fir1' : 'fir2', x, y - .15, z, s, s * (.9 + r() * .35), .75 + r() * .5); else add(r() < .5 ? 'leaf1' : 'leaf2', x, y - .1, z, s, s * (.85 + r() * .3), .8 + r() * .5); solid(x, z, .3 * s, y + 6); { const o = (L.fir1.at(-1)?.x === x ? L.fir1 : L.fir2.at(-1)?.x === x ? L.fir2 : L.leaf1.at(-1)?.x === x ? L.leaf1 : L.leaf2).at(-1); o.hit = last; last.tree = o; } continue; }
       if (u > .955 - t.y[q + 1] / 255 * .12) { const s = .25 + r() * .9; boulder(x, y, z, s, 0); if (s > .5) solid(x, z, s * .85, y + s * .6, true); }
       else if (u > .86) add('bush', x, y, z, .7 + r() * .6, .8, .55);
     } else if (sa > .5) {
@@ -199,9 +175,10 @@ export function buildPlants(t, scene, sites, rockTex) {
     for (let i = 0; i < 9; i++) { const q = .6 + r() * .9, x = 6.5 + r() * 4, z = (r() - .5) * 8, a = r() * 6.28, X = s.x + x * ca + z * sa, Z = s.z - x * sa + z * ca, y = t.height(X, Z); Object.assign(R.add(X, y - q * .05, Z, q * 1.1, q * 1.15, a, rr() * KINDS | 0), { biome: 2 }); solid(X, Z, q * .75, y + q * .7, true); }
   }
   const mat = new T.MeshStandardMaterial({ vertexColors: true, roughness: .95, side: T.DoubleSide }), lmat = flat(new T.MeshStandardMaterial({ vertexColors: true, roughness: .95, side: T.DoubleSide }), airy); mat.onBeforeCompile = airy;
-  const geo = { fir1: fir(3), fir2: fir(8), leaf1: leafy(2), leaf2: leafy(6), cact: cactus(), bush: tuft(34, .75, .02, .12, .55, [.09, .07, .035], [.3, .23, .11], 4), reed: tuft(22, 1.7, .035, .5, .25, [.06, .07, .025], [.3, .27, .12], 9) };
+  const geo = { cact: cactus(), bush: tuft(34, .75, .02, .12, .55, [.09, .07, .035], [.3, .23, .11], 4), reed: tuft(22, 1.7, .035, .5, .25, [.06, .07, .025], [.3, .27, .12], 9) };
   const far = { fir1: view, fir2: view, leaf1: view, leaf2: view, cact: 420, bush: 150, reed: 200 }, sec = [], M = new T.Matrix4(), Q = new T.Quaternion(), E = new T.Euler(), Pp = new T.Vector3(), Sc = new T.Vector3(), SZ = 154;
   for (const n in L) {
+    if (/fir|leaf/.test(n)) continue;                       // drzewa buduje trees.js, w finish()
     const bins = new Map(); for (const o of L[n]) { const k = key(Math.floor((o.x + HALF) / SZ), Math.floor((o.z + HALF) / SZ)); (bins.get(k) || bins.set(k, []).get(k)).push(o); }
     for (const l of bins.values()) {
       const m = new T.InstancedMesh(geo[n], /leaf|bush|reed/.test(n) ? lmat : mat, l.length), col = C();
@@ -209,7 +186,7 @@ export function buildPlants(t, scene, sites, rockTex) {
       l.forEach((o, i) => { o.m = m; o.i = i; }); m.computeBoundingSphere(); m.castShadow = n !== 'bush' && n !== 'reed'; m.receiveShadow = true; m.userData.far = far[n]; scene.add(m); sec.push(m);
     }
   }
-  let rocks;
+  let rocks; const bushes = new Map(), flat1 = new Set(); for (const o of L.bush) for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) { const k = key(Math.floor((o.x + HALF) / 8) + i, Math.floor((o.z + HALF) / 8) + j); (bushes.get(k) || bushes.set(k, []).get(k)).push(o); }
   // skupiska skał do wspinaczki: na płaskim, blisko dróg; na samym końcu, żeby nie przesuwać niczego innego
   function outcrops() {
     const q = rng(4242), done = []; let n = 0; const free = (x, z, m) => { let ok = Math.abs(x) < HALF - 60 && Math.abs(z) < HALF - 60 && t.rd[t.idx(x, z)] > m + 4.5 && t.height(x, z) > .5; if (ok) for (let i = -1; i < 2 && ok; i++) for (let j = -1; j < 2 && ok; j++) { const l = grid.get(key(Math.floor((x + HALF) / 8) + i, Math.floor((z + HALF) / 8) + j)); if (l && l.some(o => Math.hypot(o.x - x, o.z - z) < o.r + m)) ok = false; } return ok; };
@@ -224,9 +201,14 @@ export function buildPlants(t, scene, sites, rockTex) {
   return {
     // grow: dokładane miejsca. Zwraca gone(x, z), a rośliny i głazy stamtąd znikają; reszta dostaje nową wysokość gruntu
     finish(grow) { this.crags = outcrops(); const g = grow?.(), dead = new Set(); if (g) {
-      for (const n in L) for (const o of L[n]) if (g.gone(o.x, o.z)) { M.makeScale(0, 0, 0); o.m.setMatrixAt(o.i, M); dead.add(o.x + ' ' + o.z); } else { const d = g.dh(o.x, o.z); if (d) { o.m.getMatrixAt(o.i, M); M.elements[13] += d; o.m.setMatrixAt(o.i, M); } }
-      for (const o of R.list) o.y += g.dh(o.x, o.z); for (const o of R.list) if (g.gone(o.x, o.z)) dead.add(o.x + ' ' + o.z); R.drop(o => !dead.has(o.x + ' ' + o.z)); for (const [k, l] of grid) grid.set(k, l.filter(o => !dead.has(o.x + ' ' + o.z))); g.add();
+      for (const n in L) for (const o of L[n]) if (/fir|leaf/.test(n)) { if (g.gone(o.x, o.z)) { o.gone = true; dead.add(o.x + ' ' + o.z); } else { const d = g.dh(o.x, o.z); o.y += d; if (o.hit) o.hit.top += d; } } else if (g.gone(o.x, o.z)) { M.makeScale(0, 0, 0); o.m.setMatrixAt(o.i, M); o.gone = true; dead.add(o.x + ' ' + o.z); } else { const d = g.dh(o.x, o.z); if (d) { o.y += d; o.m.getMatrixAt(o.i, M); M.elements[13] += d; o.m.setMatrixAt(o.i, M); } }
+      for (const o of R.list) o.y += g.dh(o.x, o.z); for (const o of R.list) if (g.stone(o)) dead.add(o.x + ' ' + o.z); R.drop(o => !dead.has(o.x + ' ' + o.z)); for (const [k, l] of grid) grid.set(k, l.filter(o => !dead.has(o.x + ' ' + o.z))); g.add();
     }
+    // gatunek zależy od miejsca: sosny na suchym i piasku, świerki w górach, brzozy na łąkach i przy wodzie, suche drzewa na bagnach
+    const all = []; for (const n of ['fir1', 'fir2', 'leaf1', 'leaf2']) for (const o of L[n]) { if (o.gone) continue; const k = t.idx(o.x, o.z) * 4, h = Math.abs(Math.sin(o.x * 12.9898 + o.z * 78.233) * 43758.5453) % 1, f = noise(o.x * .02 + 40, o.z * .02), b = t.biome(o.x, o.z), dry = (t.y[k] * .4 + t.y[k + 2] + t.w[k + 1]) / 255;
+      if (h < (b.marsh > .4 ? .3 : .025)) o.kind = 4; else if (n[0] === 'f') o.kind = f * .8 + dry * .7 + (h - .5) * .5 - b.mount * .55 > .12 ? 1 : h > .5 ? 0 : 5; else o.kind = f + (h - .5) * .7 + (o.y < 5 ? .25 : 0) > 0 ? (h > .5 ? 2 : 6) : h > .5 ? 3 : 7;
+      if (o.s < .97) { o.thin = o.hit.thin = true; o.hit.r = .09; o.sy *= .62; o.s *= .52; } else o.hit.r = (o.kind === 3 || o.kind === 7 ? .36 : o.kind === 2 || o.kind === 6 ? .17 : .22) * o.s; all.push(o); }
+    this.trees = buildTrees(renderer, scene, all, airy); sec.push(...this.trees.sec);
     const nn = {}, V3 = (a, b, q) => a.map((v, i) => lerp(v, b[i], q));
     rocks = buildRocks(R, rockTex, scene, SZ, HALF, o => {
       const k = t.idx(o.x, o.z) * 4, sn = t.x[k] / 255, sa = t.w[k + 1] / 255, n = t.normal(o.x, o.z, nn), d = .88 + rr() * .24, w = rr();
@@ -235,11 +217,14 @@ export function buildPlants(t, scene, sites, rockTex) {
       return { tint, top, ground: [t.height(o.x, o.z), -n.x / n.y, -n.z / n.y, 0] };
     }); sec.push(...rocks.sec);
     },
+    // krzaki pod kołami kładą się i wstają dopiero daleko
+    press(car, on) { const p = car.p, cell = bushes.get(key(Math.floor((p.x + HALF) / 8), Math.floor((p.z + HALF) / 8))); if (cell) for (const o of cell) if (!o.flat && !o.gone && Math.hypot(o.x - p.x, o.z - p.z) < 1.9 && Math.abs(o.y - p.y) < 2) { o.flat = 1; flat1.add(o); const a = Math.atan2(car.v.x, car.v.z); o.m.getMatrixAt(o.i, M); o.M0 = M.clone(); Q.setFromAxisAngle(Pp.set(Math.cos(a), 0, -Math.sin(a)), 1.25); M.compose(Sc.set(o.x, o.y + .05, o.z), Q, Pp.set(o.s, o.sy * .9, o.s)); o.m.setMatrixAt(o.i, M); o.m.instanceMatrix.needsUpdate = true; on(o); }
+      for (const o of flat1) if (Math.hypot(o.x - p.x, o.z - p.z) > 170) { o.flat = 0; o.m.setMatrixAt(o.i, o.M0); o.m.instanceMatrix.needsUpdate = true; flat1.delete(o); } },
     rocks: R, top(x, z, y = 1e9) { let h = t.height(x, z); for (const o of R.around(x, z, 0, this.tmp ||= [])) if (!o.thin || y > o.y - .5) h = Math.max(h, topOf(o, x, z)); return h; },
     solid, boulder(x, y, z, s, sy, a, kind) { const b = t.biome(x, z); Object.assign(R.add(x, y, z, s, sy, a, kind), { biome: b.desert > .5 ? 1 : 2 }); if (s > .5) solid(x, z, s * .85, y + s * .6, true); },
     free(x, z, m) { for (const l of [R.around(x, z, m)]) if (l.length) return false; let ok = true; this.obst(x, z, o => { if (Math.hypot(o.x - x, o.z - z) < o.r + m) ok = false; }); return ok; }, add: m => sec.push(m),
-    range(v) { for (const m of sec) { const u = m.userData; u.far0 ??= u.far; u.far = Math.min(u.far0 === 900 ? v : u.far0 * Math.min(1, v / 560), u.far0); } },
-    cull(p) { rocks.tick(p); for (const m of sec) { const s = m.userData.ball || m.boundingSphere; const d = Math.hypot(s.center.x - p.x, s.center.z - p.z) - s.radius; m.visible = d < m.userData.far; } },
+    range(v) { this.trees.range(v > 800 ? 62 : v > 500 ? 46 : 30); for (const m of sec) { const u = m.userData; u.far0 ??= u.far; u.far = Math.min(u.far0 === 900 ? v : u.far0 * Math.min(1, v / 560), u.far0); } },
+    cull(p) { rocks.tick(p); this.trees.tick(p); for (const m of sec) { const s = m.userData.ball || m.boundingSphere; const d = Math.hypot(s.center.x - p.x, s.center.z - p.z) - s.radius; m.visible = d < m.userData.far; } },
     obst(x, z, fn) { const i = Math.floor((x + HALF) / 8), j = Math.floor((z + HALF) / 8); for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) { const l = grid.get(key(i + a, j + b)); if (l) for (const o of l) fn(o); } },
     clear(x, z, m = 3) { let ok = true; this.obst(x, z, o => { if (!o.rock && Math.hypot(o.x - x, o.z - z) < o.r + m) ok = false; }); return ok; },
   };

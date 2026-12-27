@@ -1,11 +1,13 @@
 {
- "build": 24,
- "version": "3.4",
+ "build": 25,
+ "version": "4.0",
  "minShell": 1,
  "notes": [
-  "Na skały da się teraz wjechać: koła toczą się po ich kształcie",
-  "Nowe skały: pęknięcia, bitmapy, mech, śnieg i cienie",
-  "26 skupisk głazów do wspinaczki przy drogach"
+  "Nowe miejsca: tor przeszkód, wąwóz z mostem, bród, ruiny",
+  "13 nowych misji, holowanie przyczep i popsutego auta",
+  "Lepsza praca opon, jazda w wodzie, drzewa łamią się lub zatrzymują auto",
+  "Nowe drzewa, chmury, świt, trawa i cząsteczki",
+  "Przyciski działają także przy trzymanym gazie"
  ],
  "files": [
   {
@@ -165,18 +167,18 @@
   },
   {
    "path": "effects.js",
-   "size": 4549,
-   "sha256": "6833795eb392424ad09cd9bbafa93deb04309a8599881f4d6a5c496f2ae02918"
+   "size": 6569,
+   "sha256": "4b2e0a8b976264b29d36da3972fc14a2b13e58206ecfe6c66a09b625eda5d40a"
   },
   {
    "path": "garage.js",
-   "size": 7659,
-   "sha256": "d69a11082b80d367b4508af2c58140d26e27774aa7dd2d5acda27696f574fb14"
+   "size": 7790,
+   "sha256": "53558b8e864208c494ea6e586232d48449f2b4f8fad32cd6b26383568e5f728e"
   },
   {
    "path": "index.html",
-   "size": 16408,
-   "sha256": "8d9bb7d9d9519d321cc1dace576925d3a4717734764441ce3de90e3c4ad61439"
+   "size": 17370,
+   "sha256": "824f75d60b5ec68b1513bb0f4e4c5c81ae228ccd05018a9d18a4e1650dc2ecf1"
   },
   {
    "path": "j33p.json",
@@ -200,18 +202,18 @@
   },
   {
    "path": "lobby.js",
-   "size": 17627,
-   "sha256": "dfa62d2beda504dea5d8cc73337f10c2a20c1265da2efb4315aa022f534b97f8"
+   "size": 17893,
+   "sha256": "aa317eeea9c9ad37102513cab7ff9360c67c0d65a078e751b4e4d5ebc69bc402"
   },
   {
    "path": "main.js",
-   "size": 53869,
-   "sha256": "ddecf31897d17a28b08a531323cb87225371f66b29c9bd1f1380e82b238df630"
+   "size": 69597,
+   "sha256": "a12fc5c8baba204156e9040390aeef5f6da73da7c3e57a606f08119b5b801ce5"
   },
   {
    "path": "missions.js",
-   "size": 25434,
-   "sha256": "3985222fcf0807c6c3fff1bc39bd0cb3bce3b8cb2faf9a37d2b0684af782b26a"
+   "size": 30125,
+   "sha256": "29ceb16c78e69cc7fc228bc39d0e982ab4ed5f625887a8621d8afb413c5bf3db"
   },
   {
    "path": "mosty.json",
@@ -365,8 +367,18 @@
   },
   {
    "path": "physics.js",
-   "size": 26500,
-   "sha256": "d2e239d90d1c800fa43be39c406f722a01407a79eaa69f5e8fa83f022de9e01a"
+   "size": 32339,
+   "sha256": "54aa3bc14454d7a228fd7c3ae7a87f32e68d4e8c786c8f3ea1da98f06de10fff"
+  },
+  {
+   "path": "places.js",
+   "size": 14779,
+   "sha256": "84aeb212094225b3ada9871e8ee90cfa9c6d5534b282e71cf508a0d5f7649b8c"
+  },
+  {
+   "path": "placesmesh.js",
+   "size": 23531,
+   "sha256": "cb9b0e9782c27bd5e85f3a9edc7f98265a14c75dfafa7ea7bb0bffc3924ef39e"
   },
   {
    "path": "props.js",
@@ -375,8 +387,8 @@
   },
   {
    "path": "roads.js",
-   "size": 7043,
-   "sha256": "6874b8730304cfd6861b3346c50dbd75802beaa3f1d92087e27db4f43c8795bb"
+   "size": 8627,
+   "sha256": "d7b457b0568072931aee4d38710f35e2dc3ec2b033feacb658a724e9b76a8f73"
   },
   {
    "path": "rockmesh.js",
@@ -385,8 +397,8 @@
   },
   {
    "path": "rocks.js",
-   "size": 8314,
-   "sha256": "310083442ecfca9990d4fb24c1f28a521c8c9ba6e57a6f8d2eb036c479f1547f"
+   "size": 8776,
+   "sha256": "8a7934526f6ea51fbffdc97f6951489d74944b001f527470838bcaee2c5aa12c"
   },
   {
    "path": "skala.webp",
@@ -405,8 +417,23 @@
   },
   {
    "path": "terrain.js",
-   "size": 23252,
-   "sha256": "85d3252e9d3a9647de736357232bb985bb374bee68fb1751980466efc9bc833f"
+   "size": 23579,
+   "sha256": "8eced147bce7583d39c17cd14e829ca001fd9f02e8db2193a6419721c6fda43f"
+  },
+  {
+   "path": "trailer.js",
+   "size": 6214,
+   "sha256": "3103d08bc0a6221f558d58972756b013cc27a18af1cdb1396aadcf5633b509c8"
+  },
+  {
+   "path": "trailermesh.js",
+   "size": 6386,
+   "sha256": "4446af06faa4ca3bdb3ab685c29ee91e845a9d2085025f09c687a0c96a5b94ae"
+  },
+  {
+   "path": "trees.js",
+   "size": 23402,
+   "sha256": "7c07c99714051cb4ce330b99ba1a690966dbca2d8eb70497adf551d68afce347"
   },
   {
    "path": "u469.json",
@@ -510,8 +537,8 @@
   },
   {
    "path": "world.js",
-   "size": 34210,
-   "sha256": "a450a3d54016478b04ee67d7b068b6a47fb5cee1b7f275a0aca9d2abf0ec44dd"
+   "size": 41958,
+   "sha256": "55cec6141666081f2980ca19bf235cda4f9a18aa7af6b047696d15a4a2977eba"
   }
  ]
 }

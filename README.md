@@ -1,6 +1,6 @@
 # Bezdroża 4x4
 
-Trójwymiarowa gra terenowa w otwartym świecie: 24 miejsca, 34 misje, 14 rodzajów podłoża, asfaltowa droga ze zjazdami, wydmy, góry, las i bagna, w których auto naprawdę grzęźnie. Działa w przeglądarce i jako aplikacja na Androida 7.0 lub nowszego.
+Trójwymiarowa gra terenowa w otwartym świecie: 24 miejsca, 37 misji, 14 rodzajów podłoża, asfaltowa droga ze zjazdami, wydmy, góry, las i bagna, w których auto naprawdę grzęźnie. Działa w przeglądarce i jako aplikacja na Androida 7.0 lub nowszego.
 
 **Aplikacja:** [android/bezdroza.apk](https://github.com/Sajmon12235/off-road/raw/main/android/bezdroza.apk)
 

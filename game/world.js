@@ -92,7 +92,7 @@ vec3 soil=mix(mix(mix(mix(vec3(.19,.128,.072),vec3(.34,.16,.085),y4.x),vec3(.30,
 float hole=clamp(q.x/.36,0.,1.);c*=1.-.62*smoothstep(0.,1.,hole)*(1.-raw*.4);c*=1.+clamp(-q.x*4.,0.,.4)*(1.-.7*w.w);gWet=max(gWet*(1.-turned*.4),w.w*smoothstep(.35,.85,hole+(1.-d1.a)*.25));` : ''}
 if(uCl.z>0.)c*=cloudSh(vP.xz);
 diffuseColor.rgb=c;`)
-      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(mix(.97,.6,gS),.16,smoothstep(.35,1.,gWet));')
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(mix(.97,.6,gS),.16,smoothstep(.55,.72,gWet));')
       .replace('#include <normal_fragment_maps>', `
 {float e=1./256.;float dist=length(vViewPosition);float k=2.1*smoothstep(130.,12.,dist)*(1.-smoothstep(0.,.45,gWet)*.93);
 if(k>.01){float h0=hgt(gUv);vec2 g=vec2(hgt(gUv+vec2(e,0.))-h0,hgt(gUv+vec2(0.,e))-h0)*k;

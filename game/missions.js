@@ -40,8 +40,8 @@ export const MISSIONS = [
   { id: 'nocna', name: 'Nocny patrol', from: 'mysliwi', steps: ['cegielnia', 'zwirownia', 'lesniczowka', 'mysliwi'], night: true, text: 'Objazd zachodniej części po ciemku. Gra zapali światła.' },
   // wersja 4.0
   { id: 'torproba', name: 'Próba toru', from: 'tor', steps: [gates(TRACK)], text: 'Kłody, wykrzyż, pomost, przechył, koleiny i głazy. Przejedź przez wszystkie bramki po kolei, bez pośpiechu.' },
-  { id: 'torczas', name: 'Tor na czas', from: 'tor', steps: [gates(TRACK)], limit: 75, text: 'Ten sam tor, tym razem z zegarem. Zwolnij przed pomostem.' },
-  { id: 'dnem', name: 'Dnem wąwozu', from: 'lotnisko', steps: [gates(CANYON), 'schronisko'], limit: 150, text: 'Skrótem przez grań: między skalnymi ścianami, pod mostem i do schroniska.' },
+  { id: 'torczas', name: 'Tor na czas', from: 'tor', steps: [gates(TRACK)], limit: 50, text: 'Ten sam tor, tym razem z zegarem. Zwolnij przed pomostem.' },
+  { id: 'dnem', name: 'Dnem wąwozu', from: 'lotnisko', steps: [gates(CANYON), 'schronisko'], limit: 110, text: 'Skrótem przez grań: między skalnymi ścianami, pod mostem i do schroniska.' },
   { id: 'deski', name: 'Deski na most', from: 'lesniczowka', steps: ['most', 'punkt'], text: 'Zawieź deski na most wysoko nad wąwozem, a potem zajrzyj na punkt widokowy.' },
   { id: 'miod', name: 'Miód z pasieki', from: 'farma', steps: ['brod', 'ruiny'], shake: 5, text: 'Słoiki tłuką się od wstrząsów. Każde szarpnięcie odbiera trochę ładunku, więc jedź płynnie.' },
   { id: 'pocztowki', name: 'Pocztówki z Bezdroży', from: 'punkt', steps: [{ collect: 'zdjęcia', n: 4, order: true, photo: true, pts: [[-19, -247, -10, 15, -188], [135, -237, 112, 19, -238], [-94, 84, -150, 2, 15], [-285, 173.6, -262, 17, 171]] }, 'oboz'], text: 'Stań w zaznaczonym miejscu, a aparat sam zrobi zdjęcie: tor z góry, most, jezioro i ruiny.' },

@@ -250,7 +250,7 @@ export class Car {
       const r = rot(q, b), x = this.p.x + r.x, z = this.p.z + r.z, y = this.p.y + r.y; let o = null, h = y; for (const a of this.near) { const k = topOf(a, x, z); if (k > h) { h = k; o = a; } } if (!o) continue;
       const e = .06, gx = (topOf(o, x + e, z) - topOf(o, x - e, z)) / (2 * e), gz = (topOf(o, x, z + e) - topOf(o, x, z - e)) / (2 * e), ok = Math.abs(gx) < 50 && Math.abs(gz) < 50, pen = h - y; let n;
       if (o.f) n = side(o, x, z, pen); else if (ok && (pen < .5 || Math.hypot(gx, gz) > .8)) { const l = 1 / Math.hypot(gx, 1, gz); n = v3(-gx * l, l, -gz * l); } else { const ex = x - o.x, ez = z - o.z, l = 1 / Math.hypot(ex, ez, .3); n = v3(ex * l, .3 * l, ez * l); }
-      const vel = this.velAt(r), vn = dot(vel, n), N = clamp(Math.min(pen * n.y, .35) * 150000 * KM - vn * 7000 * KM, 0, 90000 * KM); if (vn < -1.5) this.hit = Math.max(this.hit, -vn);
+      const vel = this.velAt(r), vn = dot(vel, n), N = clamp(Math.min(pen * n.y, .35) * 150000 * KM - vn * 7000 * KM, 0, 90000 * KM); if (N > 400 && (o.surf || 2) === 2) { const sv = Math.hypot(vel.x - n.x * vn, vel.z - n.z * vn) + Math.max(0, -vn); if (sv > .9 && sv > (this.scrape?.v || 0)) this.scrape = { x, y: h, z, v: sv }; } if (vn < -1.5) this.hit = Math.max(this.hit, -vn);
       const tv = v3(vel.x - n.x * vn, vel.y - n.y * vn, vel.z - n.z * vn), fr = -.3 * N / Math.max(Math.hypot(tv.x, tv.y, tv.z), .4); this.force(r, v3(n.x * N + tv.x * fr, n.y * N + tv.y * fr, n.z * N + tv.z * fr), F, T);
     }
     // drzewa i przeszkody (skały mają własny kształt, wyżej)

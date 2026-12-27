@@ -1,13 +1,11 @@
 {
- "build": 25,
- "version": "4.0",
+ "build": 26,
+ "version": "4.1",
  "minShell": 1,
  "notes": [
-  "Nowe miejsca: tor przeszkód, wąwóz z mostem, bród, ruiny",
-  "13 nowych misji, holowanie przyczep i popsutego auta",
-  "Lepsza praca opon, jazda w wodzie, drzewa łamią się lub zatrzymują auto",
-  "Nowe drzewa, chmury, świt, trawa i cząsteczki",
-  "Przyciski działają także przy trzymanym gazie"
+  "Osobny pedał wstecznego, hamulec służy tylko do hamowania",
+  "Krótsze hamowanie z ABS, koła się nie blokują",
+  "Ręczny: jedno wciśnięcie zaciąga, drugie zwalnia"
  ],
  "files": [
   {
@@ -177,8 +175,8 @@
   },
   {
    "path": "index.html",
-   "size": 17370,
-   "sha256": "824f75d60b5ec68b1513bb0f4e4c5c81ae228ccd05018a9d18a4e1650dc2ecf1"
+   "size": 17570,
+   "sha256": "f6f12fb32c9e9968d065cf6428b6ae4521452b429396519d715f36c57752d123"
   },
   {
    "path": "j33p.json",
@@ -202,13 +200,13 @@
   },
   {
    "path": "lobby.js",
-   "size": 17893,
-   "sha256": "aa317eeea9c9ad37102513cab7ff9360c67c0d65a078e751b4e4d5ebc69bc402"
+   "size": 17927,
+   "sha256": "cc533d97da8ca88bc68f77a82b648b79f1a464c65bcf6c3b460880e5ebc33ad3"
   },
   {
    "path": "main.js",
-   "size": 69597,
-   "sha256": "a12fc5c8baba204156e9040390aeef5f6da73da7c3e57a606f08119b5b801ce5"
+   "size": 70509,
+   "sha256": "672ab730bd3749e3c4d99c74804897273c4dace2ec9806fc8489c55fe946d8d3"
   },
   {
    "path": "missions.js",
@@ -367,8 +365,8 @@
   },
   {
    "path": "physics.js",
-   "size": 32339,
-   "sha256": "54aa3bc14454d7a228fd7c3ae7a87f32e68d4e8c786c8f3ea1da98f06de10fff"
+   "size": 32854,
+   "sha256": "649689eed7ebba008756474667d9057ebebd0d1d5cb55f6a439d6d67fef43627"
   },
   {
    "path": "places.js",

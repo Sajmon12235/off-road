@@ -134,9 +134,9 @@ export class Car {
     const F = v3(0, -MASS * G, 0), T = v3();
     const max = this.s.steer * (this.lockF && this.awd ? .8 : 1) / (1 + as * .055 + as * as * .003), target = inp.steer * max, rate = (Math.abs(target) < Math.abs(this.steer) ? 3.2 : 1.9) * dt;
     this.steer += clamp(target - this.steer, -rate, rate);
-    let thr = this.dead ? 0 : inp.gas - inp.brake, brake = 0; if (this.p.y > WATER + 1.4) { this.flood = Math.max(0, this.flood - dt * .3); this.choke = this.wade = 0; this.air = 9; }
-    if (sp > 1.2 && inp.brake > 0) { brake = inp.brake; thr = 0; } else if (sp < -1.2 && inp.gas > 0) { brake = inp.gas; thr = 0; }
-    const idle = !inp.gas && !inp.brake; if (idle && !this.winch) brake = as < 1.6 ? .5 : .025; if (inp.hand) thr *= .3;
+    const back = inp.rev || 0; let thr = this.dead ? 0 : inp.gas - back, brake = inp.brake; if (this.p.y > WATER + 1.4) { this.flood = Math.max(0, this.flood - dt * .3); this.choke = this.wade = 0; this.air = 9; }
+    if (sp > 1.2 && back > 0) brake = Math.max(brake, back); else if (sp < -1.2 && inp.gas > 0) brake = Math.max(brake, inp.gas); if (brake > 0) thr = 0;      // wsteczny wchodzi dopiero po zatrzymaniu, do tego czasu hamuje
+    const stop = brake, idle = !inp.gas && !inp.brake && !back; if (idle && !this.winch) brake = as < 1.6 ? .5 : .025; if (inp.hand) thr *= .3;
     this.throttle = Math.abs(thr);
     const top = this.low ? this.s.lowTop : this.s.top * (this.awd ? 1 : 1.04), rev = this.low ? 5 : 10, lim = thr > 0 ? top : rev;
     const awd = this.awd, axF = (this.wheels[0].om + this.wheels[1].om) / 2, axR = (this.wheels[2].om + this.wheels[3].om) / 2, mean = awd ? (axF + axR) / 2 : axR, ws = Math.abs(mean * R);
@@ -146,7 +146,7 @@ export class Car {
     const crawl = this.low && this.softAvg > .3 ? clamp((as + 5.6 - ws) / 1.5) : 1;          // reduktor w błocie: koła mielą równo i powoli, bez wyrywania dziury
     let drive = crawl * thr * Math.min(this.low ? this.s.low : this.s.force, this.s.power / Math.max(ws, 1)) * clamp((lim - ws) / 2.5);
     // hamowanie silnikiem: puszczony gaz, reduktor trzyma auto na zjeździe prawie w miejscu, zwykłe przełożenie tylko lekko przytrzymuje
-    if (!thr && !inp.hand && !this.winch && ws > .8) drive = -Math.sign(mean) * (this.low ? this.s.low * .75 * clamp((ws - .8) / 2.4) : this.s.force * .14 * clamp((ws - 2) / 9));
+    if (!thr && !stop && !inp.hand && !this.winch && ws > .8) drive = -Math.sign(mean) * (this.low ? this.s.low * .75 * clamp((ws - .8) / 2.4) : this.s.force * .14 * clamp((ws - 2) / 9));
     // zawieszenie
     const W = this.wheels;
     for (const w of W) {
@@ -202,7 +202,7 @@ export class Car {
         if (w.pen > .015 && vu < -1.6) this.hit = Math.max(this.hit, -vu * .75);      // dobicie zawieszenia
         N = clamp(N, 0, 42000 * KM) * clamp((dot(up, w.n) - .25) / .3); w.load = N; this.force(w.r, v3(w.n.x * N, w.n.y * N, w.n.z * N), F, T);      // auto na boku: koło nie wystrzeliwuje go w górę
         const a = dot(H, w.n); f = v3(H.x - w.n.x * a, H.y - w.n.y * a, H.z - w.n.z * a); const l = 1 / (Math.hypot(f.x, f.y, f.z) || 1); f.x *= l; f.y *= l; f.z *= l; s = cross(w.n, f);
-        vf = dot(vel, f); vs = dot(vel, s); let mu = S.mu * (TM ? TM[w.surf] : 1) * (w.rock ? 1.2 : 1); if (w.gy < WATER - .1) mu *= .75; if (inp.hand && i > 1) mu *= .8;
+        vf = dot(vel, f); vs = dot(vel, s); let mu = S.mu * (TM ? TM[w.surf] : 1) * (w.rock ? 1.2 : 1); if (w.gy < WATER - .1) mu *= .75; if (inp.hand && i > 1) mu *= .8; if (stop) mu *= 1 + stop * (S.mu > .9 ? .36 : .55);
         mu *= 1 - .3 * clamp(w.sink / R); mu *= clamp(1.08 - .08 * N / (MASS * G / 4), .78, 1.06); grip = mu * N;   // przeciążona opona trzyma coraz mniej na każdy kilogram, więc liczy się rozkład ciężaru
         dx = .12 + .09 * Math.abs(vf) + .23 * clamp(as); if (w.shear) { const e = Math.abs(w.om * R - vf), m = w.surf === 3 ? 2.8 : .8, d2 = dx * (1 + 45 * w.shear); dx = 1 / (1 / d2 + Math.max(0, 1 - m * w.shear / Math.max(e, .01)) / (dx * 2)); }   // najpierw ścina się błoto, dopiero potem bieżnik łapie
         dy = .1 + .11 * Math.abs(vf) + .06 * clamp(as);
@@ -218,8 +218,10 @@ export class Car {
         if (awd) tq += (mean - ax) * 300 * KM;               // skrzynia rozdzielcza łączy przód z tyłem
       }
       w.om = (w.om + dt / IW * (tq + kx * vf * R)) / (1 + dt / IW * kx * R * R);
-      const bt = (brake * 3600 * KM + (inp.hand && i > 1 ? 5200 * KM : 0)) * dt / (IW + (kx * R * R) * dt);
-      w.om = Math.abs(w.om) <= bt ? 0 : w.om - Math.sign(w.om) * bt; w.ang += w.om * dt; w.cap = cap;
+      // hamulce mocniejsze z przodu; ABS nie pozwala kołu zwolnić poniżej poślizgu, przy którym opona trzyma najlepiej
+      const hb = inp.hand && i > 1, abs = stop && !hb && Math.abs(vf) > 1 ? Math.max(Math.abs(vf) - 1.7 * dx, Math.abs(vf) * .6) / R : 0;
+      const bt = ((stop ? stop * (i < 2 ? 6400 : 4600) : brake * 3600) * KM + (hb ? 5200 * KM : 0)) * dt / (IW + (kx * R * R) * dt), o0 = Math.abs(w.om);
+      w.om = Math.sign(w.om) * Math.max(o0 - bt, Math.min(o0, abs)); w.ang += w.om * dt; w.cap = cap;
       if (w.ground) {
         let fx = clamp(kx * (w.om * R - vf), -grip, grip), fy = k * sy * .95; { // stojąca opona trzyma się gruntu sprężyście, więc auto nie zsuwa się powoli po zboczu
           const g = this.throttle > .1 ? 0 : clamp(1.6 - Math.hypot(vf, vs) * 4), h = Math.abs(w.om) < .02 ? g : 0, KS = 70000 * KM, m = grip * .95 / KS; w.by = clamp((w.by || 0) + vs * dt, -m, m) * (g > 0 ? 1 : 0); w.bx = clamp((w.bx || 0) + vf * dt, -m, m) * (h > 0 ? 1 : 0); fy = clamp(fy - KS * w.by * g, -grip, grip); fx = clamp(fx - KS * w.bx * h, -grip, grip); }

@@ -1,11 +1,9 @@
 {
- "build": 30,
- "version": "4.5",
+ "build": 31,
+ "version": "4.6",
  "minShell": 1,
  "notes": [
-  "Czas płynie: świt, dzień, zachód i noc zmieniają się podczas jazdy",
-  "Zegar na ekranie, światła włączają się same po zmroku",
-  "Usunięte nagrania dźwięków, silniki i opony liczone w grze"
+  "Niva i U469 brzmią jak prawdziwy silnik: nagranie Jaguara E-type"
  ],
  "files": [
   {
@@ -159,6 +157,26 @@
    "sha256": "c95cab248f64da117c0ae188adb252340d07a89bf9ded83e9fad257762bd21aa"
   },
   {
+   "path": "jaguar_off.mp3",
+   "size": 154845,
+   "sha256": "45c938ce8eea9c376e22b43b00b3edd1786d3325eb0bcfcca01f7bb5f0b56b0e"
+  },
+  {
+   "path": "jaguar_off2.mp3",
+   "size": 132165,
+   "sha256": "77e3ef34ab022cb261651cdda06caf01479d62e5b1e2a3c30106356e0356f396"
+  },
+  {
+   "path": "jaguar_on.mp3",
+   "size": 154845,
+   "sha256": "0389ae50568995791758da4148e8a271974afe80bdf40b7ad0225bd3229d6026"
+  },
+  {
+   "path": "jaguar_on2.mp3",
+   "size": 132165,
+   "sha256": "2a778fb8650db2567f2bb335c00c6b7e2d302814dc66d974df5f8c81947eb948"
+  },
+  {
    "path": "kola2.json",
    "size": 367781,
    "sha256": "a236bdd60bef5b9d6497300cf080925f26ae3c779b961d1ab193fb19827ac9be"
@@ -170,8 +188,8 @@
   },
   {
    "path": "lobby.js",
-   "size": 17546,
-   "sha256": "40c29c3bd28ae34745032de720282ca88bdb5485af85095acb5f264fff713a00"
+   "size": 17806,
+   "sha256": "cf80b92143fd4889c7bc6db273c1b5789d82ea56d9220afe58be036309bd0c90"
   },
   {
    "path": "main.js",
@@ -380,8 +398,8 @@
   },
   {
    "path": "sound.js",
-   "size": 16620,
-   "sha256": "18e37e58b18577d231bc94ae62b62f40d12890ab65cf146a3450ab09b1cb460a"
+   "size": 19481,
+   "sha256": "74aeac63752af9a67743ff8e0a7b65b89b5a8653543c1ac4cc0c40a0c8025a5d"
   },
   {
    "path": "terrain.js",

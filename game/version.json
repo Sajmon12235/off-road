@@ -1,11 +1,10 @@
 {
- "build": 26,
- "version": "4.1",
+ "build": 27,
+ "version": "4.2",
  "minShell": 1,
  "notes": [
-  "Osobny pedał wstecznego, hamulec służy tylko do hamowania",
-  "Krótsze hamowanie z ABS, koła się nie blokują",
-  "Ręczny: jedno wciśnięcie zaciąga, drugie zwalnia"
+  "Auta nie nurkują już przy ostrym hamowaniu",
+  "Hamulce 70% przód, 30% tył, ABS zawsze włączony"
  ],
  "files": [
   {
@@ -365,8 +364,8 @@
   },
   {
    "path": "physics.js",
-   "size": 32854,
-   "sha256": "649689eed7ebba008756474667d9057ebebd0d1d5cb55f6a439d6d67fef43627"
+   "size": 33701,
+   "sha256": "f1264d1c583716053d2771ffd9c2a21ac9d4e825234d4dddb6253bfa029e1698"
   },
   {
    "path": "places.js",

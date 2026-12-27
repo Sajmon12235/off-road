@@ -47,8 +47,8 @@ export function fixTune(t) {                       // tylko pasujące do siebie 
   if (!o.susp) o.lift = 0; if (o.tire && o.size > o.lift) { o.susp = 1; o.lift = o.size; } return o;
 }
 //               trawa piasek skała błoto śnieg szuter woda
-const T_MU = [1.1, 1.24, 1.08, 1.42, 1.32, .97, 1.2, 1.5, 1.34, 1.08, 1, 1.18, .94], T_ROLL = [.95, .72, 1.05, .66, .8, 1.25, .8, .66, .8, .9, 1.15, .85, 1.35];
-const W_MU = [1.06, 1.34, 1.18, 1.04, 1.3, 1.06, 1.05, 1.12, 1.1, 1.14, 1.08, 1.12, 1.07], W_ROLL = [.92, .6, .96, 1.05, .72, 1.02, .9, 1.05, .95, .86, 1, .88, 1.05];      // szeroka opona
+const T_MU = [1.1, 1.24, 1.08, 1.42, 1.32, .97, 1.2, 1.5, 1.34, 1.08, 1, 1.18, .94, 1], T_ROLL = [.95, .72, 1.05, .66, .8, 1.25, .8, .66, .8, .9, 1.15, .85, 1.35, 1.1];
+const W_MU = [1.06, 1.34, 1.18, 1.04, 1.3, 1.06, 1.05, 1.12, 1.1, 1.14, 1.08, 1.12, 1.07, 1.04], W_ROLL = [.92, .6, .96, 1.05, .72, 1.02, .9, 1.05, .95, .86, 1, .88, 1.05, 1];      // szeroka opona
 export function tuned(id, tune) {
   const b = CARS[id], t = fixTune(tune), s = { ...b, tune2: t }, lift = PARTS.lift[t.lift][1], e = PARTS.eng[t.eng][1];
   if (t.tire) { const big = t.size * .05; s.R = PARTS.size[t.size][1] + Math.max(0, b.R - .4); const w = t.tire === 2; s.mu = (w ? W_MU : T_MU).map(x => x + big * .4); s.rk = (w ? W_ROLL : T_ROLL).map(x => x * (1 - big)); s.float = (w ? .74 : .8) - t.size * .07; s.rut = w ? .2 : .17; s.track = b.track + (w ? .07 : .05); s.wheels = b.wheels.map(([x, z]) => [Math.sign(x) * s.track, z]); }
@@ -59,6 +59,12 @@ export function tuned(id, tune) {
 export function rating(s) {                        // wartości 0..1 na paski w garażu
   const f = [3, 1, 4].reduce((a, i) => a + SURFACES[i].mu * (s.mu ? s.mu[i] : 1), 0) / 3;
   return { 'Moc': s.power / 134000, 'Przyczepność w terenie': f / .86, 'Prześwit': (s.H - .35) / .42, 'Skok zawieszenia': (s.DROOP + s.BUMP) / .5 };
+}
+
+// karoseria a płyta, kłoda lub garb: płytko wypycha w górę, a głębiej w bok, przez najbliższą ściankę
+function side(o, x, z, pen) {
+  const X = x - o.x, Z = z - o.z, u = X * o.c - Z * o.n, v = X * o.n + Z * o.c, w = o.k === 'log' ? o.r : o.w, a = w - Math.abs(u), b = o.l - Math.abs(v);
+  if (pen < .3 || Math.min(a, b) > .7) return v3(0, 1, 0); const su = a < b ? Math.sign(u) || 1 : 0, sv = a < b ? 0 : Math.sign(v) || 1, l = 1 / Math.hypot(1, .3); return v3((su * o.c + sv * o.n) * l, .3 * l, (sv * o.c - su * o.n) * l);
 }
 
 export class Car {
@@ -72,10 +78,10 @@ export class Car {
     this.wheels = s.wheels.map(([x, z]) => ({ x, z: z - s.COM.z, y: s.REST, om: 0, ang: 0, ground: false, slip: 0, load: 0, surf: 0, c: v3(), n: v3(0, 1, 0), comp: 0, sink: 0, soft: 0, px: 1e9, pz: 1e9, pd: 0, cap: 0 }));
   }
   resetMud() { this.odo = this.hi = 0; this.lo = -1; this.sunk = this.softAvg = 0; for (const w of this.wheels || []) w.sink = 0; }
-  place(x, z, yaw) {
+  place(x, z, yaw, y0) {                             // y0: wysokość z zapisu, odróżnia jazdę po moście od jazdy pod mostem
     const { REST, H } = this.s;
     const n = this.t.normal(x, z, v3()); let h = this.t.height(x, z);
-    if (this.rocks) for (const l = this.rocks.around(x, z, 5, []), c = Math.cos(yaw), s = Math.sin(yaw), a = [-2, -1, 0, 1, 2]; l.length;) { for (const i of a) for (const j of a) h = Math.max(h, tops(l, x + i * .45 * c + j * s, z - i * .45 * s + j * c)); break; }
+    if (this.rocks) for (const l = this.rocks.around(x, z, 5, []).filter(o => !o.thin || y0 === undefined || y0 > o.y - .5), c = Math.cos(yaw), s = Math.sin(yaw), a = [-2, -1, 0, 1, 2]; l.length;) { for (const i of a) for (const j of a) h = Math.max(h, tops(l, x + i * .45 * c + j * s, z - i * .45 * s + j * c)); break; }
     for (const w of this.wheels) w.ay = NaN; this.p = v3(x, h + H + .25, z); this.v = v3(); this.w = v3(); this.steer = 0;
     const c = Math.cos(yaw / 2), s = Math.sin(yaw / 2), a = { x: n.z, y: 0, z: -n.x, w: 1 + n.y }, l = 1 / Math.hypot(a.x, a.z, a.w);   // a: od pionu do normalnej
     a.x *= l; a.z *= l; a.w *= l;
@@ -86,7 +92,7 @@ export class Car {
   force(r, f, F, T) { add(F, f); add(T, cross(r, f)); }
   velAt(r) { return add(cross(this.w, r), this.v); }
   update(dt, inp) {
-    const n = Math.max(1, Math.ceil(dt / (1 / 240))), h = dt / n; this.hit = 0; if (this.rocks) this.rocks.around(this.p.x, this.p.z, 6, this.near);
+    const n = Math.max(1, Math.ceil(dt / (1 / 240))), h = dt / n; this.hit = 0; if (this.rocks) { const l = this.rocks.around(this.p.x, this.p.z, 6, this.near); let n = 0; for (const o of l) if (!o.thin || this.p.y > o.y - .4) l[n++] = o; l.length = n; }
     for (let i = 0; i < n; i++) this.sub(h, inp);
   }
   // koło na skale: opona jako okrąg przetaczany po profilu głazu; za wysoka ściana odpycha zamiast unosić
@@ -104,7 +110,7 @@ export class Car {
     const q = Math.max((ty - best) / up.y, -.25); if (q >= d || q >= range) return d;
     const f = bs / R, u = Math.sqrt(1 - f * f), x = cx + hx * bs, z = cz + hz * bs, h = best - R * u, A = tops(this.near, x + hz * .1, z - hx * .1), B = tops(this.near, x - hz * .1, z + hx * .1), t = A < -1e8 || B < -1e8 ? 0 : clamp((A - B) / .2, -.8, .8);
     const n = v3(-hx * f - hz * t * u, u, -hz * f + hx * t * u), m = 1 / Math.hypot(n.x, n.y, n.z); w.n.x = n.x * m; w.n.y = n.y * m; w.n.z = n.z * m; const V = Math.hypot(this.v.x, this.v.y, this.v.z); if (V > 7) add(F, this.v, -this.s.MASS * 2.2 * clamp((V - 7) / 6) * clamp((.97 - w.n.y) / .2));   // szybki najazd na ścianę: blacha i zawieszenie pochłaniają pęd
-    w.rock = w.ground = true; w.surf = 2; w.hy = h; return q;
+    w.rock = w.ground = true; w.surf = 2; w.hy = h; let hs = -1e9; for (const o of this.near) { const y = topOf(o, x, z); if (y > hs) { hs = y; w.surf = o.surf || 2; } } return q;
   }
   sub(dt, inp) {
     const { R, MASS, I, REST, K, CB, CR, DROOP, BUMP, ARB, HULL, BODY, mu: TM, rk: TR, k: KM } = this.s;
@@ -220,7 +226,7 @@ export class Car {
     if (this.near.length) for (const b of this.s.BELLY) {
       const r = rot(q, b), x = this.p.x + r.x, z = this.p.z + r.z, y = this.p.y + r.y; let o = null, h = y; for (const a of this.near) { const k = topOf(a, x, z); if (k > h) { h = k; o = a; } } if (!o) continue;
       const e = .06, gx = (topOf(o, x + e, z) - topOf(o, x - e, z)) / (2 * e), gz = (topOf(o, x, z + e) - topOf(o, x, z - e)) / (2 * e), ok = Math.abs(gx) < 50 && Math.abs(gz) < 50, pen = h - y; let n;
-      if (ok && (pen < .5 || Math.hypot(gx, gz) > .8)) { const l = 1 / Math.hypot(gx, 1, gz); n = v3(-gx * l, l, -gz * l); } else { const ex = x - o.x, ez = z - o.z, l = 1 / Math.hypot(ex, ez, .3); n = v3(ex * l, .3 * l, ez * l); }
+      if (o.f) n = side(o, x, z, pen); else if (ok && (pen < .5 || Math.hypot(gx, gz) > .8)) { const l = 1 / Math.hypot(gx, 1, gz); n = v3(-gx * l, l, -gz * l); } else { const ex = x - o.x, ez = z - o.z, l = 1 / Math.hypot(ex, ez, .3); n = v3(ex * l, .3 * l, ez * l); }
       const vel = this.velAt(r), vn = dot(vel, n), N = clamp(Math.min(pen * n.y, .35) * 150000 * KM - vn * 7000 * KM, 0, 90000 * KM); if (vn < -1.5) this.hit = Math.max(this.hit, -vn);
       const tv = v3(vel.x - n.x * vn, vel.y - n.y * vn, vel.z - n.z * vn), fr = -.3 * N / Math.max(Math.hypot(tv.x, tv.y, tv.z), .4); this.force(r, v3(n.x * N + tv.x * fr, n.y * N + tv.y * fr, n.z * N + tv.z * fr), F, T);
     }

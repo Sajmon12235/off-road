@@ -1,6 +1,6 @@
 // Teren: wysokości, rodzaje nawierzchni i droga. Czysta logika, bez grafiki.
 export const N = 768, STEP = 1.6, HALF = N * STEP / 2, V = N + 1, WATER = 0;
-export const SURF = { grass: 0, sand: 1, rock: 2, mud: 3, snow: 4, road: 5, water: 6, bog: 7, clay: 8, gravel: 9, dry: 10, forest: 11, asphalt: 12 };
+export const SURF = { grass: 0, sand: 1, rock: 2, mud: 3, snow: 4, road: 5, water: 6, bog: 7, clay: 8, gravel: 9, dry: 10, forest: 11, asphalt: 12, wood: 13 };
 // mu: przyczepność, roll: opór toczenia. Zapadanie: deep: najgłębsza dziura (m), rest: jaka jej część powstaje pod samym ciężarem,
 // dig: jak szybko kopie buksujące koło, slip: od jakiego poślizgu (m/s), res: jak mocno wykopana ziemia trzyma koło
 const S = (name, mu, roll, bump, dust, dustAmt, deep = 0, rest = 0, dig = 0, slip = 9, res = 0) => ({ name, mu, roll, bump, dust, dustAmt, deep, rest, dig, slip, res });
@@ -18,6 +18,7 @@ export const SURFACES = [
   S('Sucha ziemia', .96, .018, .02, [.74, .6, .42], .9, .014, .1, .2, 3, 0),
   S('Ściółka leśna', .76, .04, .04, [.3, .22, .13], .25, .05, .2, .4, 2, .4),
   S('Asfalt', 1.08, .012, .002, [.5, .5, .5],   .04),
+  S('Drewno', .86, .014, .004, [.42, .33, .22], .03),
 ];
 export const DEEP = .56;
 export const clamp = (x, a = 0, b = 1) => x < a ? a : x > b ? b : x;
@@ -44,8 +45,8 @@ const LOOP = [[0, 60], [120, 95], [230, 40], [350, 95], [455, 10], [400, -120], 
 // Dodatnia głębokość to koleina, ujemna to wał ziemi wypchniętej na boki. `tex` to okno 32 x 32 m dla karty graficznej.
 export const CELL = .125, TN = 32, WIN = 8, ZERO = 73, SCALE = 300;
 export class Field {
-  constructor() { this.tiles = new Map(); this.tex = new Uint8Array(256 * 256 * 2); for (let i = 0; i < this.tex.length; i += 2) this.tex[i] = ZERO; this.slot = new Array(64).fill(null); this.dirty = true; this.cx = this.cz = 1e9; }
-  clear() { this.tiles.clear(); this.slot.fill(null); this.cx = 1e9; }
+  constructor() { this.tiles = new Map(); this.tex = new Uint8Array(256 * 256 * 2); for (let i = 0; i < this.tex.length; i += 2) this.tex[i] = ZERO; this.slot = new Array(64).fill(null); this.perm = []; this.dirty = true; this.cx = this.cz = 1e9; }
+  clear() { this.tiles.clear(); this.slot.fill(null); this.cx = 1e9; for (const p of this.perm) this.stamp(...p); }   // perm: stałe koleiny toru
   key(i, j) { return (i + 4096) * 8192 + j + 4096; }
   tile(i, j, make) { const k = this.key(i, j); let t = this.tiles.get(k); if (!t && make) { t = { d: new Float32Array(TN * TN), c: new Uint8Array(TN * TN) }; this.tiles.set(k, t); if (this.tiles.size > 1600) this.tiles.delete(this.tiles.keys().next().value); } return t; }
   cell(i, j) { const t = this.tiles.get(this.key(i >> 5, j >> 5)); return t ? t.d[(j & 31) * TN + (i & 31)] : 0; }
@@ -126,13 +127,13 @@ export class Terrain {
   }
   spline(P, closed, step = 1.5) {
     const n = P.length, out = [], g = i => closed ? P[(i + n) % n] : P[clamp(i, 0, n - 1)], cr = (a, b, c, d, t) => .5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t);
-    for (let i = 0; i < (closed ? n : n - 1); i++) { const a = g(i - 1), b = g(i), c = g(i + 1), d = g(i + 2), m = Math.max(1, Math.ceil(Math.hypot(c[0] - b[0], c[1] - b[1]) / step)); for (let q = 0; q < m; q++) out.push([cr(a[0], b[0], c[0], d[0], q / m), cr(a[1], b[1], c[1], d[1], q / m)]); }
+    for (let i = 0; i < (closed ? n : n - 1); i++) { const a = g(i - 1), b = g(i), c = g(i + 1), d = g(i + 2), m = Math.max(1, Math.ceil(Math.hypot(c[0] - b[0], c[1] - b[1]) / step)); for (let q = 0; q < m; q++) { const o = [cr(a[0], b[0], c[0], d[0], q / m), cr(a[1], b[1], c[1], d[1], q / m)]; if (b.length > 2) o.push(cr(a[2], b[2], c[2], d[2], q / m)); out.push(o); } }
     return out;
   }
   // droga: wygładzony profil i wyrównany pas; flat: połowa równej części, R: szerokość skarp, win: długość wygładzania, grade: największe nachylenie
-  way(pts, { closed = false, flat, R, win, grade, kind, ends }) {
-    const M = pts.length, at = i => closed ? (i + M) % M : clamp(i, 0, M - 1); let y = pts.map(p => Math.max(this.height(p[0], p[1]), WATER + (kind === 'asphalt' ? 1.8 : 1.1))); const y0 = y[0], y1 = y[M - 1];
-    for (let pass = 0; pass < 3; pass++) {
+  way(pts, { closed = false, flat, R, win, grade, kind, ends, level }) {
+    const M = pts.length, at = i => closed ? (i + M) % M : clamp(i, 0, M - 1); let y = level ? pts.map(p => p[2]) : pts.map(p => Math.max(this.height(p[0], p[1]), WATER + (kind === 'asphalt' ? 1.8 : 1.1))); const y0 = y[0], y1 = y[M - 1];
+    if (!level) for (let pass = 0; pass < 3; pass++) {
       const o = new Array(M); let s = 0; for (let i = -win; i <= win; i++) s += y[at(i)]; for (let i = 0; i < M; i++) { o[i] = s / (2 * win + 1); s += y[at(i + win + 1)] - y[at(i - win)]; } y = o;
       if (!pass) for (let it = 0; it < 4; it++) for (let q = 0; q < (closed ? 2 : 1) * M; q++) { const i = it & 1 ? M - 1 - q % M : q % M, a = at(i + (it & 1 ? 1 : -1)); if (a === i) continue; const m = grade * Math.hypot(pts[i][0] - pts[a][0], pts[i][1] - pts[a][1]); y[i] = clamp(y[i], y[a] - m, y[a] + m); }
     }
@@ -180,9 +181,9 @@ export class Terrain {
     let q = p; for (let it = 0; it < 5; it++) q = q.map((a, i) => i && i < q.length - 1 ? [(q[i - 1][0] + a[0] * 2 + q[i + 1][0]) / 4, (q[i - 1][1] + a[1] * 2 + q[i + 1][1]) / 4] : a);
     const c = q.filter((_, i) => i % 3 === 0 || i === q.length - 1); if (c.length > 1) this.way(this.spline(c, false), { flat: 2.4, R: 13, win: 6, grade: .24, kind: 'spur', ends: true });
   }
-  paint() {
+  paint(i0 = 0, i1 = N, j0 = 0, j1 = N) {
     const { h, w, x: X, rd } = this;
-    for (let j = 0, k = 0; j < V; j++) for (let i = 0; i < V; i++, k++) {
+    for (let j = j0; j <= j1; j++) for (let i = i0, k = j * V + i0; i <= i1; i++, k++) {
       const x = i * STEP - HALF, z = j * STEP - HALF, b = this.biome(x, z), y = h[k];
       const l = h[k - (i > 0)], r = h[k + (i < N)], u = h[k - (j > 0 ? V : 0)], d = h[k + (j < N ? V : 0)];
       const slope = Math.hypot(r - l, d - u) / (2 * STEP), n = fbm(x * .04, z * .04, 3);

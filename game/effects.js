@@ -27,12 +27,12 @@ export function tracks(scene, t, dig) {
   const m = new T.Mesh(g, new T.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3, side: T.DoubleSide })); m.frustumCulled = false; m.renderOrder = 1; scene.add(m);
   // blisko auta ślady są wyżłobione w ziemi, płaskie wstążki widać dopiero dalej
   m.material.onBeforeCompile = s => { s.uniforms.uPc = dig.uPc; s.uniforms.uPr = dig.uPr; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vQ;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvQ=position.xz;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vQ;uniform vec2 uPc;uniform float uPr;').replace('#include <color_fragment>', '#include <color_fragment>\nfloat md=max(abs(vQ.x-uPc.x),abs(vQ.y-uPc.y));diffuseColor.a*=smoothstep(uPr-1.4,uPr,md);'); };
-  const A = [.2, .42, 0, .55, .4, .24, 0, .75, .45, .22, .2, .35, .3];
+  const A = [.2, .42, 0, .55, .4, .24, 0, .75, .45, .22, .2, .35, .3, 0];
   return (car, fx, fz) => {
     let ch = false;
     car.wheels.forEach((w, i) => {
       const s = S[i], x = w.c.x - w.n.x * car.s.R, z = w.c.z - w.n.z * car.s.R; if (Math.hypot(x - s.x, z - s.z) < .45) return; const jump = Math.hypot(x - s.x, z - s.z) > 3; s.x = x; s.z = z; ch = true;
-      const k = i * M + s.k, y = t.height(x, z) + .025, al = w.ground && !jump && y > .05 ? A[w.surf] : 0, H = .13;
+      const k = i * M + s.k, y = t.height(x, z) + .025, al = w.ground && !w.rock && !jump && y > .05 ? A[w.surf] : 0, H = .13;
       for (let e = 0; e < 2; e++) { const q = k * 2 + e, sg = e ? -H : H, X = x + fz * sg, Z = z - fx * sg; p.set([X, t.height(X, Z) + .03, Z], q * 3); c.set([.03, .02, .012, al], q * 4); c[(i * M + (s.k + 1) % M) * 8 + e * 4 + 3] = 0; }
       const n = (i * M + (s.k + 1) % M) * 6; p.set(p.subarray(k * 6, k * 6 + 6), n); s.k = (s.k + 1) % M; const f = (i * M + (s.k + 1) % M) * 8; c[f + 3] = c[f + 7] = 0;
     });

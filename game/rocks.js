@@ -59,10 +59,12 @@ export class Rocks {
   constructor(f = 13) { this.near = K.map((_, i) => shape(i, f)); this.H = this.near.map(grid); this.list = []; this.cells = new Map(); }
   key(x, z) { return Math.floor((x + HALF) / 8) * 4096 + Math.floor((z + HALF) / 8); }
   add(x, y, z, s, sy, a, kind) { const o = { x, y, z, s, sy, a, kind, c: Math.cos(a), n: Math.sin(a), H: this.H[kind], R: W * s }, k = this.key(x, z); this.list.push(o); (this.cells.get(k) || this.cells.set(k, []).get(k)).push(o); return o; }
+  shape(o) { o.c = Math.cos(o.a); o.n = Math.sin(o.a); const k = this.key(o.x, o.z); (this.cells.get(k) || this.cells.set(k, []).get(k)).push(o); return o; }      // kłoda, płyta, garb (places.js): wierzch liczy o.f
+  drop(ok) { const go = new Set(this.list.filter(o => !ok(o))); if (!go.size) return; this.list = this.list.filter(o => !go.has(o)); for (const [k, l] of this.cells) this.cells.set(k, l.filter(o => !go.has(o))); }
   around(x, z, r, out = []) { out.length = 0; for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) { const l = this.cells.get(this.key(x + i * 8, z + j * 8)); if (l) for (const o of l) if (Math.hypot(o.x - x, o.z - z) < r + o.R) out.push(o); } return out; }
 }
 export function top(o, x, z) {                                  // wierzch jednego głazu w punkcie świata; -1e9 poza nim
-  const X = x - o.x, Z = z - o.z, u = ((X * o.c - Z * o.n) / o.s + W) * (M - 1) / (2 * W), v = ((X * o.n + Z * o.c) / o.s + W) * (M - 1) / (2 * W), i = Math.floor(u), j = Math.floor(v); if (i < 0 || j < 0 || i >= M - 1 || j >= M - 1) return -1e9;
+  if (o.f) return o.f(o, x, z); const X = x - o.x, Z = z - o.z, u = ((X * o.c - Z * o.n) / o.s + W) * (M - 1) / (2 * W), v = ((X * o.n + Z * o.c) / o.s + W) * (M - 1) / (2 * W), i = Math.floor(u), j = Math.floor(v); if (i < 0 || j < 0 || i >= M - 1 || j >= M - 1) return -1e9;
   const H = o.H, k = j * M + i, h = lerp(lerp(H[k], H[k + 1], u - i), lerp(H[k + M], H[k + M + 1], u - i), v - j); return h <= LOW + .01 ? -1e9 : o.y + h * o.sy;
 }
 export function tops(l, x, z) { let h = -1e9; for (const o of l) h = Math.max(h, top(o, x, z)); return h; }

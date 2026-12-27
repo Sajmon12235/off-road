@@ -1,7 +1,7 @@
 // Świat na ekranie: siatka terenu, roślinność, woda, niebo, światło.
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { Rocks, KINDS, RAMPS, tops } from './rocks.js';
+import { Rocks, KINDS, RAMPS, top as topOf } from './rocks.js';
 import { buildRocks } from './rockmesh.js';
 import { CELL, N, STEP, HALF, V, WATER, SURF, clamp, smooth, lerp, rng, noise, fbm } from './terrain.js';
 
@@ -204,7 +204,7 @@ export function buildPlants(t, scene, sites, rockTex) {
     for (const l of bins.values()) {
       const m = new T.InstancedMesh(geo[n], /leaf|bush|reed/.test(n) ? lmat : mat, l.length), col = C();
       l.forEach((o, i) => { E.set(0, o.a, 0); M.compose(Pp.set(o.x, o.y, o.z), Q.setFromEuler(E), Sc.set(o.s, o.sy, o.s)); m.setMatrixAt(i, M); col.setRGB(o.col, o.col, o.col); m.setColorAt(i, col); });
-      m.computeBoundingSphere(); m.castShadow = n !== 'bush' && n !== 'reed'; m.receiveShadow = true; m.userData.far = far[n]; scene.add(m); sec.push(m);
+      l.forEach((o, i) => { o.m = m; o.i = i; }); m.computeBoundingSphere(); m.castShadow = n !== 'bush' && n !== 'reed'; m.receiveShadow = true; m.userData.far = far[n]; scene.add(m); sec.push(m);
     }
   }
   let rocks;
@@ -220,7 +220,11 @@ export function buildPlants(t, scene, sites, rockTex) {
     return done;
   }
   return {
-    finish() { this.crags = outcrops();
+    // grow: dokładane miejsca. Zwraca gone(x, z), a rośliny i głazy stamtąd znikają; reszta dostaje nową wysokość gruntu
+    finish(grow) { this.crags = outcrops(); const g = grow?.(), dead = new Set(); if (g) {
+      for (const n in L) for (const o of L[n]) if (g.gone(o.x, o.z)) { M.makeScale(0, 0, 0); o.m.setMatrixAt(o.i, M); dead.add(o.x + ' ' + o.z); } else { const d = g.dh(o.x, o.z); if (d) { o.m.getMatrixAt(o.i, M); M.elements[13] += d; o.m.setMatrixAt(o.i, M); } }
+      for (const o of R.list) o.y += g.dh(o.x, o.z); for (const o of R.list) if (g.gone(o.x, o.z)) dead.add(o.x + ' ' + o.z); R.drop(o => !dead.has(o.x + ' ' + o.z)); for (const [k, l] of grid) grid.set(k, l.filter(o => !dead.has(o.x + ' ' + o.z))); g.add();
+    }
     const nn = {}, V3 = (a, b, q) => a.map((v, i) => lerp(v, b[i], q));
     rocks = buildRocks(R, rockTex, scene, SZ, HALF, o => {
       const k = t.idx(o.x, o.z) * 4, sn = t.x[k] / 255, sa = t.w[k + 1] / 255, n = t.normal(o.x, o.z, nn), d = .88 + rr() * .24, w = rr();
@@ -229,8 +233,9 @@ export function buildPlants(t, scene, sites, rockTex) {
       return { tint, top, ground: [t.height(o.x, o.z), -n.x / n.y, -n.z / n.y, 0] };
     }); sec.push(...rocks.sec);
     },
-    rocks: R, top(x, z) { return Math.max(t.height(x, z), tops(R.around(x, z, 0, this.tmp ||= []), x, z)); },
-    solid, add: m => sec.push(m),
+    rocks: R, top(x, z, y = 1e9) { let h = t.height(x, z); for (const o of R.around(x, z, 0, this.tmp ||= [])) if (!o.thin || y > o.y - .5) h = Math.max(h, topOf(o, x, z)); return h; },
+    solid, boulder(x, y, z, s, sy, a, kind) { const b = t.biome(x, z); Object.assign(R.add(x, y, z, s, sy, a, kind), { biome: b.desert > .5 ? 1 : 2 }); if (s > .5) solid(x, z, s * .85, y + s * .6, true); },
+    free(x, z, m) { for (const l of [R.around(x, z, m)]) if (l.length) return false; let ok = true; this.obst(x, z, o => { if (Math.hypot(o.x - x, o.z - z) < o.r + m) ok = false; }); return ok; }, add: m => sec.push(m),
     range(v) { for (const m of sec) { const u = m.userData; u.far0 ??= u.far; u.far = Math.min(u.far0 === 900 ? v : u.far0 * Math.min(1, v / 560), u.far0); } },
     cull(p) { rocks.tick(p); for (const m of sec) { const s = m.userData.ball || m.boundingSphere; const d = Math.hypot(s.center.x - p.x, s.center.z - p.z) - s.radius; m.visible = d < m.userData.far; } },
     obst(x, z, fn) { const i = Math.floor((x + HALF) / 8), j = Math.floor((z + HALF) / 8); for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) { const l = grid.get(key(i + a, j + b)); if (l) for (const o of l) fn(o); } },

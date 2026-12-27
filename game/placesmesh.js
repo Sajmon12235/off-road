@@ -1,0 +1,117 @@
+// Nowe miejsca na ekranie: drewno, kamień, płoty, słupy i rzeczy, które da się przewrócić. Kształty liczy places.js.
+import * as T from 'three';
+import { HALF, clamp, lerp, rng, noise } from './terrain.js';
+import { BRIDGE, FORT, TOR } from './places.js';
+
+// ---------- tekstury liczone w kodzie ----------
+function canvas(S, H, fn) { const c = document.createElement('canvas'); c.width = S; c.height = H; fn(c.getContext('2d'), S, H); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 4; return t; }
+const grain = () => canvas(256, 256, (g, S) => {            // deska: słoje wzdłuż osi v, sęki, pęknięcia
+  const r = rng(31), im = g.createImageData(S, S); for (let j = 0, k = 0; j < S; j++) for (let i = 0; i < S; i++, k += 4) { const u = i / S, v = j / S, w = Math.sin(v * 6.283) * .02 + noise(u * 6, v * 2 + 7) * .02, a = noise((u + w) * 46, Math.sin(v * 6.283) * 1.3 + 3) * .5 + .5, b = noise((u + w) * 120, Math.sin(v * 6.283) * 3 + 9) * .5 + .5, q = .62 + a * .3 + b * .16; im.data[k] = 232 * q; im.data[k + 1] = 214 * q; im.data[k + 2] = 190 * q; im.data[k + 3] = 255; } g.putImageData(im, 0, 0);
+  for (let i = 0; i < 7; i++) { const x = r() * S, y = r() * S, q = 3 + r() * 5; g.fillStyle = 'rgba(50,34,20,.75)'; g.beginPath(); g.ellipse(x, y, q * .6, q, 0, 0, 7); g.fill(); g.strokeStyle = 'rgba(70,48,28,.4)'; g.lineWidth = 1.5; g.beginPath(); g.ellipse(x, y, q * 1.3, q * 2.1, 0, 0, 7); g.stroke(); }
+  for (let i = 0; i < 16; i++) { g.strokeStyle = `rgba(30,20,12,${.25 + r() * .4})`; g.lineWidth = .7 + r(); const x = r() * S, y = r() * S; g.beginPath(); g.moveTo(x, y); g.lineTo(x + (r() - .5) * 5, y + 30 + r() * 80); g.stroke(); }
+});
+const bark = () => canvas(256, 256, (g, S) => {             // kora: podłużne płaty z ciemnymi bruzdami
+  const im = g.createImageData(S, S), r = rng(5), A = Array.from({ length: 18 }, (_, i) => (i + r() * .7) / 18 * S); for (let j = 0, k = 0; j < S; j++) for (let i = 0; i < S; i++, k += 4) { const x = i + Math.sin(j / S * 6.283 * 2 + i * .02) * 7 + noise(i * .06, j * .05) * 9; let d = 99; for (const a of A) { const e = Math.abs(((x - a + S * 1.5) % S) - S / 2); d = Math.min(d, e); } const n = noise(i * .15, j * .07 + 5) * .5 + .5, q = clamp(d / 4.5) * .55 + .28 + n * .3; im.data[k] = 205 * q; im.data[k + 1] = 178 * q; im.data[k + 2] = 150 * q; im.data[k + 3] = 255; } g.putImageData(im, 0, 0);
+});
+
+// ---------- zbiorcza siatka: wiele brył w jednym rysowaniu ----------
+const Q0 = new T.Quaternion(), UP = new T.Vector3(0, 1, 0), v = new T.Vector3(), nn = new T.Vector3();
+export class Batch {
+  constructor() { this.p = []; this.n = []; this.u = []; this.c = []; }
+  tri(M, N, P, no, uv, col) { for (let i = 0; i < 3; i++) { v.set(...P[i]).applyMatrix4(M); this.p.push(v.x, v.y, v.z); nn.set(...(Array.isArray(no[0]) ? no[i] : no)).applyMatrix3(N).normalize(); this.n.push(nn.x, nn.y, nn.z); this.u.push(...uv[i]); this.c.push(...(Array.isArray(col[0]) ? col[i] : col)); } }
+  // prostopadłościan; słoje wzdłuż najdłuższego boku, k: ile metrów na powtórzenie
+  box(M, w, h, l, col = [1, 1, 1], k = 1.4) {
+    const N = new T.Matrix3().setFromMatrix4(M), D = [w, h, l], s = D.map(q => q / 2), o = (this.p.length % 97) / 97;
+    for (let a = 0; a < 3; a++) for (const e of [-1, 1]) { let b = (a + 1) % 3, c = (a + 2) % 3; if (D[b] > D[c]) [b, c] = [c, b]; const pt = (i, j) => { const q = [0, 0, 0]; q[a] = e * s[a]; q[b] = i * s[b]; q[c] = j * s[c]; return q; }, uv = (i, j) => [i * s[b] / k + o, j * s[c] / k + o * 3], no = [0, 0, 0]; no[a] = e; const A = [-1, -1], B = [1, -1], C = [1, 1], E = [-1, 1], flip = (((b - a + 3) % 3 === 1) ? e > 0 : e < 0), f = flip ? [[A, B, C], [A, C, E]] : [[A, C, B], [A, E, C]]; for (const t of f) this.tri(M, N, t.map(q => pt(...q)), no, t.map(q => uv(...q)), col); }
+  }
+  // walec wzdłuż lokalnego z
+  cyl(M, r0, r1, l, n = 9, col = [1, 1, 1], caps, capCol, wob = 0) {
+    const N = new T.Matrix3().setFromMatrix4(M), o = (this.p.length % 89) / 89, R = (i, e) => (e < 0 ? r0 : r1) * (1 + wob * noise(i % n * 1.9 + o * 40, e)), P = (i, e) => { const a = i / n * 6.2832; return [Math.cos(a) * R(i, e), Math.sin(a) * R(i, e), e * l / 2]; }, no = i => [Math.cos(i / n * 6.2832), Math.sin(i / n * 6.2832), 0];
+    for (let i = 0; i < n; i++) { const a = P(i, -1), b = P(i + 1, -1), c = P(i + 1, 1), d = P(i, 1), U = (i, e) => [i / n * Math.max(1, Math.round(r0 * 6)) + o, e * l / 2.4 + o]; this.tri(M, N, [a, b, c], [no(i), no(i + 1), no(i + 1)], [U(i, 0), U(i + 1, 0), U(i + 1, 1)], col); this.tri(M, N, [a, c, d], [no(i), no(i + 1), no(i)], [U(i, 0), U(i + 1, 1), U(i, 1)], col); if (caps) for (const e of [-1, 1]) { const p = P(i, e), q = P(i + 1, e), t = e > 0 ? [[0, 0, l / 2], p, q] : [[0, 0, -l / 2], q, p]; caps.tri(M, N, t, [0, 0, e], [[0, 0], [.02, .3], [.04, .3]], capCol || [1.25, 1.05, .8]); } }
+  }
+  mesh(mat) { const g = new T.BufferGeometry(); for (const [k, a, s] of [['position', this.p, 3], ['normal', this.n, 3], ['uv', this.u, 2], ['color', this.c, 3]]) g.setAttribute(k, new T.Float32BufferAttribute(a, s)); g.computeBoundingSphere(); const m = new T.Mesh(g, mat); m.castShadow = m.receiveShadow = true; m.matrixAutoUpdate = false; m.userData.ball = g.boundingSphere; return m; }
+}
+const mtx = (x, y, z, a = 0, tilt = 0, roll = 0) => new T.Matrix4().compose(v.set(x, y, z).clone(), Q0.clone().setFromEuler(new T.Euler(tilt, a, roll, 'YXZ')), new T.Vector3(1, 1, 1));
+
+export function buildPlaces(t, O, D, scene, plants, sites, rockTex) {
+  const wood = new T.MeshStandardMaterial({ map: grain(), vertexColors: true, roughness: .92 }), brk = new T.MeshStandardMaterial({ map: bark(), vertexColors: true, roughness: .97 }), stone = new T.MeshStandardMaterial({ map: rockTex.map, vertexColors: true, roughness: .95 }), paint = new T.MeshStandardMaterial({ vertexColors: true, roughness: .75 });
+  const put = (b, m, far) => { if (!b.p.length) return; const o = b.mesh(m); o.userData.far = far; scene.add(o); plants.add(o); return o; }, r = rng(1234), W = [.62, .5, .37], G = [.5, .46, .4], tone = (c, d = .3) => { const q = 1 - d / 2 + r() * d; return c.map(x => x * q); };
+  const old = [.52, .45, .37];
+
+  // ---------- tor ----------
+  { const b = new Batch(), k = new Batch(), c = new Batch(), at = (o, u, h, w, tilt = 0, roll = 0, ry = 0) => mtx(o.x + u * o.c + w * o.n, h, o.z - u * o.n + w * o.c, o.a + ry, tilt, roll);
+    for (const o of O.ride) {
+      if (o.k === 'log') k.cyl(at(o, 0, o.y, 0, -Math.atan(o.g)), o.r, o.r, o.l * 2, 11, tone([.95, .85, .75]), b, [1.1, .9, .66], .05);
+      else if (o.k === 'slab') { const n = Math.round(o.l * 2 / .25), th = Math.atan(o.g); for (let i = 0; i < n; i++) { const w = (i + .5) / n * o.l * 2 - o.l; b.box(at(o, (r() - .5) * .08, o.y + o.g * w - .035, w, -th), o.w * 2, .07, .235, tone(W, .45)); } for (const e of [-1, 1]) { b.box(at(o, e * (o.w - .25), o.y - .17, 0, -th), .14, .2, o.l * 2 / Math.cos(th), tone([.4, .31, .22])); for (const q of [-.85, 0, .85]) { const h = o.y + o.g * q * o.l - .2 - TOR.y; if (h > .12) b.box(at(o, e * (o.w - .25), TOR.y + h / 2, q * o.l), .16, h, .16, tone([.4, .31, .22])); } if (o.y > TOR.y + .9) b.box(at(o, e * (o.w - .25), TOR.y + .5, 0, .24), .08, .1, o.l * 2, tone([.42, .33, .24])); } }
+      else if (o.k === 'hump') { const n = 11, f = q => o.y + o.h * (.5 + .5 * Math.cos(Math.PI * q / o.l)); for (let i = 0; i < n; i++) { const a = (i / n * 2 - 1) * o.l, q = ((i + 1) / n * 2 - 1) * o.l, th = Math.atan2(f(q) - f(a), q - a); b.box(at(o, 0, (f(a) + f(q)) / 2 - .03, (a + q) / 2, -th), o.w * 2, .06, Math.hypot(q - a, f(q) - f(a)) * .95, tone(W, .45)); for (const e of [-1, 1]) { const h = (f(a) + f(q)) / 2 - .06 - TOR.y; if (h > .03) b.box(at(o, e * (o.w - .06), TOR.y + h / 2, (a + q) / 2), .08, h, q - a, tone([.38, .3, .21])); } } }
+    }
+    // bramy startu i mety, opony wyznaczające zakręt
+    const gate = (x, z, txt, col) => { for (const e of [-1, 1]) { b.cyl(mtx(x, TOR.y + 2, z + e * 3.6, 0, Math.PI / 2), .12, .1, 4.3, 9, tone(W)); plants.solid(x, z + e * 3.6, .18, TOR.y + 4); } b.box(mtx(x, TOR.y + 4.05, z), .14, .16, 7.6, W); const cv = canvas(1024, 128, (g, S, H) => { g.fillStyle = col; g.fillRect(0, 0, S, H); for (let i = 0; i < 32; i++) for (let j = 0; j < 2; j++) { g.fillStyle = (i + j) & 1 ? '#f4efe2' : '#1c1a17'; g.fillRect(i < 16 ? i * 10 : S - 320 + i * 10, j * 64, 10, 64); } g.fillStyle = '#f8f3e6'; g.font = '800 92px "Saira Condensed","Arial Narrow",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, S / 2, H / 2 + 5); }), m = new T.Mesh(new T.PlaneGeometry(7.1, .89), new T.MeshStandardMaterial({ map: cv, roughness: .8 })); for (const e of [-1, 1]) { const q = m.clone(); q.position.set(x + e * .085, TOR.y + 3.5, z); q.rotation.y = e * Math.PI / 2; q.castShadow = e > 0; q.userData.ball = new T.Sphere(q.position, 4); q.userData.far = 420; scene.add(q); plants.add(q); } };
+    gate(-49, TOR.a, 'START', '#b23a24'); gate(-50.5, TOR.b, 'META', '#2f5f7c');
+    const tyre = new Batch(); for (let i = 0; i < 13; i++) { const a = -1.5 + i * .25, R = 6.6, x = 22 + Math.cos(a) * R, z = TOR.z + Math.sin(a) * R, n = i % 3 === 1 ? 2 : 1; for (let j = 0; j < n; j++) ring(tyre, mtx(x, TOR.y + .13 + j * .25, z, i, Math.PI / 2), .29, .125, i & 1 ? [.5, .1, .06] : [.06, .06, .065]); O.tyres?.push([x, z]); plants.solid(x, z, .36, TOR.y + n * .25); }
+    put(b, wood, 380); put(k, brk, 380); put(tyre, paint, 260);
+  }
+  // ---------- most ----------
+  { const b = new Batch(), B = BRIDGE, L = B.x1 - B.x0, n = Math.round(L / .27), dark = [.36, .29, .22]; for (let i = 0; i < n; i++) b.box(mtx(B.x0 + (i + .5) * L / n, B.y - .04 + (r() - .5) * .012, B.z + (r() - .5) * .09, Math.PI / 2 + (r() - .5) * .012), B.w * 2 + .5, .08, L / n - .025, tone(old, .5));
+    const X = (x, y, z, w, h, l, col, ry = 0, rl = 0) => b.box(mtx(x, y, z, ry, 0, rl), w, h, l, col); for (const e of [-1, 0, 1]) X((B.x0 + B.x1) / 2, B.y - .26, B.z + e * 1.45, L + 2.4, .36, .26, tone(dark, .2));
+    for (const e of [-1, 1]) { const z = B.z + e * (B.w - .1); X((B.x0 + B.x1) / 2, B.y + .12, z, L, .2, .2, tone(dark, .2)); for (let i = 0; i <= 11; i++) { const x = B.x0 + i * L / 11; X(x, B.y + .42, z + e * .24, .13, 1.35, .13, tone(old)); if (i < 11) for (const q of [-1, 1]) if ((i & 1) === (q > 0 ? 1 : 0)) b.box(mtx(x + L / 22, B.y + .62, z + e * .25, 0, 0, q * .36), L / 11 * 1.05, .07, .06, tone(old)); } X((B.x0 + B.x1) / 2, B.y + 1.08, z + e * .24, L + .2, .1, .16, tone(old)); }
+    // kozły: nogi do ziemi po bokach przejazdu i zastrzały
+    for (const f of [.17, .83]) { const x = lerp(B.x0, B.x1, f); for (const e of [-1, 1]) { const zt = B.z + e * 1.5, zb = B.z + e * 2.5, y0 = Math.min(t.height(x, zb), t.height(x, zt)) - .5, h = B.y - .44 - y0, a = Math.atan2(zb - zt, h); b.box(mtx(x, y0 + h / 2, (zt + zb) / 2, 0, -a), .26, h / Math.cos(a), .26, tone(dark)); plants.solid(x, zb, .3, B.y - 1); } const y0 = t.height(x, B.z); for (let y = B.y - 1.2; y > y0 + .5; y -= 2.1) X(x, y, B.z, .16, .16, 3.4 + (B.y - y) * .2, tone(dark)); b.box(mtx(x, (B.y - .5 + Math.max(y0, B.y - 5)) / 2, B.z, 0, .75), .12, 4.4, .12, tone(dark)); const s = f < .5 ? 1 : -1; for (const e of [-1, 1]) b.box(mtx(x + s * 1.7, B.y - 1.75, B.z + e * 1.45, 0, 0, s * -.92), .18, 4.2, .18, tone(dark)); }
+    put(b, wood, 520);
+  }
+  // ---------- ruiny ----------
+  { const b = new Batch(), F = FORT, sc = c => tone(c, .35), A = [2.5, 2.3, 2.0]; const block = (x, y, z, a, w, h, l) => b.box(mtx(x, y, z, a + (r() - .5) * .05, (r() - .5) * .04, (r() - .5) * .03), w, h, l, sc(A), 1.1);
+    for (const [x, z, a, h] of O.walls) { const cu = Math.max(1, Math.round(h / .42)); for (let j = 0; j < cu; j++) { const m = 4; for (let i = 0; i < m; i++) { if (j > cu - 3 && r() < .22 + (j === cu - 1 ? .28 : 0)) continue; const e = ((i + .5 + (j & 1 ? .25 : -.05)) / m - .5) * 3.3, y = F.y - .12 + (j + .5) * h / cu + .06; block(x - Math.sin(a) * e, y, z + Math.cos(a) * e, -a, .8 + r() * .14, h / cu * .97, .82); } } }
+    for (const e of [-1, 1]) { for (let j = 0; j < 11; j++) block(F.x - 14, F.y + .2 + j * .45, F.z + e * 3.1, 0, 1.3, .44, 1.25); for (let j = 0; j < 7; j++) block(F.x - 13.7, F.y + .2 + j * .42, F.z + e * 4.6, e * -.3, .85, .41, 1.7); }
+    for (let i = 0; i < 9; i++) { const a = (i + .5) / 9 * Math.PI, R = 2.95; if (i === 5) continue; b.box(mtx(F.x - 14, F.y + 4.75 + Math.sin(a) * R * .8, F.z + Math.cos(a) * R, 0, Math.PI / 2 - a), 1.15, .72, 1.16, sc(A), 1.1); }
+    const tx = F.x + 7.5, tz = F.z - 6.5; for (let j = 0; j < 19; j++) { const top = 5 + 3.4 * Math.sin(1.1); for (let i = 0; i < 13; i++) { const a = (i + (j & 1) * .5) / 13 * 6.283, lim = 6.2 + 2.6 * Math.sin(a + .6) + noise(a * 2, 5) * 1.4, y = F.y + .1 + j * .45; if (j * .45 > lim || (Math.abs(a - 3.4) < .3 && j > 9 && j < 13)) continue; block(tx + Math.cos(a) * 2.75, y, tz + Math.sin(a) * 2.75, -a, .7, .44, 1.36); } }
+    for (const o of O.ride) if (o.k === 'kamien') { const M = mtx(o.x, o.y, o.z, o.a, -Math.atan(o.g), Math.atan(o.u)); M.multiply(new T.Matrix4().makeTranslation(0, -.3, 0)); b.box(M, o.w * 2, .6, o.l * 2, sc(A), 1.1); }
+    put(b, stone, 520);
+  }
+  // ---------- punkt widokowy, bród i tabliczki ----------
+  { const b = new Batch(), p = new Batch(), s = sites.punkt, y = (x, z) => t.height(x, z), px = s.x - 1, pz = s.z + 8.4; for (let i = -3; i <= 3; i++) { const x = px + i * 1.6, z = pz; b.cyl(mtx(x, y(x, z) + .35, z, 0, Math.PI / 2), .08, .08, 1.5, 7, tone(W)); plants.solid(x, z, .35, y(x, z) + 1.1); if (i < 3) { const x2 = x + 1.6, h = (y(x, z) + y(x2, z)) / 2, a = Math.atan2(y(x2, z) - y(x, z), 1.6); for (const q of [.5, .95]) b.box(mtx(x + .8, h + q, z, 0, 0, a), 1.68, .1, .07, tone(W)); } }
+    { const x = px - 6.2, z = pz - 1.2, h = y(x, z); for (const e of [-.7, .7]) b.box(mtx(x + e, h + .22, z), .12, .46, .4, tone(W)); b.box(mtx(x, h + .47, z), 1.9, .07, .46, tone(W)); b.box(mtx(x, h + .82, z - .24, 0, -.15), 1.9, .3, .05, tone(W)); plants.solid(x, z, .8, h + .8); }
+    p.cyl(mtx(px + 5.6, y(px + 5.6, pz - .8) + .6, pz - .8, 0, Math.PI / 2), .06, .05, 1.3, 8, [.2, .24, .27]); p.cyl(mtx(px + 5.6, y(px + 5.6, pz - .8) + 1.3, pz - .75, 0, .12), .11, .15, .6, 10, [.12, .3, .38]);
+    for (const [x, e] of [[24, 1], [24, -1], [1, 1], [1, -1], [13, 1], [13, -1]]) { const z = 297.3 + e * 4.9, h = Math.max(y(x, z), -.9); for (let i = 0; i < 6; i++) p.cyl(mtx(x, h + .2 + i * .4, z, 0, Math.PI / 2), .06, .06, .4, 7, i & 1 ? [.75, .72, .65] : [.6, .06, .03]); }
+    put(b, wood, 260); put(p, paint, 240);
+  }
+  // ---------- drobiazgi w całym świecie: instancje w kawałkach po 154 m ----------
+  const inst = (g, m, list, far, set) => { const bins = new Map(); for (const o of list) { const k = Math.floor((o.x + HALF) / 154) * 99 + Math.floor((o.z + HALF) / 154); (bins.get(k) || bins.set(k, []).get(k)).push(o); } for (const l of bins.values()) { const q = new T.InstancedMesh(g, m, l.length), M = new T.Matrix4(), C = new T.Color(); l.forEach((o, i) => { set(o, M); q.setMatrixAt(i, M); const d = .75 + r() * .5; q.setColorAt(i, C.setRGB(d, d, d)); o.m ||= []; o.m.push([q, i]); o.M = M.clone(); }); q.computeBoundingSphere(); q.boundingSphere.radius += 3; q.castShadow = q.receiveShadow = true; q.userData.far = far; scene.add(q); plants.add(q); } };
+  const geo = fn => { const b = new Batch(); fn(b); return b.mesh(wood).geometry; }, I = mtx(0, 0, 0);
+  const trunk = geo(b => { b.cyl(I, 1, .86, 1, 11, [.9, .8, .7], null, null, .09); }), cut = geo(b => { const e = new Batch(); e.cyl(I, .97, .84, 1.002, 11, W, b, [1.15, .95, .7], .09); });
+  const twig = geo(b => { const q = rng(8); for (let i = 0; i < 7; i++) { const a = q() * 6.28, z = -.35 + i * .13; b.cyl(new T.Matrix4().makeTranslation(Math.cos(a) * 1.25, Math.sin(a) * 1.25, z).multiply(new T.Matrix4().makeRotationZ(a - 1.57)).multiply(new T.Matrix4().makeRotationX(-1.2)).multiply(new T.Matrix4().makeScale(1, 1, 1)), .16, .09, .9 + q(), 5, [.7, .6, .5]); } });
+  const lay = (o, M) => M.compose(v.set(o.x, o.y, o.z), new T.Quaternion().setFromEuler(new T.Euler(-Math.atan(o.g), o.a, 0, 'YXZ')), new T.Vector3(o.r, o.r, o.l * 2));
+  inst(trunk, brk, D.logs, 210, lay); inst(cut, wood, D.logs, 150, lay); inst(twig, brk, D.logs, 110, (o, M) => { lay(o, M); M.multiply(new T.Matrix4().makeRotationZ(o.x)); });
+  const st = (o, M) => M.compose(v.set(o.x, o.y - .22, o.z), new T.Quaternion().setFromEuler(new T.Euler(-Math.PI / 2, o.a, 0, 'YXZ')), new T.Vector3(o.w * 1.12, o.w * 1.12, .5)); inst(geo(b => b.cyl(I, 1.18, .95, 1, 10, [.85, .76, .66], null, null, .14)), brk, D.stumps, 130, st); inst(geo(b => { new Batch().cyl(I, 1.1, .94, 1.01, 10, W, b, [1.2, 1, .74], .1); }), wood, D.stumps, 100, st);
+  // płoty i pachołki dają się przewrócić
+  const F = D.fences.map(([x, z, a]) => { const s = 1.3, y0 = t.height(x - Math.sin(a) * s, z - Math.cos(a) * s), y1 = t.height(x + Math.sin(a) * s, z + Math.cos(a) * s); return { x, z, a, y: (y0 + y1) / 2, tilt: -Math.atan2(y1 - y0, 2 * s), hl: 1.3, k: 'plot' }; });
+  inst(geo(b => { b.box(mtx(0, .5, -1.3), .11, 1.3, .11, old); for (const [y, q] of [[.42, .012], [.86, -.01]]) b.box(mtx(.07, y, 0, 0, q), .05, .13, 2.68, old); }), wood, F, 240, (o, M) => M.copy(mtx(o.x, o.y, o.z, o.a, o.tilt)));
+  const cones = []; for (let i = 0; i < 9; i++) for (const e of [-1, 1]) cones.push([-46 + i * 8.6, TOR.a + e * 3.4], [-46 + i * 8.6, TOR.b + e * 3.6]); const K = cones.filter(([x, z]) => !(z < TOR.b && x > -4 && x < 22 || z > TOR.b && z < TOR.z && x > -4 && x < 22)).map(([x, z]) => ({ x, z, a: 0, y: t.height(x, z), tilt: 0, hl: .15, k: 'pacholek' }));
+  inst(geo(b => { b.box(mtx(0, .02, 0), .34, .04, .34, [.7, .12, .03]); const c = [[.7, .12, .03], [.85, .85, .8], [.7, .12, .03]]; for (let i = 0; i < 3; i++) b.cyl(mtx(0, .04 + .09 + i * .18, 0, 0, -Math.PI / 2), .13 - i * .036, .13 - (i + 1) * .036, .18, 9, c[i]); }), paint, K, 160, (o, M) => M.copy(mtx(o.x, o.y, o.z)));
+  // słupy i druty
+  const P = D.poles.flat(); inst(geo(b => { b.cyl(mtx(0, 3.6, 0, 0, -Math.PI / 2), .13, .09, 8.2, 8, [.5, .42, .34]); b.box(mtx(0, 7.2, 0), 1.9, .12, .1, [.45, .38, .3]); for (const x of [-.8, 0, .8]) b.cyl(mtx(x, x ? 7.36 : 7.8, 0, 0, -Math.PI / 2), .045, .035, .2, 6, [.8, .85, .85]); }), wood, P, 560, (o, M) => M.copy(mtx(o.x, o.y, o.z, o.a))); for (const p of P) plants.solid(p.x, p.z, .22, p.y + 7);
+  { const pos = []; for (const run of D.poles) for (let i = 0; i < run.length - 1; i++) { const a = run[i], b = run[i + 1]; for (const e of [-.8, 0, .8]) { const h = e ? 7.45 : 7.9, A = [a.x + Math.cos(a.a) * e, a.y + h, a.z - Math.sin(a.a) * e], C = [b.x + Math.cos(b.a) * e, b.y + h, b.z - Math.sin(b.a) * e], L = Math.hypot(C[0] - A[0], C[2] - A[2]); let q = A; for (let s = 1; s <= 10; s++) { const f = s / 10, n = [lerp(A[0], C[0], f), lerp(A[1], C[1], f) - 4 * f * (1 - f) * L * .022, lerp(A[2], C[2], f)]; pos.push(...q, ...n); q = n; } } }
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); const l = new T.LineSegments(g, new T.LineBasicMaterial({ color: 0x17181a, transparent: true, opacity: .7 })); scene.add(l); }
+  return breakables([...F, ...K]);
+}
+function ring(b, M, R, r, col) { const N = new T.Matrix3().setFromMatrix4(M), A = 14, B = 7, P = (i, j) => { const a = i / A * 6.2832, c = j / B * 6.2832, q = R + Math.cos(c) * r; return [[Math.cos(a) * q, Math.sin(a) * q, Math.sin(c) * r], [Math.cos(a) * Math.cos(c), Math.sin(a) * Math.cos(c), Math.sin(c)]]; }; for (let i = 0; i < A; i++) for (let j = 0; j < B; j++) { const p = P(i, j), q = P(i + 1, j), s = P(i + 1, j + 1), t = P(i, j + 1), z = [0, 0]; b.tri(M, N, [p[0], q[0], s[0]], [p[1], q[1], s[1]], [z, z, z], col); b.tri(M, N, [p[0], s[0], t[0]], [p[1], s[1], t[1]], [z, z, z], col); } }
+
+// Płot albo pachołek uderzony autem przewraca się w stronę jazdy i zostaje tak, dopóki auto nie odjedzie daleko.
+function breakables(list) {
+  const cells = new Map(), key = (x, z) => Math.floor(x / 8) * 5000 + Math.floor(z / 8), live = new Set(), down = new Set(), A = new T.Matrix4(), B = new T.Matrix4(), ax = new T.Vector3(); for (const o of list) { const k = key(o.x, o.z); (cells.get(k) || cells.set(k, []).get(k)).push(o); }
+  const pose = o => { ax.set(Math.cos(o.dir), 0, -Math.sin(o.dir)); A.makeTranslation(o.x + Math.sin(o.dir) * o.push, o.y, o.z + Math.cos(o.dir) * o.push).multiply(B.makeRotationAxis(ax, o.f)).multiply(B.makeTranslation(-o.x, -o.y, -o.z)).multiply(o.M); for (const [m, i] of o.m) { m.setMatrixAt(i, A); m.instanceMatrix.needsUpdate = true; } };
+  return {
+    list, reset() { for (const o of down) { o.f = o.push = 0; pose(o); } down.clear(); live.clear(); },
+    tick(car, dt, hit) {
+      const p = car.p, sp = Math.hypot(car.v.x, car.v.z), q = car.q, fx = 2 * (q.x * q.z + q.w * q.y), fz = 1 - 2 * (q.x * q.x + q.y * q.y), l = Math.hypot(fx, fz) || 1, X = fx / l, Z = fz / l;
+      if (sp > .4) for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) { const c = cells.get(key(p.x + i * 8, p.z + j * 8)); if (c) for (const o of c) { if (down.has(o) || Math.abs(p.y - o.y) > 2.2) continue; let t = false; for (const e of o.hl > .5 ? [-1, -.5, 0, .5, 1] : [0]) { const dx = o.x + Math.sin(o.a) * o.hl * e - p.x, dz = o.z + Math.cos(o.a) * o.hl * e - p.z, f = dx * X + dz * Z, s = dx * Z - dz * X; if (Math.abs(s) < .95 && f > car.s.rear - .85 && f < car.s.front + .8) t = true; } if (!t) continue; o.dir = Math.atan2(car.v.x, car.v.z); if (o.hl > .5) { const d = Math.sin(o.a) * Math.cos(o.dir) - Math.cos(o.a) * Math.sin(o.dir); o.dir = o.a + (d > 0 ? -1.5708 : 1.5708); } o.f = 0; o.push = 0; o.w = 1.5 + Math.min(sp, 14) * .5; o.go = Math.min(sp * .05, .5); down.add(o); live.add(o); hit(o, sp); } }
+      for (const o of live) { o.w += dt * 7; o.f = Math.min(o.f + o.w * dt, 1.5); o.push = Math.min(o.push + o.go * o.w * dt, o.go); pose(o); if (o.f >= 1.5) live.delete(o); }
+      for (const o of down) if (Math.hypot(o.x - p.x, o.z - p.z) > 170) { o.f = o.push = 0; pose(o); down.delete(o); }
+    },
+  };
+}
+export function signs(sites, t, scene, plants) {            // tablice z nazwami przy nowych miejscach
+  const AT = { tor: [-62.5, -183, 1.2], punkt: [-15, -254, .3], most: [90, -240.2, .5], wawoz: [121.5, -205, .2], brod: [-9, 291.5, 0], ruiny: [-292, 183.5, -1.2] };
+  const wood = new T.MeshStandardMaterial({ color: 0x7a5433, roughness: .9 }), dark = new T.MeshStandardMaterial({ color: 0x4a3524, roughness: .9 });
+  for (const id in AT) { const [x, z, a] = AT[id], c = canvas(512, 112, q => { q.fillStyle = '#5d4027'; q.fillRect(0, 0, 512, 112); q.strokeStyle = '#f0e4c8'; q.lineWidth = 6; q.strokeRect(9, 9, 494, 94); q.fillStyle = '#f6efe0'; q.font = '800 54px "Saira Condensed","Arial Narrow",sans-serif'; q.textAlign = 'center'; q.textBaseline = 'middle'; q.fillText(sites[id].name, 256, 60, 470); }), f = new T.MeshStandardMaterial({ map: c, roughness: .9 }), g = new T.Group(), pl = new T.Mesh(new T.BoxGeometry(2.4, .53, .07), [wood, wood, wood, wood, f, f]); pl.position.y = 1.55; pl.castShadow = true; g.add(pl); for (const e of [-.95, .95]) { const l = new T.Mesh(new T.CylinderGeometry(.05, .05, 2.1, 6), dark); l.position.set(e, .75, 0); l.castShadow = true; g.add(l); } g.position.set(x, t.height(x, z), z); g.rotation.y = a; g.userData.ball = new T.Sphere(g.position, 2); g.userData.far = 300; scene.add(g); plants.add(g); plants.solid(x, z, .5, t.height(x, z) + 1.8); }
+}

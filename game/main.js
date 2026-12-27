@@ -56,8 +56,13 @@ const splat = (() => {
   for (let y = 0, k = 0; y < S; y++) for (let x = 0; x < S; x++, k++) { a[k * 4] = 255 * clamp((fbm(x, y, 5, 5, 'a') - .5) * 1.9 + .5); a[k * 4 + 1] = 255 * clamp((fbm(x, y, 24, 4, 'b') - .5) * 1.8 + .5); a[k * 4 + 2] = 255 * dots[k]; a[k * 4 + 3] = 255; }
   const t = new T.DataTexture(a, S, S); t.wrapS = t.wrapT = T.RepeatWrapping; t.magFilter = T.LinearFilter; t.minFilter = T.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return { value: t };
 })(), axleZ = { value: new T.Vector2(1.2, -1.2) };
-function muddy(mat) {
-  mat.onBeforeCompile = s => { s.uniforms.uM = dirt; s.uniforms.uSp = splat; s.uniforms.uAx = axleZ; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vO,vON;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvO=position;vON=normal;');
+// flat: ugięta opona koła i, [promień, ugięcie, normalna gruntu]: dół się spłaszcza, a boki wybrzuszają
+const FLAT = [0, 1, 2, 3].map(() => ({ r: { value: new T.Vector2(.4, 0) }, n: { value: new T.Vector3(0, 1, 0) } })), SQUASH = `
+{mat3 wm=mat3(modelMatrix);vec3 q=wm*transformed;float lim=uFl.x-uFl.y,h=-dot(q,uFn),ax=length(q-uFn*dot(q,uFn));float k=smoothstep(lim-uFl.x*.42,lim,h);
+vec3 sd=normalize(wm[0]);q+=sd*sign(dot(q,sd))*k*uFl.y*.75*smoothstep(.04,.1,abs(dot(q,sd)));if(h>lim)q+=uFn*(h-lim);transformed=inverse(wm)*q;}`;
+function soft(mat, i) { const m = muddy(mat.clone(), FLAT[i]); return m; }
+function muddy(mat, flat) {
+  mat.onBeforeCompile = s => { s.uniforms.uM = dirt; s.uniforms.uSp = splat; s.uniforms.uAx = axleZ; if (flat) { s.uniforms.uFl = flat.r; s.uniforms.uFn = flat.n; } s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vO,vON;' + (flat ? 'uniform vec2 uFl;uniform vec3 uFn;' : '')).replace('#include <begin_vertex>', '#include <begin_vertex>\nvO=position;vON=normal;' + (flat ? SQUASH : ''));
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vO,vON;uniform float uM;uniform sampler2D uSp;uniform vec2 uAx;float mudK;').replace('#include <map_fragment>', `#include <map_fragment>
 { vec3 w=pow(abs(vON)+.001,vec3(3.));w/=w.x+w.y+w.z;vec3 p=vO*.62;
   vec3 n=texture2D(uSp,p.zy+vec2(vO.x>0.?.37:0.,0.)).rgb*w.x+texture2D(uSp,p.xz+.21).rgb*w.y+texture2D(uSp,p.xy+.53).rgb*w.z;
@@ -68,7 +73,7 @@ function muddy(mat) {
   mudK=max(film*(.72+.28*n.g),drop*.92)*smoothstep(0.,.08,uM);
   vec3 c=mix(vec3(.2,.145,.092),vec3(.085,.056,.033),clamp(film*.75+(n.g-.5)*.9+drop*.65,0.,1.));
   diffuseColor.rgb=mix(diffuseColor.rgb,c,mudK*.94); }`).replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor*=1.-mudK;roughnessFactor=mix(roughnessFactor,.9,mudK);'); };
-  return mat;
+  mat.customProgramCacheKey = () => flat ? 'brud-opona' : 'brud'; return mat;
 }
 // materiały opisane w pliku auta: tekstury, szyby i paleta jednolitych kolorów
 async function fromFile(d) {
@@ -93,7 +98,8 @@ async function loadCar(id, cb = () => {}) {
     const m = new T.Mesh(g, own ? own[h.mat] : h.name === 'glass' ? glass : two && /^(w|spare)/.test(h.name) ? wmat : mat); m.castShadow = !m.material.transparent; m.receiveShadow = true; m.userData.axle = h.name === 'axle';
     if (h.name[0] === 'w') wheels[['wFL', 'wFR', 'wRL', 'wRR'].indexOf(h.name)].add(m); else { m.position.set(-COM.x, -COM.y, -COM.z); root.add(m); }
   }
-  return { id, root, wheels, mats: own || [mat, wmat, glass].filter(Boolean) };
+  const mats = own || [mat, wmat, glass].filter(Boolean), more = []; wheels.forEach((w, i) => { const c = new Map(); for (const o of w.children) { if (o.material.transparent) continue; if (!c.has(o.material)) { c.set(o.material, soft(o.material, i)); more.push(c.get(o.material)); } o.material = c.get(o.material); } });
+  return { id, root, wheels, mats: [...mats, ...more] };
 }
 
 // ---------- start ----------
@@ -130,7 +136,7 @@ async function init(saved) {
   const tunes = store.json('bezdroza-tuning'), tuneOf = id => fixTune(tunes[id]);
   const inRoom = () => st.mode === 'menu' && lobby?.view === 'garage', view = () => inRoom() && room ? room.scene : scene;
   // montaż części: seryjne koła albo terenowe, do tego zawieszenie z axles.js
-  function needKit() { return kitP ??= loadParts(muddy, tx).then(k => { kit = k; room?.stack(k.tire); fit(); shine(); }, e => { kitP = null; throw e; }); }
+  function needKit() { return kitP ??= loadParts(muddy, tx, soft).then(k => { kit = k; room?.stack(k.tire); fit(); shine(); }, e => { kitP = null; throw e; }); }
   function fit() {
     const t = car.s.tune2; model.wheels.forEach((w, i) => { const own = !!(t.tire && kit); w.children.forEach(o => { if (!o.userData.kit) o.visible = !own; }); kit?.sets.forEach((l, k) => { if (own && k === t.tire - 1) { w.add(l[i]); l[i].scale.setScalar(car.s.R); } else l[i].removeFromParent(); }); });
     model.part?.children.forEach(o => { if (o.userData.axle) o.visible = !t.susp; }); kit?.paint(t.rim); under.fit(car, model.id); axleZ.value.set(car.wheels[0].z, car.wheels[2].z);
@@ -368,7 +374,7 @@ async function init(saved) {
     const m = model.root; m.position.set(car.p.x, car.p.y, car.p.z); m.quaternion.set(car.q.x, car.q.y, car.q.z, car.q.w); const bay = inRoom() && room; if (bay) { m.position.set(0, car.s.H, 0); m.quaternion.identity(); }
     // przy szybkim obrocie szprychy w kolejnych klatkach trafiają w to samo miejsce i koło wygląda, jakby stało; dlatego na ekranie ma ograniczony krok
     car.wheels.forEach(w => { w.rot = ((w.rot || 0) + clamp((w.ang - (w.seen ?? w.ang)), -.43, .43)) % 6.28318; w.seen = w.ang; });
-    if (model.id === st.car) car.wheels.forEach((w, i) => { const o = model.wheels[i]; o.visible = !(bay && !i && lobby.focus === 2); o.position.set(w.x, bay ? car.s.REST : lerp(o.position.y, w.y, w.surf === SURF.asphalt ? 1 : .8), w.z); o.rotation.set(bay ? 0 : w.rot, i < 2 && !bay ? car.steer : 0, 0); });
+    if (model.id === st.car) car.wheels.forEach((w, i) => { const o = model.wheels[i]; o.visible = !(bay && !i && lobby.focus === 2); o.position.set(w.x, bay ? car.s.REST : lerp(o.position.y, w.y - (w.flat || 0), w.surf === SURF.asphalt ? 1 : .8), w.z); FLAT[i].r.value.set(car.s.R, bay ? .012 : w.ground ? w.flat || 0 : 0); FLAT[i].n.value.set(w.n.x, w.n.y, w.n.z); o.rotation.set(bay ? 0 : w.rot, i < 2 && !bay ? car.steer : 0, 0); });
     for (const o of tows) { o.look.g.visible = Math.hypot(o.x - cp.x, o.z - cp.z) < 260; if (o.look.g.visible) o.look.place(o); } { const o = car.tow, r = !!o?.s.rope && !bay; line.m.visible = r; if (r) { const h = o.hook(car), e = o.eye(); line.set({ x: car.p.x + h.x, y: car.p.y + h.y, z: car.p.z + h.z }, { x: e.x, y: o.y + .55, z: e.z }, o.s.len); } }
     under.tick(car, car.wheels.map((w, i) => bay ? car.s.REST : model.id === st.car ? model.wheels[i].position.y : w.y), dt, bay || !run);
     const f = rot(car.q, { x: 0, y: 0, z: 1 }); trk(car, f.x, f.z);

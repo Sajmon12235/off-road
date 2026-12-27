@@ -2,7 +2,7 @@
 import * as T from 'three';
 import { PARTS } from './physics.js';
 
-export async function loadParts(muddy, tx) {
+export async function loadParts(muddy, tx, soft) {
   const get = f => fetch(f).then(r => { if (!r.ok) throw Error(f + ' ' + r.status); return r.json(); }), [A, B, tread] = await Promise.all([get('parts.json'), get('kola2.json'), tx('kola2_normal.webp')]), kinds = [A, B].map(J => {
   const bin = Uint8Array.from(atob(J.bin), c => c.charCodeAt(0)).buffer, G = {};
   for (const h of J.parts) {
@@ -15,10 +15,10 @@ export async function loadParts(muddy, tx) {
   const white = new T.DataTexture(new Uint8Array(4).fill(255), 1, 1); white.needsUpdate = true;
   const plain = o => muddy(new T.MeshStandardMaterial({ side: T.DoubleSide, map: white, ...o })), rubber = plain({ color: 0x1b1b1a, roughness: .92 }), rim = plain({}), wide = plain({ color: 0x1d1d1c, roughness: .88, metalness: 0, normalMap: tread, normalScale: new T.Vector2(1.2, -1.2) }), bolt = plain({ color: 0xb9bcc0, roughness: .28, metalness: .95 }); rubber.metalness = 0;
   const mesh = (g, m) => { const o = new T.Mesh(g, m); o.castShadow = o.receiveShadow = true; return o; };
-  const wheel = k => { const g = new T.Group(), G = kinds[k]; g.add(mesh(G.tire, k ? wide : rubber), mesh(G.rim, rim)); if (G.bolts) g.add(mesh(G.bolts, bolt)); return g; };
+  const tyres = [rubber, wide].map(m => [0, 1, 2, 3].map(i => soft(m, i))), wheel = (k, i) => { const g = new T.Group(), G = kinds[k]; g.add(mesh(G.tire, i === undefined ? k ? wide : rubber : tyres[k][i]), mesh(G.rim, rim)); if (G.bolts) g.add(mesh(G.bolts, bolt)); return g; };
   // po komplecie na cztery koła z każdego rodzaju: L, P przód, potem tył
-  const sets = kinds.map((_, k) => [0, 1, 2, 3].map(i => { const w = wheel(k); if (i & 1) w.rotation.y = Math.PI; w.userData.kit = true; return w; }));
-  return { sets, mats: [rubber, wide, rim, bolt], paint(i) { const p = PARTS.rim[i][1]; rim.color.setRGB(p[0], p[1], p[2]); rim.metalness = p[3]; rim.roughness = p[4]; }, tire: wheel };
+  const sets = kinds.map((_, k) => [0, 1, 2, 3].map(i => { const w = wheel(k, i); if (i & 1) w.rotation.y = Math.PI; w.userData.kit = true; return w; }));
+  return { sets, mats: [rubber, wide, rim, bolt, ...tyres.flat()], paint(i) { const p = PARTS.rim[i][1]; rim.color.setRGB(p[0], p[1], p[2]); rim.metalness = p[3]; rim.roughness = p[4]; }, tire: wheel };
 }
 
 export function buildRoom(renderer) {

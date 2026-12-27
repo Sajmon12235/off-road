@@ -15,7 +15,7 @@ const mirror = l => l.flatMap(([x, y, z]) => x ? [[x, y, z], [-x, y, z]] : [[x, 
 function sag(s) { s.C0 = (s.DROOP - s.MASS * G / 4 / s.K) / .65; }
 const spring = (s, c) => { const e = Math.max(0, c - s.DROOP - s.BUMP * .5); return s.K * (c < s.C0 ? .35 * c : c - .65 * s.C0) + 1.1e6 * s.k * e * e; };
 function spec(s) {
-  const m = s.MASS / 2200, C = s.COM; s.k = m; s.REST = s.R + .017 - C.y; s.K = 44000 * m; s.CB = 4400 * m; s.CR = 7000 * m; s.ARB = 15000 * m; s.DROOP = .16; s.BUMP = .16; sag(s); s.H = C.y; s.mu = s.rk = null; s.float = 1;
+  const m = s.MASS / 2200, C = s.COM; s.k = m; s.REST = s.R + .017 - C.y; s.K = 44000 * m; s.CB = 4400 * m; s.CR = 7000 * m; s.ARB = 15000 * m; s.DROOP = .16; s.BUMP = .16; sag(s); s.H = C.y; s.mu = s.rk = null; s.float = 1; s.stiff = 215000;
   s.wheels = [[s.track, s.front], [-s.track, s.front], [s.track, s.rear], [-s.track, s.rear]]; s.HULL = mirror(s.hull).map(p => v3(p[0] - C.x, p[1] - C.y, p[2] - C.z));
   const lo = Math.min(...s.hull.map(p => p[1])); s.BELLY = s.HULL.slice(); for (const x of [-.42, 0, .42]) for (let i = 0; i < 6; i++) s.BELLY.push(v3(x - C.x, lo - C.y + .02, lerp3(s.rear, s.front, i / 5) - C.z)); return s;
 }
@@ -39,9 +39,10 @@ export const PARTS = {
   rim: [['Stal', [.3, .3, .31, .85, .38]], ['Czarne', [.015, .015, .017, .4, .45]], ['Białe', [.75, .74, .7, .05, .4]], ['Złote', [.55, .3, .07, .9, .32]]],
   susp: [['Seryjne', 'Fabryczne zawieszenie tego auta.'], ['Terenowe 4x4', 'Mosty na podwójnych wahaczach z długimi amortyzatorami: trochę miększe, z większym skokiem, koła lepiej trzymają się nierówności.']],
   lift: [['Bez podniesienia', 0], ['+5 cm', .05], ['+10 cm', .1]],
+  psi: [['Ciśnienie na drogę', 'Twarde opony: pewne prowadzenie i lekkie toczenie na asfalcie i szutrze.'], ['Ciśnienie w teren', 'Spuszczone powietrze: szerszy ślad i lepsze trzymanie na piasku, w błocie, śniegu i na skałach, gorsze na asfalcie i większy opór na twardym.']],
   eng: [['Seria', 1], ['Stopień 1', 1.2], ['Stopień 2', 1.45]],
 };
-export const STOCK = { tire: 0, size: 0, rim: 0, susp: 0, lift: 0, eng: 0 };
+export const STOCK = { tire: 0, size: 0, rim: 0, susp: 0, lift: 0, eng: 0, psi: 0 };
 export function fixTune(t) {                       // tylko pasujące do siebie części: duże koła wymagają podniesienia
   const o = {}; for (const k in STOCK) o[k] = Number.isInteger(t?.[k]) && PARTS[k][t[k]] ? t[k] : 0;
   if (!o.susp) o.lift = 0; if (o.tire && o.size > o.lift) { o.susp = 1; o.lift = o.size; } return o;
@@ -49,10 +50,13 @@ export function fixTune(t) {                       // tylko pasujące do siebie 
 //               trawa piasek skała błoto śnieg szuter woda
 const T_MU = [1.1, 1.24, 1.08, 1.42, 1.32, .97, 1.2, 1.5, 1.34, 1.08, 1, 1.18, .94, 1], T_ROLL = [.95, .72, 1.05, .66, .8, 1.25, .8, .66, .8, .9, 1.15, .85, 1.35, 1.1];
 const W_MU = [1.06, 1.34, 1.18, 1.04, 1.3, 1.06, 1.05, 1.12, 1.1, 1.14, 1.08, 1.12, 1.07, 1.04], W_ROLL = [.92, .6, .96, 1.05, .72, 1.02, .9, 1.05, .95, .86, 1, .88, 1.05, 1];      // szeroka opona
+//            trawa piasek skała błoto śnieg szuter woda bagno glina żwir sucha ściółka asfalt drewno
+const P_MU = [1.05, 1.14, 1.09, 1.07, 1.1, .97, 1.05, 1.08, 1.06, 1.04, .99, 1.05, .92, 1], P_ROLL = [1.05, .8, 1.1, .9, .85, 1.35, 1, .9, 1, 1, 1.3, 1, 1.6, 1.4];
 export function tuned(id, tune) {
   const b = CARS[id], t = fixTune(tune), s = { ...b, tune2: t }, lift = PARTS.lift[t.lift][1], e = PARTS.eng[t.eng][1];
   if (t.tire) { const big = t.size * .05; s.R = PARTS.size[t.size][1] + Math.max(0, b.R - .4); const w = t.tire === 2; s.mu = (w ? W_MU : T_MU).map(x => x + big * .4); s.rk = (w ? W_ROLL : T_ROLL).map(x => x * (1 - big)); s.float = (w ? .74 : .8) - t.size * .07; s.rut = w ? .2 : .17; s.track = b.track + (w ? .07 : .05); s.wheels = b.wheels.map(([x, z]) => [Math.sign(x) * s.track, z]); }
   if (t.susp) { s.K = b.K * .86; s.CB = b.CB * .95; s.CR = b.CR * .95; s.ARB = b.ARB * .65; s.DROOP = .22; s.BUMP = .2; sag(s); }
+  if (t.psi) { const m = s.mu || P_MU.map(() => 1), k = s.rk || P_MU.map(() => 1); s.mu = m.map((x, i) => x * P_MU[i]); s.rk = k.map((x, i) => x * P_ROLL[i]); s.float = (s.float || 1) * .84; s.stiff = 118000; }
   s.REST = b.REST - lift; s.H = b.COM.y + lift + s.R - b.R;
   const gear = b.R / s.R; s.force = b.force * e * gear; s.low = b.low * (1 + (e - 1) * .7) * gear; s.power = b.power * e; s.hp = Math.round(b.hp * e); s.top = b.top * (1 + (e - 1) * .32); return s;
 }
@@ -155,6 +159,7 @@ export class Car {
     let sum = 0, sof = 0, i4 = 0;
     for (const w of W) {
       w.soft = w.ground && !w.rock ? t.softness(w.c.x, w.c.z) : 0; const Q = SURFACES[w.surf], deep = DEEP * w.soft, rest = deep * Q.rest * this.s.float, spin = Math.abs(w.om * R - sp); w.shear = Q.mu < .65 && this.throttle > .05 ? clamp(w.soft * 2.4) : 0;   // błoto, bagno, śnieg i glina ścinają się pod oponą, więc koło buksuje już podczas jazdy
+      w.flat = Math.min((w.load || 0) / (this.s.stiff * KM), .1);                      // ugięcie opony pod ciężarem (rysuje je main.js)
       if (w.ground) {
         if (w.surf === 12 || w.rock) w.sink *= 1 - Math.min(1, 12 * dt);            // na asfalcie nic się nie zapada
         const hole = w.surf === 12 || w.rock ? 0 : t.field.depth(w.c.x, w.c.z);                       // koło wpada w to, co już jest wykopane
@@ -185,8 +190,9 @@ export class Car {
         if (w.pen > .015 && vu < -1.6) this.hit = Math.max(this.hit, -vu * .75);      // dobicie zawieszenia
         N = clamp(N, 0, 42000 * KM) * clamp((dot(up, w.n) - .25) / .3); w.load = N; this.force(w.r, v3(w.n.x * N, w.n.y * N, w.n.z * N), F, T);      // auto na boku: koło nie wystrzeliwuje go w górę
         const a = dot(H, w.n); f = v3(H.x - w.n.x * a, H.y - w.n.y * a, H.z - w.n.z * a); const l = 1 / (Math.hypot(f.x, f.y, f.z) || 1); f.x *= l; f.y *= l; f.z *= l; s = cross(w.n, f);
-        vf = dot(vel, f); vs = dot(vel, s); let mu = S.mu * (TM ? TM[w.surf] : 1) * (w.rock ? 1.15 : 1); if (w.gy < WATER - .1) mu *= .75; if (inp.hand && i > 1) mu *= .8;
-        mu *= 1 - .3 * clamp(w.sink / R); grip = mu * N; dx = .12 + .09 * Math.abs(vf) + .23 * clamp(as); if (w.shear) { const e = Math.abs(w.om * R - vf), m = w.surf === 3 ? 2.8 : .8, d2 = dx * (1 + 45 * w.shear); dx = 1 / (1 / d2 + Math.max(0, 1 - m * w.shear / Math.max(e, .01)) / (dx * 2)); }   // najpierw ścina się błoto, dopiero potem bieżnik łapie
+        vf = dot(vel, f); vs = dot(vel, s); let mu = S.mu * (TM ? TM[w.surf] : 1) * (w.rock ? 1.2 : 1); if (w.gy < WATER - .1) mu *= .75; if (inp.hand && i > 1) mu *= .8;
+        mu *= 1 - .3 * clamp(w.sink / R); mu *= clamp(1.08 - .08 * N / (MASS * G / 4), .78, 1.06); grip = mu * N;   // przeciążona opona trzyma coraz mniej na każdy kilogram, więc liczy się rozkład ciężaru
+        dx = .12 + .09 * Math.abs(vf) + .23 * clamp(as); if (w.shear) { const e = Math.abs(w.om * R - vf), m = w.surf === 3 ? 2.8 : .8, d2 = dx * (1 + 45 * w.shear); dx = 1 / (1 / d2 + Math.max(0, 1 - m * w.shear / Math.max(e, .01)) / (dx * 2)); }   // najpierw ścina się błoto, dopiero potem bieżnik łapie
         dy = .1 + .11 * Math.abs(vf) + .06 * clamp(as);
         sx = (w.om * R - vf) / dx; sy = -vs / dy; const rho = Math.hypot(sx, sy) || 1e-6; w.slip = rho; k = grip * Math.tanh(rho) / rho * (1 - .14 * clamp((rho - 1.5) / 3));
       } else { w.slip = 0; }
@@ -203,8 +209,8 @@ export class Car {
       const bt = (brake * 3600 * KM + (inp.hand && i > 1 ? 5200 * KM : 0)) * dt / (IW + (kx * R * R) * dt);
       w.om = Math.abs(w.om) <= bt ? 0 : w.om - Math.sign(w.om) * bt; w.ang += w.om * dt; w.cap = cap;
       if (w.ground) {
-        let fx = clamp(kx * (w.om * R - vf), -grip, grip), fy = k * sy; { // stojąca opona trzyma się gruntu sprężyście, więc auto nie zsuwa się powoli po zboczu
-          const g = clamp(1.6 - Math.hypot(vf, vs) * 4), h = Math.abs(w.om) < .02 ? g : 0, KS = 70000 * KM, m = grip * .95 / KS; w.by = clamp((w.by || 0) + vs * dt, -m, m) * (g > 0 ? 1 : 0); w.bx = clamp((w.bx || 0) + vf * dt, -m, m) * (h > 0 ? 1 : 0); fy = clamp(fy - KS * w.by * g, -grip, grip); fx = clamp(fx - KS * w.bx * h, -grip, grip); }
+        let fx = clamp(kx * (w.om * R - vf), -grip, grip), fy = k * sy * .95; { // stojąca opona trzyma się gruntu sprężyście, więc auto nie zsuwa się powoli po zboczu
+          const g = this.throttle > .1 ? 0 : clamp(1.6 - Math.hypot(vf, vs) * 4), h = Math.abs(w.om) < .02 ? g : 0, KS = 70000 * KM, m = grip * .95 / KS; w.by = clamp((w.by || 0) + vs * dt, -m, m) * (g > 0 ? 1 : 0); w.bx = clamp((w.bx || 0) + vf * dt, -m, m) * (h > 0 ? 1 : 0); fy = clamp(fy - KS * w.by * g, -grip, grip); fx = clamp(fx - KS * w.bx * h, -grip, grip); }
         fx -= (awd ? 1 : .85) * S.roll * (TR ? TR[w.surf] : 1) * w.load * clamp(vf * 1.5, -1, 1) * (this.low ? .6 : 1);
         if (w.sink > .01) fx -= w.load * S.res * (.1 * clamp(w.soft * 2.5) + 1.05 * Math.pow(w.sink / R, 1.15)) * (inRut ? .5 : 1) * clamp(vf * 12, -1, 1);   // pchanie błota przed kołem
         this.force(r, v3(f.x * fx, f.y * fx, f.z * fx), F, T);

@@ -160,7 +160,7 @@ async function init(saved) {
   const stepOf = () => { const m = st.m && mission(st.m.id); return m && st.m.step >= 0 ? m.steps[st.m.step] : null; }, lootG = new T.Group(); scene.add(lootG); let lootKey = '';
   function loot() {                             // punkty bieżącego zbierania, zawsze te same dla danej misji
     const s = stepOf(), key = s?.collect ? st.m.id + st.m.step : ''; if (key === lootKey) return loot.pts || []; lootKey = key; lootG.clear(); loot.pts = null; if (!key) return [];
-    let h = 7; for (const c of key) h = h * 31 + c.charCodeAt(0) | 0; loot.pts = scatter(ter, (x, z) => plants.clear(x, z), sites[s.at], s, h); loot.pts.forEach((p, i) => { const o = buildLoot(s.collect); o.position.set(p.x, p.y, p.z); o.rotation.y = i * 2.1; o.visible = !st.m.got.includes(i); lootG.add(o); }); return loot.pts;
+    let h = 7; for (const c of key) h = h * 31 + c.charCodeAt(0) | 0; loot.pts = s.pts ? s.pts.map(([x, z, ...look], i) => { const a = s.pts[Math.max(0, i - 1)], b = s.pts[Math.min(s.pts.length - 1, i + 1)]; return { x, z, look, y: plants.top(x, z, ter.height(x, z) + 2), a: look.length ? Math.atan2(look[0] - x, look[2] - z) : Math.atan2(b[0] - a[0], b[1] - a[1]) }; }) : scatter(ter, (x, z) => plants.clear(x, z), sites[s.at], s, h); loot.pts.forEach((p, i) => { const o = buildLoot(s.collect); o.position.set(p.x, p.y, p.z); o.rotation.y = p.a ?? i * 2.1; o.visible = !st.m.got.includes(i); lootG.add(o); }); return loot.pts;
   }
   const goal = () => {
     const m = st.m && mission(st.m.id); if (!m) { const n = near(); return n ? sites[n.from] : null; } if (st.m.step < 0) return sites[m.from]; const s = m.steps[st.m.step]; if (typeof s === 'string') return sites[s]; if (s.ground) return null;
@@ -168,7 +168,7 @@ async function init(saved) {
   };
   function mark() { const g = goal(); beam.visible = !!g; if (g) { beam.position.set(g.x, g.y + 28, g.z); const k = (g.loot ? 4.5 : REACH) / 4.6; beam.scale.set(k, 1, k); } loot(); }
   function choose(id) { st.m = id ? { id, step: -1, t: 0, got: [], run: {} } : null; mark(); $('take').hidden = true; st.offer = null; }
-  const cleanM = m => { const q = m && mission(m.id); return q && Number.isInteger(m.step) && m.step >= -1 && m.step < q.steps.length ? { id: m.id, step: m.step, t: +m.t || 0, got: Array.isArray(m.got) ? m.got.filter(Number.isInteger) : [], run: m.run && typeof m.run === 'object' ? { ...m.run } : {}, tod: m.tod in TIMES ? m.tod : 'sunset' } : null; };
+  const cleanM = m => { const q = m && mission(m.id); return q && Number.isInteger(m.step) && m.step >= -1 && m.step < q.steps.length ? { id: m.id, step: m.step, t: +m.t || 0, got: Array.isArray(m.got) ? m.got.filter(Number.isInteger) : [], run: m.run && typeof m.run === 'object' ? { ...m.run } : {}, q: Number.isFinite(m.q) ? m.q : 1, tod: m.tod in TIMES ? m.tod : 'sunset' } : null; };
   const fmt = s => `${s / 60 | 0}:${(s % 60).toFixed(1).padStart(4, '0')}`.replace('.', ',');
   let msgT; const say = (t, ms = 1800) => { const m = $('msg'); m.textContent = t; m.classList.add('on'); clearTimeout(msgT); msgT = setTimeout(() => m.classList.remove('on'), ms); };
   const yawOf = () => { const f = rot(car.q, { x: 0, y: 0, z: 1 }); return Math.atan2(f.x, f.z); };
@@ -248,7 +248,7 @@ async function init(saved) {
   });
 
   // ---------- kamera ----------
-  const cp = new T.Vector3(), ct = new T.Vector3(), tp = new T.Vector3(), tt = new T.Vector3(); let snap = true, cy = 0; function snapCam() { snap = true; }
+  const cp = new T.Vector3(), ct = new T.Vector3(), tp = new T.Vector3(), tt = new T.Vector3(), cq = new T.Vector3(); let snap = true, cy = 0; function snapCam() { snap = true; }
   function camera(dt) {
     const p = model.root.position, q = model.root.quaternion, wide = cam.aspect < .8, lob = st.mode === 'menu', mode = lob ? 0 : opt.cam; st.oT += dt; if (st.oT > 1.6 && Math.abs(car.speed) > 2) { const k = Math.exp(-dt * 2.5); st.ox *= k; st.oy *= k; }
     if (inRoom() && room) {                    // garaż: zbliżenie na to, co jest zmieniane
@@ -261,6 +261,7 @@ async function init(saved) {
       const vx = car.v.x, vz = car.v.z, sp = Math.hypot(vx, vz), yaw = car.speed > 4 ? Math.atan2(vx, vz) : yawOf(), dy = Math.atan2(Math.sin(yaw - cy), Math.cos(yaw - cy)); cy += snap ? dy : dy * (1 - Math.exp(-dt * 3.6)); const a = cy + st.ox + Math.PI, far = wide ? 12.5 : 10, d = (far + sp * .07) * Math.cos(clamp(st.oy, 0, 1)), e = 3.4 + st.oy * far;
       tp.set(p.x + Math.sin(a) * d, p.y + e, p.z + Math.cos(a) * d); tt.set(p.x - Math.sin(a) * 2.5, p.y + 1.0, p.z - Math.cos(a) * 2.5);
     } else { tp.set(...model.eye).applyQuaternion(q).add(p); tt.set(Math.sin(st.ox) * 9, -.6 - st.oy * 5, Math.cos(st.ox) * 9).applyQuaternion(q).add(tp); cp.copy(tp); ct.copy(tt); }
+    if (st.pose && !lob) { const g = st.pose.g, a = Math.atan2(p.x - g.look[0], p.z - g.look[2]), k = clamp(st.pose.t * 1.6), e = k * k * (3 - 2 * k); tp.lerp(tt.set(p.x + Math.sin(a + .35) * 8, p.y + 3.6, p.z + Math.cos(a + .35) * 8), e); tt.set(p.x, p.y + .6, p.z).lerp(cq.set(...g.look), e); if (st.pose.hold && (st.pose.hold -= dt) <= 0) st.pose = null; }
     if (snap) { cp.copy(tp); ct.copy(tt); snap = false; } else { cp.x = tp.x; cp.z = tp.z; cp.y = lerp(cp.y, tp.y, 1 - Math.exp(-dt * 7)); ct.x = tt.x; ct.z = tt.z; ct.y = lerp(ct.y, tt.y, 1 - Math.exp(-dt * 10)); if (mode === 2) { cp.copy(tp); ct.copy(tt); } }
     if (mode < 2 && !(inRoom() && room)) { let g = -99; for (let k = 0; k < 9; k++) { const f = 1 - k * .1; g = Math.max(g, (plants.top(lerp(p.x, cp.x, f), lerp(p.z, cp.z, f), p.y) + .55 - p.y) / f + p.y); } cp.y = Math.max(cp.y, g, WATER + .5); }
     cam.up.set(0, 1, 0); if (mode === 2) cam.up.applyQuaternion(q); cam.position.copy(cp); cam.lookAt(ct); const F = (wide ? 70 : 56) + (mode ? Math.min(Math.abs(car.speed), 35) * .35 : 0); if (Math.abs(cam.fov - F) > .1) { cam.fov = F; cam.updateProjectionMatrix(); }
@@ -283,7 +284,7 @@ async function init(saved) {
     const g = goal(), M0 = st.m && mission(st.m.id); const gs = stepOf(), gr = gs?.ground; $('goal').hidden = !g && !gr; $('arr').parentNode.style.display = $('dist').style.display = g ? '' : 'none'; if (g) { const a = Math.atan2(g.x - cam.position.x, g.z - cam.position.z), cd = cam.getWorldDirection(tt), rel = Math.atan2(cd.x, cd.z) - a; $('arr').setAttribute('transform', `rotate(${rel * 57.2958})`); } if ((hudT += dt) < .08) return; hudT = 0;
     $('v').textContent = Math.round(Math.abs(car.speed) * 3.6); const s = car.wheels.find(w => w.ground); $('inf').textContent = `${car.depth > .1 ? 'Woda' : s ? SURFACES[s.gy < -.05 ? 6 : s.surf].name : 'W powietrzu'}${car.sunk > .05 ? `, koła ${Math.round(car.sunk * 100)} cm w ziemi` : `, bieg ${car.gear < 0 ? 'R' : car.gear}`}`; $('inf').classList.toggle('bad', car.sunk > .12);
     if (gr) $('lap').textContent = gr.map(q => { const r = gs.m - (st.m.run[q] || 0); return `${SURFACES[q].name}: ${r <= 0 ? 'gotowe' : Math.ceil(r) + ' m'}`; }).join('\n');
-    if (g) { $('dist').textContent = `${Math.round(Math.hypot(g.x - car.p.x, g.z - car.p.z))} m`; const nm = g.name[0].toUpperCase() + g.name.slice(1); $('lap').textContent = M0 ? `${g.loot ? `${nm}: ${st.m.got.length} z ${loot().length}` : nm}\n${st.m.step < 0 ? 'start misji' : M0.limit ? fmt(Math.max(0, M0.limit - st.m.t)) : M0.fragile ? 'kruchy ładunek' : M0.steps.length > 1 ? `etap ${st.m.step + 1} z ${M0.steps.length}` : M0.name}` : `Misja:\n${near().name}`; }
+    if (g) { $('dist').textContent = `${Math.round(Math.hypot(g.x - car.p.x, g.z - car.p.z))} m`; const nm = g.name[0].toUpperCase() + g.name.slice(1); $('lap').textContent = M0 ? `${g.loot ? `${nm}: ${st.m.got.length} z ${loot().length}` : nm}\n${st.m.step < 0 ? 'start misji' : M0.limit ? fmt(Math.max(0, M0.limit - st.m.t)) : M0.fragile ? 'kruchy ładunek' : M0.shake ? `ładunek ${Math.ceil((st.m.q ?? 1) * 100)}%` : M0.steps.length > 1 ? `etap ${st.m.step + 1} z ${M0.steps.length}` : M0.name}` : `Misja:\n${near().name}`; }
     const f = rot(car.q, { x: 0, y: 0, z: 1 }), l = rot(car.q, { x: 1, y: 0, z: 0 }), u = rot(car.q, { x: 0, y: 1, z: 0 }), P = Math.asin(clamp(f.y, -1, 1)) * 57.3, Q = Math.atan2(l.y, u.y) * 57.3; $('ts').setAttribute('transform', `rotate(${-P})`); $('tf').setAttribute('transform', `rotate(${Q})`); $('tp').textContent = Math.round(P) + '°'; $('tr').textContent = Math.round(Math.abs(Q)) + '°'; minimap();
     const on = (id, v) => $(id).setAttribute('class', v ? 'on' : ''), A = car.awd;
     car.wheels.forEach((w, i) => { const dr = A || i > 1; $('w' + i).setAttribute('class', dr && w.ground && Math.abs(w.om) * car.s.R > Math.abs(car.speed) + (w.soft > .2 ? 1 : 1.6) ? 'spin' : dr ? 'on' : ''); }); on('sf', A); on('af', A); on('df', car.lockF); on('dr', car.lockR); on('tc', car.low);
@@ -293,7 +294,7 @@ async function init(saved) {
   function fail(M1) { st.m = { id: M1.id, step: -1, t: 0, got: [], run: {} }; mark(); }
   const stepName = s => typeof s === 'string' ? sites[s].name : s.collect ? `zbierz ${s.collect}` : 'jazda po podłożach';
   function advance() {
-    const M1 = mission(st.m.id); snd.ding(); st.m.step++; st.m.got = []; st.m.run = {}; if (M1.night && st.m.step === 0) { st.m.tod = st.time; setTime('night'); } if (st.m.step === 0) { st.m.t = 0; say(M1.limit ? `${M1.name}: masz ${fmt(M1.limit)}` : M1.fragile ? `${M1.name}: jedź ostrożnie` : `Misja: ${M1.name}`, 3000); }
+    const M1 = mission(st.m.id); snd.ding(); st.m.step++; st.m.got = []; st.m.run = {}; if (M1.night && st.m.step === 0) { st.m.tod = st.time; setTime('night'); } if (st.m.step === 0) { st.m.t = 0; st.m.q = 1; say(M1.limit ? `${M1.name}: masz ${fmt(M1.limit)}` : M1.fragile || M1.shake ? `${M1.name}: jedź ostrożnie` : `Misja: ${M1.name}`, 3000); }
     else if (st.m.step >= M1.steps.length) { if (!st.done.includes(M1.id)) st.done.push(M1.id); if (M1.night && TIMES[st.m.tod]) setTime(st.m.tod); st.m = null; say(st.done.length === MISSIONS.length ? 'Wszystkie misje wykonane!' : `Misja wykonana! ${st.done.length} z ${MISSIONS.length}`, 4500); save(); }
     else say(`Dalej: ${stepName(M1.steps[st.m.step])}`, 2600); mark();
   }
@@ -305,8 +306,10 @@ async function init(saved) {
     for (const id in sites) { const s = sites[id], d = Math.hypot(s.x - car.p.x, s.z - car.p.z); if (d < 28 && id !== 'garaz' && !st.seen.includes(id)) { st.seen.push(id); say(`Odkryto: ${s.name}`, 2200); } }
     if (st.m) { const M1 = mission(st.m.id), g = goal(); if (st.m.step >= 0) { st.m.t += dt; if (M1.limit && st.m.t > M1.limit) { say('Za późno. Wróć na start i spróbuj jeszcze raz', 3500); fail(M1); return; } } 
       const s = stepOf(), up1 = rot(car.q, { x: 0, y: 1, z: 0 }).y; if (M1.fragile && st.m.step >= 0 && (car.hit > M1.fragile || up1 < .45)) { say('Ładunek rozbity! Wróć na start po nowy', 3800); snd.thump(5); fail(M1); return; }
+      // ładunek czuły na wstrząsy: liczy się szarpnięcie nadwozia ponad zwykłe kołysanie
+      if (M1.shake && st.m.step >= 0) { const a = Math.abs(car.v.y - (st.vy ?? car.v.y)) / dt; st.vy = car.v.y; if (a > 5) st.m.q = (st.m.q ?? 1) - Math.min(a - 5, 25) * dt * .035 * M1.shake; if (st.m.q <= 0 || up1 < .3) { say('Nic nie zostało z ładunku. Wróć na start po nowy', 3800); snd.thump(5); fail(M1); return; } }
       if (s?.ground) { const q = car.wheels.find(w => w.ground)?.surf; if (s.ground.includes(q) && Math.abs(car.speed) > .3) { const o = st.m.run[q] || 0, n = o + Math.abs(car.speed) * dt; st.m.run[q] = n; if (o < s.m && n >= s.m) { snd.ding(); say(`${SURFACES[q].name}: gotowe`, 1600); } } if (s.ground.every(q => (st.m.run[q] || 0) >= s.m)) advance(); }
-      else if (g?.loot) { if (Math.hypot(g.x - car.p.x, g.z - car.p.z) < 4.5) { st.m.got.push(g.i); lootG.children[g.i].visible = false; snd.ding(); const n = st.m.got.length; if (n >= loot().length) advance(); else { say(`${s.collect[0].toUpperCase() + s.collect.slice(1)}: ${n} z ${loot().length}`, 1400); mark(); } } else if ((st.clock * 2 | 0) !== ((st.clock - dt) * 2 | 0)) mark(); }
+      else if (g?.loot) { const d = Math.hypot(g.x - car.p.x, g.z - car.p.z); if (s.photo ? photo(g, d, dt) : d < (s.gate ? 5.2 : 4.5)) { st.m.got.push(g.i); lootG.children[g.i].visible = false; snd.ding(); const n = st.m.got.length; if (n >= loot().length) advance(); else { say(`${s.collect[0].toUpperCase() + s.collect.slice(1)}: ${n} z ${loot().length}`, 1400); mark(); } } else if ((st.clock * 2 | 0) !== ((st.clock - dt) * 2 | 0)) mark(); }
       else if (g && Math.hypot(g.x - car.p.x, g.z - car.p.z) < REACH) advance(); else if (!g) advance(); }
     else { const n = near(), s = n && sites[n.from], on = !!s && Math.hypot(s.x - car.p.x, s.z - car.p.z) < 14; if (on !== !$('take').hidden || (on && st.offer !== n.id)) { st.offer = on ? n.id : null; $('take').hidden = !on; if (on) $('take').textContent = `Przyjmij: ${n.name}`; } if ((st.clock * 2 | 0) !== ((st.clock - dt) * 2 | 0)) mark(); }
     // zakopany: gaz wciśnięty, a auto stoi
@@ -318,6 +321,8 @@ async function init(saved) {
     drawWinch(dt); const up = rot(car.q, { x: 0, y: 1, z: 0 }).y; st.flip = up < .35 && Math.abs(car.speed) < 2 ? st.flip + dt : 0; if (st.flip > 1.2) { say(touch ? 'Auto leży. Dotknij „Na koła”' : 'Auto leży. Naciśnij R'); st.flip = -2; }
     if (car.depth > .85) { st.wet = (st.wet || 0) + dt; if (st.wet > 1.6) { st.wet = 0; say('Silnik zalany'); recover(); } } else st.wet = 0;
   }
+  // zdjęcie: auto stoi w kółku, kamera sama odwraca się w stronę widoku, błysk i gotowe
+  function photo(g, d, dt) { if (d > 5.5 || Math.abs(car.speed) > 1.2) { st.pose = null; return false; } if (!st.pose || st.pose.g.i !== g.i) st.pose = { t: 0, g }; st.pose.t += dt; if (st.pose.t < 1.2) return false; const pic = shot(), f = $('flash'); st.pose.hold = 1.1; f.style.backgroundImage = `url(${pic})`; f.classList.remove('on'); void f.offsetWidth; f.classList.add('on'); snd.thump(.6); return true; }
   const hint = b => { const e = $(b); if (!e) return; e.classList.add('hint'); setTimeout(() => e.classList.remove('hint'), 4500); };
   function spray(dt) {
     const sp = Math.abs(car.speed), n = QUAL[opt.gfx].dust;

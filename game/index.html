@@ -81,9 +81,9 @@ h1{font-size:clamp(56px,13vw,124px);line-height:.88;font-weight:800;margin:0;tex
 @media(max-height:520px){#menu .big{min-height:48px;font-size:21px;padding:0 22px}#menu{padding-top:var(--t);padding-bottom:var(--b)}#low{gap:9px}#cred{font-size:13px}#bar{flex-direction:row;flex-wrap:wrap;max-width:262px;top:auto;bottom:calc(var(--b) + 118px)}#spd b{font-size:50px}#map{width:96px;height:96px}#tilt{top:var(--t);right:calc(var(--r) + 110px)}h1{font-size:60px}.touch #menu p{font-size:16px;margin-top:4px}}
 @media(max-width:520px){.touch #drv{max-width:200px}#take{bottom:calc(var(--b) + 176px);max-width:80vw}#lap{max-width:120px;font-size:15px}#spd b{font-size:54px}#map{width:104px;height:104px}#tilt{top:calc(var(--t) + 116px);right:calc(var(--r) - 4px)}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
-</style></head>
+#flash{position:fixed;right:14px;top:50%;width:192px;height:120px;border:6px solid #f6efe0;border-bottom-width:20px;background-size:cover;opacity:0;pointer-events:none;transform:translateY(-50%) rotate(3deg)}#flash.on{animation:foto 3.4s}@keyframes foto{0%{opacity:0;box-shadow:0 0 0 200vmax rgba(255,255,255,.9)}14%{opacity:1;box-shadow:0 0 0 200vmax rgba(255,255,255,0)}85%{opacity:1}100%{opacity:0}}</style></head>
 <body>
-<canvas id="c" tabindex="0" aria-label="Widok gry"></canvas>
+<div id="flash" aria-hidden="true"></div><canvas id="c" tabindex="0" aria-label="Widok gry"></canvas>
 <div id="hud" hidden>
   <div id="spd"><b id="v">0</b> <span>km/h</span><p id="inf"></p></div>
   <div id="goal"><svg viewBox="-12 -12 24 24"><path id="arr" d="M0-10 8 8 0 4-8 8Z" fill="#fff"/></svg><b id="dist"></b><span id="lap"></span></div>

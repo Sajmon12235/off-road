@@ -1,6 +1,7 @@
 // Otwarty świat: miejsca na mapie, ich budowle i misje.
 import * as T from 'three';
 import { HALF, SPOTS, rng } from './terrain.js';
+import { TOR } from './places.js';
 
 // miejsce: [id, nazwa, x, z, budowla, czy ma stać w bagnie]
 const SITES = [
@@ -9,6 +10,9 @@ const SITES = [
   ['lesniczowka', 'Leśniczówka', -390, -270, 'hut'], ['chata', 'Chata na bagnach', -350, 350, 'hut'], ['ciezarowka', 'Zatopiona ciężarówka', -200, 270, 'truck', true], ['biwak', 'Biwak', 330, 400, 'camp'],
   ['farma', 'Farma', 60, 300, 'farm'], ['stacja', 'Stacja paliw', 215, 25, 'fuel'], ['lotnisko', 'Stare lądowisko', 120, -130, 'strip'], ['cegielnia', 'Cegielnia', -240, -120, 'brick'], ['zwirownia', 'Żwirownia', -160, -330, 'quarry'], ['mysliwi', 'Obóz myśliwych', -430, 60, 'camp'], ['garaz', 'Garaż', -22, -98, 'garage'],
 ];
+// punkty stałe: bramki [x, z] ustawione po kolei, zdjęcia [x, z, na co patrzeć: x, wysokość, z]
+const A = TOR.a, B = TOR.b, gates = pts => ({ collect: 'bramki', n: pts.length, order: true, gate: true, pts });
+const TRACK = [[-44, A], [-24.5, A], [-2, A], [16.2, A], [34, TOR.z], [9, B], [-10, B], [-29.5, B], [-48, B]], CANYON = [[121, -190], [120, -224], [116.5, -262], [108, -288], [101, -312], [95.5, -342]], FORD = [[30, 297.8], [12, 297], [-6, 297]], DUNES = [[455, 10], [400, -120], [440, -235], [320, -300], [235, -395]];
 export const MISSIONS = [
   { id: 'start', name: 'Pierwsze kilometry', from: 'oboz', steps: ['wieza', 'oboz'], text: 'Zobacz okolicę z wieży i wróć do obozu.' },
   { id: 'paczka', name: 'Paczka dla leśniczego', from: 'przystan', steps: ['lesniczowka'], text: 'Odbierz paczkę na przystani i zawieź ją do lasu.' },
@@ -34,6 +38,17 @@ export const MISSIONS = [
   { id: 'zwir', name: 'Żwir na drogę', from: 'zwirownia', steps: ['lotnisko', 'stacja', 'farma'], limit: 170, text: 'Trzy dostawy, jeden zegar.' },
   { id: 'poszukiwania', name: 'Zaginiony turysta', from: 'mysliwi', steps: [{ collect: 'ślady', n: 4, at: 'chata', r: 120, order: true }, 'ciezarowka', 'schronisko'], text: 'Idź po śladach przez bagna, znajdź turystę i zawieź go w góry.' },
   { id: 'nocna', name: 'Nocny patrol', from: 'mysliwi', steps: ['cegielnia', 'zwirownia', 'lesniczowka', 'mysliwi'], night: true, text: 'Objazd zachodniej części po ciemku. Gra zapali światła.' },
+  // wersja 4.0
+  { id: 'torproba', name: 'Próba toru', from: 'tor', steps: [gates(TRACK)], text: 'Kłody, wykrzyż, pomost, przechył, koleiny i głazy. Przejedź przez wszystkie bramki po kolei, bez pośpiechu.' },
+  { id: 'torczas', name: 'Tor na czas', from: 'tor', steps: [gates(TRACK)], limit: 75, text: 'Ten sam tor, tym razem z zegarem. Zwolnij przed pomostem.' },
+  { id: 'dnem', name: 'Dnem wąwozu', from: 'lotnisko', steps: [gates(CANYON), 'schronisko'], limit: 150, text: 'Skrótem przez grań: między skalnymi ścianami, pod mostem i do schroniska.' },
+  { id: 'deski', name: 'Deski na most', from: 'lesniczowka', steps: ['most', 'punkt'], text: 'Zawieź deski na most wysoko nad wąwozem, a potem zajrzyj na punkt widokowy.' },
+  { id: 'miod', name: 'Miód z pasieki', from: 'farma', steps: ['brod', 'ruiny'], shake: 5, text: 'Słoiki tłuką się od wstrząsów. Każde szarpnięcie odbiera trochę ładunku, więc jedź płynnie.' },
+  { id: 'pocztowki', name: 'Pocztówki z Bezdroży', from: 'punkt', steps: [{ collect: 'zdjęcia', n: 4, order: true, photo: true, pts: [[-19, -247, -10, 15, -188], [135, -237, 112, 19, -238], [-94, 84, -150, 2, 15], [-285, 173.6, -262, 17, 171]] }, 'oboz'], text: 'Stań w zaznaczonym miejscu, a aparat sam zrobi zdjęcie: tor z góry, most, jezioro i ruiny.' },
+  { id: 'rajd', name: 'Rajd przez wydmy', from: 'oaza', steps: [gates(DUNES)], limit: 120, text: 'Pięć bramek na krętej drodze przez pustynię, aż w góry.' },
+  { id: 'skarb', name: 'Skarb w ruinach', from: 'ruiny', steps: [{ collect: 'wskazówki', n: 3, order: true, pts: [[-203, 118], [-20, 296], [96, -330]] }, 'ruiny', 'cegielnia'], text: 'Trzy stare wskazówki prowadzą z powrotem do ruin. Znajdź je po kolei i zawieź skarb do cegielni.' },
+  { id: 'przeprawa', name: 'Nocna przeprawa', from: 'farma', steps: [gates(FORD), 'chata'], night: true, text: 'Po ciemku przez bród, między tyczkami, a dalej bagnami do chaty.' },
+  { id: 'objazd', name: 'Nowe szlaki', from: 'tor', steps: ['punkt', 'most', 'wawoz', 'brod', 'ruiny', 'tor'], text: 'Objedź wszystkie nowe miejsca jednym długim kółkiem.' },
 ];
 
 let reach = null;                            // siatka miejsc, do których da się dojechać
@@ -110,7 +125,10 @@ export function buildSites(sites, t, scene, solid) {
 // rzeczy do zebrania w misjach
 export function buildLoot(kind) {
   const g = new T.Group(), M = (c, o) => new T.MeshStandardMaterial({ color: c, roughness: .9, ...o }), put = (geo, m, x, y, z, rz = 0) => { const o = new T.Mesh(geo, m); o.position.set(x, y, z); o.rotation.z = rz; o.castShadow = o.receiveShadow = true; g.add(o); return o; };
-  if (kind === 'krowy') { const w = M(0xe9e2d4), b = M(0x2c2320), p = M(0xc79a8a); put(new T.BoxGeometry(.75, .8, 1.7), w, 0, 1.05, 0); put(new T.BoxGeometry(.78, .5, .6), b, 0, 1.2, .3); put(new T.BoxGeometry(.77, .45, .4), b, 0, 1, -.5); put(new T.BoxGeometry(.4, .45, .6), b, 0, 1.45, 1.1); put(new T.BoxGeometry(.32, .22, .16), p, 0, 1.33, 1.42); for (const x of [-.27, .27]) { for (const z of [-.65, .65]) put(new T.BoxGeometry(.17, .7, .17), w, x, .35, z); put(new T.BoxGeometry(.2, .07, .1), b, x * 1.1, 1.62, .98); put(new T.ConeGeometry(.04, .2, 6), p, x * .5, 1.76, 1.05); } }
+  if (kind === 'bramki') { const m = M(0xe2662c, { emissive: 0x5a1a06 }), w = M(0xf2efe6); for (const e of [-1, 1]) { for (let i = 0; i < 5; i++) put(new T.CylinderGeometry(.05, .05, .5, 7), i & 1 ? w : m, e * 2.7, .25 + i * .5, 0); put(new T.PlaneGeometry(.7, .42), M(e > 0 ? 0x2f8a4a : 0xc23a22, { side: T.DoubleSide, emissive: e > 0 ? 0x0a2a14 : 0x3a0c06 }), e * 2.7 - .36, 2.25, 0); } }
+  else if (kind === 'zdjęcia') { const d = M(0x2c2c2e, { roughness: .6 }); for (let i = 0; i < 3; i++) { const a = i * 2.09, l = put(new T.CylinderGeometry(.022, .028, 1.35, 6), d, Math.cos(a) * .24, .62, Math.sin(a) * .24); l.rotation.set(Math.sin(a) * -.36, 0, Math.cos(a) * .36); } put(new T.BoxGeometry(.36, .24, .2), d, 0, 1.35, 0); put(new T.CylinderGeometry(.09, .1, .18, 14).rotateX(Math.PI / 2), M(0x15303a, { roughness: .2, metalness: .5 }), 0, 1.35, .18); for (const c of g.children) c.position.x += 2.2; }
+  else if (kind === 'wskazówki') { put(new T.CylinderGeometry(.05, .06, 1.5, 7), M(0x4a3524), 0, .7, 0); put(new T.BoxGeometry(.75, .5, .04), M(0xd8c79c), 0, 1.35, .05); put(new T.CylinderGeometry(.04, .04, .85, 7), M(0x9a6f3f), 0, 1.62, .05, Math.PI / 2); put(new T.BoxGeometry(.62, .5, .42), M(0x5c2f22), .7, .25, 0); }
+  else if (kind === 'krowy') { const w = M(0xe9e2d4), b = M(0x2c2320), p = M(0xc79a8a); put(new T.BoxGeometry(.75, .8, 1.7), w, 0, 1.05, 0); put(new T.BoxGeometry(.78, .5, .6), b, 0, 1.2, .3); put(new T.BoxGeometry(.77, .45, .4), b, 0, 1, -.5); put(new T.BoxGeometry(.4, .45, .6), b, 0, 1.45, 1.1); put(new T.BoxGeometry(.32, .22, .16), p, 0, 1.33, 1.42); for (const x of [-.27, .27]) { for (const z of [-.65, .65]) put(new T.BoxGeometry(.17, .7, .17), w, x, .35, z); put(new T.BoxGeometry(.2, .07, .1), b, x * 1.1, 1.62, .98); put(new T.ConeGeometry(.04, .2, 6), p, x * .5, 1.76, 1.05); } }
   else if (kind === 'kłody') { const w = M(0x6b4a2c), e = M(0xc9a26a); for (const [x, y] of [[-.3, .28], [.3, .28], [0, .78]]) { put(new T.CylinderGeometry(.28, .28, 2.6, 12).rotateX(Math.PI / 2), w, x, y, 0); for (const z of [-1.31, 1.31]) put(new T.CylinderGeometry(.24, .24, .02, 12).rotateX(Math.PI / 2), e, x, y, z); } }
   else if (kind === 'ślady') { put(new T.CylinderGeometry(.03, .03, 1.7, 6), M(0x4a3524), 0, .85, 0); put(new T.BoxGeometry(.6, .4, .02), M(0xe2662c), .3, 1.45, 0); put(new T.BoxGeometry(.5, .35, .35), M(0x2f5f7c), .5, .18, .2); }
   else { put(new T.BoxGeometry(1, .9, 1), M(0x9a6f3f), 0, .45, 0); for (const y of [.12, .78]) put(new T.BoxGeometry(1.04, .1, 1.04), M(0x5d4027), 0, y, 0); put(new T.ConeGeometry(1.5, .8, 12, 1, true), M(0xe9e0cc, { side: T.DoubleSide }), .9, .4, .6, 1.2); }
